@@ -115,7 +115,7 @@ const AUSWERTUNG = String(function morgenAuswertung(opt){
   const re = kuerzelRegex();
   const ohneKuerzel = s => { if(!re) return s; re.lastIndex = 0; return String(s).replace(re, "$1$2"); };
   const zeile = x => {
-    const t = x.t, was = t.rad_id || tStuecke(t)[0] || "";
+    const t = x.t, was = t.rad_id ? radName(t.rad_id) : (tStuecke(t)[0] || "");   // Rad: Bezeichnung statt Nummer (ab 21.11.1)
     let problem = String(t.problem || "").split("\n")[0].trim();
     if(problem.length > 40) problem = problem.slice(0, 39).trim() + "…";
     const wann = x.p === null ? "sofort" : "Puffer " + String(x.p).replace("-", "−") + " T";
