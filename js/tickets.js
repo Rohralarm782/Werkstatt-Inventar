@@ -20,13 +20,14 @@ function boardView(){
   h += segBtn("filter", "ich",   "Ich · " + alle.filter(meins).length, view.filter);
   h += '</div><div class="feld"><input type="search" data-c="suche" placeholder="Fahrer, Rad, Problem, Schritt" value="' + esc(view.suche) + '"></div>';
 
+  volleTage().forEach(x => h += '<div class="card" style="border-color:var(--warn);padding:10px 14px;margin-bottom:8px"><strong style="color:var(--warn)">Tag zu voll</strong> — ' + esc(volleTageText(x)) + '</div>');
   const summe = liste.reduce((m, t) => { const x = schaetzung(positionen(t.id)); return m + (x ? x.min : 0); }, 0);
   if(summe) h += '<p class="sub" style="margin:0 0 4px">Noch offene Arbeit in dieser Auswahl: <strong>' + dauerText(summe) + '</strong> (nur Schritte mit Arbeitszeit)</p>';
   // Eine Liste für alles (Rad steht, fahrbereit, allgemein) — stehende Räder bleiben rot markiert.
   const sortiertListe = sortiert(liste);
   h += sortiertListe.length ? sortiertListe.map(t => ticketKarte(t, !t.fahrbereit)).join("")
      : '<div class="leer">' + (view.suche ? "Nichts gefunden." : view.filter === "ich" ? "Du hast nichts übernommen." : "Nichts offen.") + '</div>';
-  h += '<p class="sub" style="margin-top:14px">Reihenfolge: „Sofort“ oben, dann nach „soll fertig“, bei gleichem Termin größerer Arbeitsaufwand zuerst. Rot = Rad steht. Puffer = Tage bis „soll fertig“ − Arbeitsaufwand − Beschaffungszeit.</p>';
+  h += '<p class="sub" style="margin-top:14px">Reihenfolge: „Sofort“ oben, dann nach „soll fertig“, bei gleichem Termin längere Arbeit zuerst. Rot = Rad steht. Puffer = Tage bis „soll fertig“ − Beschaffungszeit; am Soll-fertig-Tag kann noch gearbeitet werden. Ist für einen Tag zu viel Arbeit geplant, warnt die App 2 Tage vorher.</p>';
   return h;
 }
 /* ---------------------------------------------------------------
@@ -144,8 +145,6 @@ function schaetzung(pos){
   return { min: Math.round(min + WECHSEL_MIN * (schritte - 1)), schritte, arbeit: Math.round(min) };
 }
 function dauerText(min){ if(min < 60) return min + " min"; const h = Math.floor(min / 60), m = min % 60; return h + " h" + (m ? " " + m + " min" : ""); }
-/** Vorschlag für die Aufwand-Stufe: bis 45 min klein, bis 1:30 h mittel, darüber groß. */
-function aufwandVorschlag(min){ return min == null ? null : min <= 45 ? "klein" : min <= 90 ? "mittel" : "groß"; }
 function schaetzText(sch){
   return "≈ " + dauerText(sch.min) + (sch.schritte > 1 ? " (" + dauerText(sch.arbeit) + " Arbeit + " + (sch.schritte - 1) + " × " + WECHSEL_MIN + " min Wechsel)" : "");
 }
@@ -169,7 +168,8 @@ function ticketKarte(t, steht){
   if(f.length) h += '<span class="chip warn">' + (b > 0 ? 'Bestellen · ' + werktageText(b) : 'Fehlt · ' + f.length) + '</span>';
   else if(mat.length) h += '<span class="chip ok">Reserviert · ' + mat.length + '</span>';
   const sch = schaetzung(pos);
-  h += '<span class="chip grau">' + esc(t.aufwand) + (sch ? ' · ≈ ' + dauerText(sch.min) + (fertig ? ' offen' : '') : '') + '</span>';
+  if(sch) h += '<span class="chip grau">≈ ' + dauerText(sch.min) + (fertig ? ' offen' : '') + '</span>';
+  if(zuVoll(t)) h += '<span class="chip warn">Tag zu voll</span>';
   h += '<span class="chip grau">' + (t.naechstmoeglich ? "nächstmöglich" : t.soll_fertig ? de(t.soll_fertig) + (t.anlass ? " · " + esc(t.anlass) : "") : "kein Termin") + '</span>';
   if(t.arbeitsort !== "Werkstatt") h += '<span class="chip warn">' + esc(t.arbeitsort) + '</span>';
   if(t.status === "angenommen") h += '<span class="chip ok">in Arbeit' + (t.uebernommen_von ? ' · ' + esc(t.uebernommen_von) : '') + '</span>';
@@ -222,19 +222,17 @@ function detailView(id){
     h += '<p style="margin:0"><strong style="color:var(--sprint)">Nächstmöglich</strong> — steht ganz oben in seiner Gruppe.</p>';
   } else if(t.soll_fertig){
     h += zeile("Soll fertig " + de(t.soll_fertig), tageBis(t.soll_fertig) + " T");
-    h += zeile("− Arbeitsaufwand (" + esc(t.aufwand) + ")", (AUFWAND[t.aufwand] || 0) + " T");
     h += zeile("− Beschaffung fehlender Teile" + (bw ? " (" + werktageText(bw) + ")" : ""), b + " T");
     h += '<div class="row trenn"><strong>Puffer</strong><span class="sp"></span><span class="big" style="color:' + p.farbe + '">' + p.txt.replace(" T"," Tage") + '</span></div>';
   } else {
     h += '<p class="sub" style="margin:0">Kein Termin — läuft am Ende der Liste mit.</p>';
   }
+  const voll = zuVoll(t);
+  if(voll) h += '<p style="margin:10px 0 0;color:var(--warn)"><strong>Tag zu voll:</strong> ' + esc(volleTageText(voll)) + '</p>';
   h += '</div>';
 
   h += '<div class="card"><span class="lbl">Soll fertig</span>' + terminWahl("t", t.soll_fertig, t.naechstmoeglich);
   h += '<div class="feld" style="margin-top:12px"><span class="lbl">Anlass</span><input type="text" data-c="tAnlass" value="' + esc(t.anlass || "") + '" placeholder="Wettkampf, Training…"></div>';
-  h += '<span class="lbl">Arbeitsaufwand</span><div class="seg" style="margin-bottom:12px">';
-  ["klein","mittel","groß"].forEach(k => h += segBtn("tAufwand", k, k + " · " + AUFWAND[k] + " T", t.aufwand));
-  h += '</div>';
   if(t.rad_id){
     h += '<span class="lbl">Rad fährt?</span><div class="seg" style="margin-bottom:12px">';
     h += segBtn("tFahrbereit", "ja", "Ja, fährt", t.fahrbereit ? "ja" : "nein");
@@ -355,7 +353,7 @@ function zeile(l, r){ return '<div class="row" style="padding:4px 0"><span>' + l
 /* ===============================================================
    Neues Ticket
    ===============================================================*/
-function neuStart(){ neu = { art:"rad", rad:"", stuecke:[], problem:"", fahrbereit:false, soll_fertig:null, naechstmoeglich:false, anlass:"", arbeitsort:"Werkstatt", pos:[], fotos:[], zuweisen:"", aufwand:null, aufwandWahl:false }; }
+function neuStart(){ neu = { art:"rad", rad:"", stuecke:[], problem:"", fahrbereit:false, soll_fertig:null, naechstmoeglich:false, anlass:"", arbeitsort:"Werkstatt", pos:[], fotos:[], zuweisen:"" }; }
 function neuView(){
   if(!neu) neuStart();
   if(!neu.art) neu.art = "rad";
@@ -425,7 +423,7 @@ function neuView(){
 
 /* ---------------------------------------------------------------
    „Wer macht es?“ im neuen Ticket (ab 20.5.0): gleich jemandem aus der
-   Werkstatt zuweisen — dann ist das Ticket sofort in Arbeit, mit Aufwand.
+   Werkstatt zuweisen — dann ist das Ticket sofort in Arbeit.
    Ohne Datenbank-Update (DB.personen fehlt) bleibt alles wie bisher.
 ----------------------------------------------------------------*/
 function zuweisenPersonen(){
@@ -436,25 +434,14 @@ function zuweisenPersonen(){
 }
 function zuweisenFeld(sch){
   const l = zuweisenPersonen();
-  if(!l) return '<p class="sub">Den Arbeitsaufwand schätzt die Werkstatt beim Übernehmen.</p>';
+  if(!l) return '';
   if(neu.zuweisen && l.indexOf(neu.zuweisen) < 0) neu.zuweisen = "";
   let h = '<div class="feld"><span class="lbl">Wer macht es?</span><select data-c="nZuweisen">' +
           '<option value=""' + (neu.zuweisen ? '' : ' selected') + '>Noch offen — übernimmt später jemand</option>';
   if(bearbeiter) h += '<option value="' + esc(bearbeiter) + '"' + (neu.zuweisen === bearbeiter ? ' selected' : '') + '>Ich (' + esc(bearbeiter) + ')</option>';
   l.filter(n => n !== bearbeiter).forEach(n => h += '<option value="' + esc(n) + '"' + (neu.zuweisen === n ? ' selected' : '') + '>' + esc(n) + '</option>');
   h += '</select></div>';
-  if(!neu.zuweisen) return h + '<p class="sub">Den Arbeitsaufwand schätzt die Werkstatt beim Übernehmen.</p>';
-  const vorschlag = sch ? aufwandVorschlag(sch.min) : null, akt = neu.aufwand || vorschlag || "klein";
-  if(vorschlag && !neu.aufwandWahl){
-    // Ab 20.7.2: Mit Minuten an den Schritten wird die Stufe daraus berechnet —
-    // nur eine Zeile statt Dauer-Text und Knöpfen; per „ändern“ doch von Hand.
-    h += '<div class="feld"><span class="lbl">Arbeitsaufwand</span><div class="row" style="gap:8px;align-items:center">' +
-         '<div style="flex:1">' + schaetzText(sch) + ' → <strong>' + esc(akt) + ' · ' + AUFWAND[akt] + ' T</strong></div>' +
-         '<button class="btn small" data-a="nAufwandWahl">ändern</button></div></div>';
-  } else {
-    h += '<div class="feld"><span class="lbl">Arbeitsaufwand' + (vorschlag && !neu.aufwand ? ' <span class="sub">· Vorschlag laut Schritten</span>' : '') + '</span><div class="seg">' +
-         ["klein","mittel","groß"].map(k => segBtn("nAufwand", k, k + " · " + AUFWAND[k] + " T", akt)).join("") + '</div></div>';
-  }
+  if(!neu.zuweisen) return h;
   return h + '<p class="sub">Das Ticket ist dann gleich in Arbeit bei ' + (neu.zuweisen === bearbeiter ? 'dir' : esc(neu.zuweisen)) + '.</p>';
 }
 
@@ -612,9 +599,7 @@ async function ticketAnlegen(){
   if(neu.fotos && neu.fotos.length) op._fotos = neu.fotos;
   // Gleich zuweisen (nur mitschicken, wenn gewählt — ältere Datenbank kennt die Angaben nicht)
   if(neu.zuweisen && zuweisenPersonen()){
-    const schZ = schaetzung(neu.pos);
     op.p_zuweisen = neu.zuweisen;
-    op.p_aufwand = neu.aufwand || (schZ ? aufwandVorschlag(schZ.min) : null) || "klein";
   }
   const r = op.p_rad ? rad(op.p_rad) : null, name = r ? (r.fahrer || r.bezeichnung) : (op.p_stueck || op.p_stuecke ? stueckeKurz(neu.stuecke) : "");
   if(!op.p_rad) op.p_fahrbereit = true;   // ohne Rad gibt es kein „Rad steht“

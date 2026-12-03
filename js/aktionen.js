@@ -213,8 +213,6 @@ const A = {
   nRadTypAuf: x => { neu.radTypOffen = neu.radTypOffen || {}; neu.radTypOffen[x] = !neu.radTypOffen[x]; const l = $("wahlListe"); if(l) l.innerHTML = wahlListe(); },
   nFahrbereit: x => { neu.fahrbereit = x === "ja"; render(); },
   nOrt: x => { neu.arbeitsort = x; render(); },
-  nAufwand: x => { neu.aufwand = x; render(); },
-  nAufwandWahl: () => { neu.aufwandWahl = true; render(); },
   nTermin: x => { Object.assign(neu, terminWert(x)); render(); },
   nMatWeg: x => { neu.pos.splice(Number(x), 1); render(); },
   nSchrittText: () => {
@@ -227,7 +225,6 @@ const A = {
 
   /* Ticket-Detail */
   tTermin: x => { const w = terminWert(x); tAendern(w, "Termin geändert"); },
-  tAufwand: x => tAendern({ aufwand:x }),
   tFahrbereit: x => tAendern({ fahrbereit: x === "ja" }),
   pruefen: x => {
     const s = (DB.stueck||[]).find(y => y.nummer === x);
@@ -260,17 +257,7 @@ const A = {
     if(!confirm(schrittName(p) + " wieder öffnen?" + (p.status === "gebucht" ? " Die Buchung wird storniert." : ""))) return;
     aktion(() => rpc("position_zuruecknehmen", { p_position:p.id, p_bearbeiter:bearbeiter || null }), schrittName(p) + " wieder offen");
   },
-  annehmen: () => {
-    const t = ticket(view.ticket); if(!t) return;
-    const sch = schaetzung(positionen(t.id)), vorschlag = sch ? aufwandVorschlag(sch.min) : null;
-    let h = '<h3>Übernehmen</h3><p class="sub" style="margin-top:-6px">Wie groß ist der Arbeitsaufwand?' +
-            (sch ? ' Laut Material ' + schaetzText(sch) + ' — Vorschlag: <strong>' + vorschlag + '</strong>.' : '') + '</p><div style="display:grid;gap:8px">';
-    const markiert = vorschlag || t.aufwand;
-    ["klein","mittel","groß"].forEach(k => h += '<button class="btn' + (markiert === k ? " primary" : "") + '" data-a="annehmenMit" data-x="' + k + '">' + k + ' · ' + AUFWAND[k] + ' T' + (k === vorschlag ? ' · Vorschlag' : '') + '</button>');
-    h += '<button class="btn" data-a="modalZu">Abbrechen</button></div>';
-    modal(h);
-  },
-  annehmenMit: x => tAendern({ status:"angenommen", uebernommen_von:bearbeiter || null, aufwand:x }, "Übernommen"),
+  annehmen: () => tAendern({ status:"angenommen", uebernommen_von:bearbeiter || null }, "Übernommen"),
   erledigt: () => {
     modalZu();
     const t = ticket(view.ticket); if(!t) return;

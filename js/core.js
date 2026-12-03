@@ -353,7 +353,14 @@ document.addEventListener("visibilitychange", () => {
 /* ---------------------------------------------------------------
    Zugriff auf die Daten
 ----------------------------------------------------------------*/
-const AUFWAND = { "klein":0, "mittel":1, "groß":5 };
+/* Planung nach Zeit (ab 21.12.0, ersetzt die Stufen klein/mittel/groß):
+   Jedes Ticket bleibt an seinem Tag (soll fertig; nächstmöglich und überfällig = heute),
+   am Soll-fertig-Tag selbst kann noch gearbeitet werden. Pro Person und Tag sind
+   WERKSTATT_MIN_TAG geplant; ist ein Tag voller, warnt die App WARN_TAGE vorher.
+   Die Spalte ticket.aufwand bleibt in der Datenbank, wird aber nicht mehr genutzt. */
+const WERKSTATT_MIN_TAG = 240;   // 4 h pro Person und Tag
+const OHNE_ZEIT_MIN = 60;        // Ticket ohne Zeitangaben in den Schritten: intern 1 h
+const WARN_TAGE = 2;             // Warnung ab 2 Tage vor dem zu vollen Tag
 /* Lagerorte kommen ab 15.0.0 aus der Datenbank (Mehr → Lagerorte). „Werkstatt“
    ist an jedem Standort der feste Hauptraum. Räume zusammen sind das Lager
    (daraus kommt „frei“), Koffer/Werkzeugkästen haben eine Packliste. */
@@ -573,11 +580,54 @@ function beschaffungWerktage(t){
 function beschaffung(t){
   return werktageInTagen(beschaffungWerktage(t));
 }
+/** Schätzung der noch offenen Schritte (null ohne Zeitangaben). */
+function ticketSchaetzung(t){ return typeof schaetzung === "function" ? schaetzung(positionen(t.id)) : null; }
+/** Werkstattzeit eines Tickets in Minuten: laut offener Schritte, sonst intern 1 h. */
+function werkstattMin(t){
+  const s = ticketSchaetzung(t);
+  return s ? s.min : OHNE_ZEIT_MIN;
+}
+/** Wer das Ticket bearbeitet ("" = noch nicht übernommen; die zählen zusammen). */
+function ticketPerson(t){ return t.status === "angenommen" && t.uebernommen_von ? t.uebernommen_von : ""; }
+/** Der Tag, an dem das Ticket eingeplant ist: soll fertig; nächstmöglich und überfällig heute; ohne Termin null. */
+function arbeitsTag(t){
+  const h = iso(heute());
+  if(t.naechstmoeglich) return h;
+  if(!t.soll_fertig) return null;
+  const d = String(t.soll_fertig).slice(0, 10);
+  return d < h ? h : d;
+}
+/** Geplante Zeit je Person und Tag: [{ wer, tag, min, tickets }]. */
+function tagesLast(){
+  const m = {};
+  offeneTickets().forEach(t => {
+    const tag = arbeitsTag(t); if(!tag) return;
+    const wer = ticketPerson(t), k = wer + "|" + tag;
+    if(!m[k]) m[k] = { wer, tag, min:0, tickets:[] };
+    m[k].min += werkstattMin(t); m[k].tickets.push(t.id);
+  });
+  return Object.keys(m).map(k => m[k]);
+}
+/** Zu volle Tage, für die jetzt gewarnt wird (heute bis WARN_TAGE voraus). */
+function volleTage(){
+  return tagesLast().filter(x => x.min > WERKSTATT_MIN_TAG && tageBis(x.tag) <= WARN_TAGE)
+    .sort((a, b) => a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : a.wer < b.wer ? -1 : 1);
+}
+/** Warnung für dieses Ticket, wenn sein Tag zu voll ist (sonst null). */
+function zuVoll(t){ return volleTage().find(x => x.tickets.indexOf(t.id) >= 0) || null; }
+/** Text der Warnung (ab 21.12.1): Wochentag statt Datum, eigener Name und Höchstzeit nicht angezeigt. */
+function volleTageText(x){
+  const n = tageBis(x.tag);
+  const tag = n <= 0 ? "Heute" : n === 1 ? "Morgen" : ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"][new Date(x.tag + "T00:00:00").getDay()];
+  const wer = x.wer === bearbeiter ? "" : x.wer ? " · " + x.wer : " · noch nicht übernommen";
+  return tag + wer + " · ≈ " + dauerText(x.min) + " geplant";
+}
+/** Puffer: Tage bis soll fertig − Beschaffung. Am Soll-fertig-Tag wird noch gearbeitet (0 = heute machen). */
 function puffer(t){
   if(t.naechstmoeglich) return null;
   const bis = tageBis(t.soll_fertig);
   if(bis === null) return null;
-  return bis - (AUFWAND[t.aufwand] || 0) - beschaffung(t);
+  return bis - beschaffung(t);
 }
 function pufferText(t){
   if(t.naechstmoeglich) return { txt:"sofort", farbe:"var(--sprint)" };
@@ -587,18 +637,16 @@ function pufferText(t){
 }
 /** Reihenfolge der offenen Tickets: „nächstmöglich“ zuerst, dann nach „soll fertig“
     (frühestes zuerst, ohne Termin ans Ende). Bei gleichem Termin der größere
-    Arbeitsaufwand zuerst (Stufe, dann geschätzte Minuten), dann stehendes Rad
+    Arbeitszeit zuerst, dann stehendes Rad
     vor fahrendem, zuletzt das ältere Ticket. */
 function sortiert(list){
-  const min = t => { const x = typeof schaetzung === "function" ? schaetzung(positionen(t.id)) : null; return x ? x.min : 0; };
+  const min = t => werkstattMin(t);
   return list.slice().sort((a,b) => {
     if(!!a.naechstmoeglich !== !!b.naechstmoeglich) return a.naechstmoeglich ? -1 : 1;
     if(!a.naechstmoeglich){
       const da = a.soll_fertig || "", db = b.soll_fertig || "";
       if(da !== db){ if(!da) return 1; if(!db) return -1; return da < db ? -1 : 1; }
     }
-    const aa = AUFWAND[a.aufwand] || 0, ab = AUFWAND[b.aufwand] || 0;
-    if(aa !== ab) return ab - aa;
     const ma = min(a), mb = min(b);
     if(ma !== mb) return mb - ma;
     if(!!a.fahrbereit !== !!b.fahrbereit) return a.fahrbereit ? 1 : -1;

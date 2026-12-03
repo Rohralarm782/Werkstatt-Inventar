@@ -1,9 +1,8 @@
 # Version
 
-**21.11.1** — 01.12.2026
+**21.12.1** — 03.12.2026
 
-Morgen-Benachrichtigung: beim Rad steht die Bezeichnung (z. B. „Caro Bahnrad“)
-statt der Radnummer.
+Warnung „Tag zu voll“: Wochentag statt Datum, ohne eigenen Namen, ohne Höchstzeit.
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -25,6 +24,10 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 21.12.1 | 03.12.2026 | Warnung „Tag zu voll“: Wochentag (Heute/Morgen) statt Datum, eigener Name und 4-h-Grenze nicht mehr angezeigt |
+| 21.12.0 | 03.12.2026 | Planung nur nach Zeit: Aufwand-Stufen entfernt, Puffer = Tage bis soll fertig − Beschaffung, Warnung „Tag zu voll“ (> 4 h pro Person) 2 Tage vorher |
+| 21.11.3 | 03.12.2026 | Puffer: groß 1 Tag; weitere Tickets je Person, ganz an einem Tag (4 h pro Tag und Person, nie aufgeteilt) |
+| 21.11.2 | 03.12.2026 | Puffer: groß 2 statt 5 Tage, Stufe aus Schrittzeiten (≤1 h / ≤2 h), weitere Tickets bis zum selben Termin zählen mit (3 h Werkstatt/Tag) |
 | 21.11.1 | 01.12.2026 | Morgen-Benachrichtigung zeigt den Radnamen statt der Radnummer |
 | 21.11.0 | 27.11.2026 | Einzelstück: ein Feld „Zugeordnet an“ (Rad oder Sportler, nie beides), Serien ohne Trennung nach Sportler, „Mein Material“ mit Teilen am eigenen Rad (Migration) |
 | 21.10.3 | 27.11.2026 | Einzelstück: Hinweis „Montiert am Rad von …“ bei „Fest zugeordnet an“ |

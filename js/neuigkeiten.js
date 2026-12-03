@@ -13,6 +13,14 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"21.12.0", datum:"2026-12-03", titel:"Planung nach Zeit", punkte:[
+    { art:"besser", fuer:"werkstatt", titel:"Kein klein / mittel / groß mehr",
+      text:"Tickets werden nur noch nach der Zeit aus den Schritten geplant. Beim Übernehmen und beim neuen Ticket gibt es keine Aufwand-Auswahl mehr. Trag bei den Schritten Minuten ein, dann stimmt die Planung." },
+    { art:"besser", fuer:"werkstatt", titel:"Puffer einfacher",
+      text:"Puffer = Tage bis „soll fertig“ minus Lieferzeit fehlender Teile. Am Soll-fertig-Tag selbst kann noch gearbeitet werden." },
+    { art:"neu", fuer:"werkstatt", titel:"Warnung bei zu vollen Tagen",
+      text:"Ist für einen Tag zu viel Arbeit geplant, warnt die App 2 Tage vorher oben in der Ticketliste, auf der Karte und im Ticket – mit Wochentag. Die Tickets bleiben an ihrem Tag." }
+  ]},
   { version:"21.11.0", datum:"2026-11-27", titel:"Ein Feld: Zugeordnet an", punkte:[
     { art:"besser", fuer:"werkstatt", titel:"„Am Rad“ und „fest zugeordnet“ zusammengelegt",
       text:"Im Einzelstück gibt es nur noch „Zugeordnet an“: ein Rad (dann gilt dessen Fahrer) oder direkt ein Sportler, z. B. für die Laufradtasche. Wechselt der Fahrer am Rad, wandern die Teile mit. Serien bleiben zusammen, auch wenn die Stücke verschiedenen Sportlern gehören." },
