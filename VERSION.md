@@ -1,8 +1,8 @@
 # Version
 
-**21.12.1** — 03.12.2026
+**21.13.0** — 05.12.2026
 
-Warnung „Tag zu voll“: Wochentag statt Datum, ohne eigenen Namen, ohne Höchstzeit.
+Sportler-Tickets: höchstens 5 offene je Rad, Sportler melden bis 3, Wunschtermin ab übermorgen, Bestätigung durch die Werkstatt (sonst Verfall nach 5 Tagen), Zurückziehen, Push „Ticket fertig“.
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -24,6 +24,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 21.13.0 | 05.12.2026 | Sportler-Tickets: höchstens 5 offene je Rad, Sportler melden bis 3 (je Rad bzw. Teil), Wunschtermin Pflicht (frühestens übermorgen), Werkstatt bestätigt mit Schritt + Zeit (sonst nach 5 Tagen verfallen), Zurückziehen, Fotos nur bis zur Bestätigung, geplante Teile mit Preis, Push „Ticket fertig“ für Sportler (Migration) |
 | 21.12.1 | 03.12.2026 | Warnung „Tag zu voll“: Wochentag (Heute/Morgen) statt Datum, eigener Name und 4-h-Grenze nicht mehr angezeigt |
 | 21.12.0 | 03.12.2026 | Planung nur nach Zeit: Aufwand-Stufen entfernt, Puffer = Tage bis soll fertig − Beschaffung, Warnung „Tag zu voll“ (> 4 h pro Person) 2 Tage vorher |
 | 21.11.3 | 03.12.2026 | Puffer: groß 1 Tag; weitere Tickets je Person, ganz an einem Tag (4 h pro Tag und Person, nie aufgeteilt) |

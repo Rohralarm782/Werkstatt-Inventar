@@ -443,6 +443,26 @@ function ticket(id){ return (DB.tickets||[]).find(t => t.id === id) || null; }
 function positionen(tid){ return (DB.positionen||[]).filter(p => p.ticket_id === tid && p.status === "reserviert"); }
 /** Alle Schritte eines Tickets — offen und abgehakt. */
 function schritte(tid){ return (DB.positionen||[]).filter(p => p.ticket_id === tid && p.status !== "storniert"); }
+/* Vom Sportler gemeldete Tickets (ab 21.13.0): erst „zu bestätigen“, nach
+   BESTAETIGEN_TAGE ohne Bestätigung verfallen sie (Morgenlauf, tickets_verfallen).
+   Werte wie in der Datenbank (ticket_anlegen, tickets_verfallen). */
+const BESTAETIGEN_TAGE = 5;
+const TICKETS_JE_RAD = 5;               // offene Tickets je Rad insgesamt
+const SPORTLER_TICKETS_JE_ZIEL = 3;     // Sportler melden nur, solange weniger offen sind (2 Plätze bleiben der Werkstatt)
+const SPORTLER_FRUEHESTENS_TAGE = 2;    // Wunschtermin frühestens übermorgen
+/** Noch nicht bestätigt? (ohne Migration 21.13.0 fehlt die Spalte: dann gilt alles als bestätigt) */
+function unbestaetigt(t){ return !!t && t.bestaetigt_am === null && (t.status === "offen" || t.status === "angenommen"); }
+/** Zeitpunkt, zu dem ein unbestätigtes Ticket verfällt */
+function verfaelltAm(t){ return new Date(new Date(t.angelegt).getTime() + BESTAETIGEN_TAGE * 86400000); }
+/** „Mi 10.12., 14:30“ */
+function verfallText(t){
+  const d = verfaelltAm(t);
+  return ["So","Mo","Di","Mi","Do","Fr","Sa"][d.getDay()] + " " + de(iso(d)) + ", " + uhr(d);
+}
+/** Hat das Ticket einen offenen Schritt mit Arbeitszeit? (Bedingung fürs Bestätigen) */
+function hatZeitSchritt(tid){
+  return positionen(tid).some(p => { const a = p.code ? artikel(p.code) : null; return num(a ? a.dauer_min : p.dauer_min) > 0; });
+}
 function schrittFertig(p){ return p.status === "gebucht" || p.status === "erledigt"; }
 function schrittName(p){ return p.code ? ((artikel(p.code) || {}).name || p.code) : (p.titel || "Schritt"); }
 function stueckAm(radId){ return (DB.stueck||[]).filter(s => s.rad_id === radId); }

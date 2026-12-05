@@ -258,6 +258,10 @@ const A = {
     aktion(() => rpc("position_zuruecknehmen", { p_position:p.id, p_bearbeiter:bearbeiter || null }), schrittName(p) + " wieder offen");
   },
   annehmen: () => tAendern({ status:"angenommen", uebernommen_von:bearbeiter || null }, "Übernommen"),
+  bestaetigen: () => {   // ab 21.13.0: vom Sportler gemeldetes Ticket
+    const t = ticket(view.ticket); if(!t) return;
+    aktion(() => rpc("ticket_bestaetigen", { p_ticket:t.id }), "Bestätigt — " + tnr(t.id) + " ist jetzt fest eingeplant");
+  },
   erledigt: () => {
     modalZu();
     const t = ticket(view.ticket); if(!t) return;

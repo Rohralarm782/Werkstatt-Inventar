@@ -78,7 +78,7 @@ const IMMER_OK = ["anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCode
   "geraetEinstellen","geraetModus","werWahl","werWahlAbbrechen","codeKopieren","codeTeilen",
   "kontNeu","kontNeuOk","kontBearbeiten","kontSpeichern","kontCode","kontAktiv","sportlerZugang","standortNeu","standortNeuOk","standortHin",
   "stManagerNeu","stManagerNeuOk","stManagerCode","stManagerAktiv",
-  "briefkopfSpeichern","logoWeg","spProblem","spProblemOk","spFotosOk","spTicket","modalZu","modalHintergrund","neuigkeiten","neuGelesen"];
+  "briefkopfSpeichern","logoWeg","spProblem","spProblemOk","spFotosOk","spTicket","spZurueck","pushEin","pushAus","modalZu","modalHintergrund","neuigkeiten","neuGelesen"];
 const LESEN_OK = ["tab","filter","verlaufArt","verlaufMehr","verlaufNeu","verlaufTicket","verlaufRad","mat","matFilter","kofferAuf","kofferZu","rt","radAuf","radZu","spAuf","spZu","spModus",
   "geheMehr","mehrZu","teilZeigen","oeffnen","zurueck","scan","drucken","artikelMenue","export","rechnungZeigen","rechnungDrucken","postenZeigen","fotoZeigen",
   "bestellZu","bestellKopieren","bestellWarenkorb","bestellWarenkorbOk","buchungenArtikel","serieEtiketten","stueckEtikett","artikelEtikett","radEtikett","radEtikettenAlle","etDrucken","etSammeln","etZurueck","etBilder","etTeilen","sortWahl",
@@ -486,27 +486,33 @@ function sportlerView(){
   let h = '<h2 class="sec" style="margin-top:4px">Meine Räder</h2>';
   if(!(DB.raeder||[]).length) h += '<div class="leer">Dir ist noch kein Rad zugeordnet. Sag deinem Trainer Bescheid.</div>';
   (DB.raeder||[]).forEach(r => {
-    const t = (DB.tickets||[]).filter(x => x.rad_id === r.id && offen(x));
+    const t = spOffeneTickets(r.id);
     const steht = t.some(x => !x.fahrbereit);
     h += '<div class="card"><div class="row" style="gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><span class="big">' + esc(r.bezeichnung || r.id) + '</span>' +
          '<div class="sub">' + esc([r.id, r.typ, r.marke, r.groesse ? "Gr. " + r.groesse : "", mkText(r, zielRad(r.typ))].filter(Boolean).join(" · ")) + '</div></div>' +
-         (t.length ? '<span class="chip ' + (steht ? "alarm" : "warn") + '">' + (steht ? "steht · " : "") + 'Ticket offen</span>' : '<span class="chip ok">alles ok</span>') + '</div>' +
-         '<button class="btn voll ' + (t.length ? "" : "rot") + '" style="margin-top:10px" data-a="spProblem" data-x="' + esc(r.id) + '">' +
-         (t.length ? tnr(t[0].id) + ' ansehen · Fotos ergänzen' : 'Problem melden') + '</button>' + spSportlerKarte(r) + '</div>';
+         (t.length ? '<span class="chip ' + (steht ? "alarm" : "warn") + '">' + (steht ? "steht · " : "") + (t.length === 1 ? '1 Ticket offen' : t.length + ' Tickets offen') + '</span>'
+                   : '<span class="chip ok">alles ok</span>') + '</div>';
+    // ab 21.13.0 mehrere offene Tickets je Rad (Sportler melden, solange weniger als SPORTLER_TICKETS_JE_ZIEL offen sind)
+    if(t.length) h += '<div class="liste" style="margin-top:8px">' + t.map(spTicketZeile).join("") + '</div>';
+    h += t.length < SPORTLER_TICKETS_JE_ZIEL
+      ? '<button class="btn voll' + (t.length ? '' : ' rot') + '" style="margin-top:10px" data-a="spProblem" data-x="' + esc(r.id) + '">' + (t.length ? 'Weiteres Problem melden' : 'Problem melden') + '</button>'
+      : '<p class="sub" style="margin:8px 0 0">' + t.length + ' Tickets sind offen — weitere bitte direkt mit der Werkstatt besprechen.</p>';
+    h += spSportlerKarte(r) + '</div>';
   });
   // Zugeordnetes Material (ab 21.5.0; ab 21.11.0 auch Teile an den eigenen Rädern), z. B. Laufräder in der Laufradtasche
   const ich = ICH && ICH.sportler_id, fest = ich ? (DB.stueck || []).filter(x => stueckSportlerId(x) === ich && x.ort !== "ausgemustert") : [];
   if(fest.length){
     h += '<h2 class="sec">Mein Material</h2><div class="card liste">';
     fest.forEach(x => {
-      const t = spOffenesTicket("stueck:" + x.nummer);
-      const st = t ? '<span class="chip warn">Ticket offen</span>' : x.zustand === "defekt" ? '<span class="chip alarm">defekt</span>' : x.zustand === "zu prüfen" ? '<span class="chip warn">wird geprüft</span>' : '<span class="chip ok">ok</span>';
+      const n = spOffeneTickets("stueck:" + x.nummer).length;
+      const st = n ? '<span class="chip warn">' + (n === 1 ? 'Ticket offen' : n + ' Tickets offen') + '</span>' : x.zustand === "defekt" ? '<span class="chip alarm">defekt</span>' : x.zustand === "zu prüfen" ? '<span class="chip warn">wird geprüft</span>' : '<span class="chip ok">ok</span>';
       h += '<div class="eintrag"><div class="txt"><strong>' + esc(x.typ) + (x.marke ? ' · ' + esc(x.marke) : '') + '</strong><br><span class="sub">' +
            esc([anzeigeNummer(x.nummer), x.detail, x.rad_id ? "am Rad " + ((rad(x.rad_id) || {}).bezeichnung || x.rad_id) : x.ort].filter(Boolean).join(" · ")) + '</span></div>' + st +
-           '<button class="btn small' + (t ? '' : ' rot') + '" data-a="spProblem" data-x="stueck:' + esc(x.nummer) + '">' + (t ? tnr(t.id) + ' · Fotos' : 'Problem melden') + '</button></div>';
+           (n < SPORTLER_TICKETS_JE_ZIEL ? '<button class="btn small' + (n ? '' : ' rot') + '" data-a="spProblem" data-x="stueck:' + esc(x.nummer) + '">Problem melden</button>' : '') + '</div>';
     });
-    h += '</div>';
+    h += '</div><p class="sub">Offene Tickets zu deinem Material stehen unten unter „Meine Tickets“.</p>';
   }
+  h += spPushKarte();
   const leih = (DB.ausgeliehen || []).filter(z => num(z.menge) > 0);
   if(leih.length){
     h += '<h2 class="sec">Ausgeliehene Bekleidung</h2><div class="card liste">';
@@ -517,18 +523,7 @@ function sportlerView(){
   const tl = (DB.tickets||[]).slice().sort((a, b) => (offen(b) - offen(a)) || (b.id - a.id));
   h += '<h2 class="sec">Meine Tickets</h2>';
   if(!tl.length) h += '<div class="leer">Noch keine Tickets.</div>';
-  else {
-    h += '<div class="card liste">';
-    tl.forEach(t => {
-      const p = positionen(t.id), fertig = p.filter(schrittFertig).length;
-      const st = t.status === "erledigt" ? '<span class="chip ok">erledigt</span>' : t.status === "storniert" ? '<span class="chip grau">storniert</span>' :
-                 t.status === "angenommen" ? '<span class="chip warn">in Arbeit</span>' : '<span class="chip grau">gemeldet</span>';
-      h += '<div class="eintrag"><div class="txt"><strong>' + esc(t.problem) + '</strong><br><span class="sub">' + tnr(t.id) + ' · ' + esc(ticketObjekt(t)) +
-           ' · ' + de(t.angelegt) + (offen(t) && t.soll_fertig ? ' · soll fertig ' + de(t.soll_fertig) : '') + (offen(t) && p.length ? ' · ' + fertig + '/' + p.length + ' Schritte' : '') +
-           (t.status === "erledigt" && t.erledigt_am ? ' · erledigt ' + de(t.erledigt_am) : '') + '</span></div>' + st + '</div>';
-    });
-    h += '</div>';
-  }
+  else h += '<div class="card liste">' + tl.map(spTicketZeile).join("") + '</div>';
   h += '<h2 class="sec">Meine Rechnungen</h2>';
   if(!(DB.rechnungen||[]).length) h += '<div class="leer">Keine Rechnungen.</div>';
   else {
@@ -542,11 +537,64 @@ function sportlerView(){
   }
   return h;
 }
-/** Offenes Ticket für ein Rad (id) oder ein eigenes Teil ("stueck:NR"), sonst undefined. */
-function spOffenesTicket(ziel){
+/** Offene Tickets für ein Rad (id) oder ein eigenes Teil ("stueck:NR"), älteste zuerst. */
+function spOffeneTickets(ziel){
   const nr = String(ziel).indexOf("stueck:") === 0 ? String(ziel).slice(7) : null;
   return (DB.tickets||[]).filter(x => (x.status === "offen" || x.status === "angenommen") && (nr ? tStuecke(x).indexOf(nr) >= 0 : x.rad_id === ziel))
-    .sort((a, b) => a.id - b.id)[0];
+    .sort((a, b) => a.id - b.id);
+}
+/** Stand eines Tickets aus Sicht des Sportlers (ab 21.13.0): [Text, Chip-Klasse] */
+function spStatus(t){
+  if(t.status === "erledigt") return ["erledigt", "ok"];
+  if(t.status === "storniert") return t.verfallen ? ["verfallen", "grau"] : (t.bestaetigt_am === null && t.storniert_von && t.storniert_von === bearbeiter) ? ["zurückgezogen", "grau"] : ["storniert", "grau"];
+  if(unbestaetigt(t)) return ["wartet auf Bestätigung", "warn"];
+  if(t.status === "angenommen") return ["in Arbeit", "warn"];
+  return ["bestätigt", "blau"];
+}
+function spTicketZeile(t){
+  const p = positionen(t.id), alle = schritte(t.id), fertig = alle.filter(schrittFertig).length, st = spStatus(t);
+  const offen = t.status === "offen" || t.status === "angenommen";
+  return '<div class="eintrag"><div class="txt"><strong>' + esc(t.problem) + '</strong><br><span class="sub">' + tnr(t.id) + ' · ' + esc(ticketObjekt(t)) +
+         ' · ' + de(t.angelegt) + (offen && t.soll_fertig ? ' · bis ' + de(t.soll_fertig) : '') + (offen && alle.length && !unbestaetigt(t) ? ' · ' + fertig + '/' + alle.length + ' Schritte' : '') +
+         (t.status === "erledigt" && t.erledigt_am ? ' · erledigt ' + de(t.erledigt_am) : '') + '</span></div>' +
+         '<span class="chip ' + st[1] + '">' + st[0] + '</span><button class="btn small" data-a="spTicket" data-x="' + t.id + '">ansehen</button></div>';
+}
+/** Ein Ticket ansehen: unbestätigt → Fotos ergänzen oder zurückziehen; bestätigt → was geplant ist (ab 21.13.0). */
+function spTicketForm(id){
+  const t = (DB.tickets||[]).find(x => x.id === id); if(!t){ toast("Ticket nicht gefunden.", true); return; }
+  const st = spStatus(t), zuBest = unbestaetigt(t);
+  let h = '<h3>' + tnr(t.id) + ' <span class="chip ' + st[1] + '">' + st[0] + '</span></h3><p class="sub" style="margin-top:-6px">' + esc(ticketObjekt(t)) + '</p>' +
+          '<div class="card"><strong>' + esc(t.problem) + '</strong><br><span class="sub">gemeldet ' + de(t.angelegt) + (t.soll_fertig ? ' · gebraucht bis ' + de(t.soll_fertig) : '') +
+          (t.rad_id && !t.fahrbereit ? ' · steht' : '') + '</span></div>';
+  if(zuBest){
+    const n = (DB.fotoAnzahl || {})[t.id] || 0, frei = Math.max(FOTOS_PRO_TICKET - n, 0);
+    h += '<p class="sub">Die Werkstatt schaut es sich an und plant es ein. Bestätigt sie es nicht bis <strong>' + esc(verfallText(t)) + '</strong>, verfällt es — dann bei Bedarf neu melden oder die Werkstatt ansprechen. ' +
+         'Bis dahin kannst du Fotos ergänzen oder das Ticket zurückziehen; danach ist es fest eingeplant.</p>';
+    if(frei) h += '<div class="feld"><span class="lbl">Fotos ergänzen (' + n + '/' + FOTOS_PRO_TICKET + ')</span><input type="file" id="spFotos" accept="image/*" multiple></div>';
+    h += '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Schließen</button><button class="btn small" data-a="spZurueck" data-x="' + t.id + '">Zurückziehen</button><span class="sp"></span>' +
+         (frei ? '<button class="btn primary" data-a="spFotosOk" data-x="' + t.id + '">Fotos senden</button>' : '') + '</div>';
+  } else {
+    const alle = schritte(t.id);
+    if(alle.length){
+      // Preise nur, wenn du selbst zahlst und berechnet wirst
+      const ich = (DB.sportler || []).find(s => s.id === (ICH && ICH.sportler_id));
+      const mitPreis = !!ich && ich.abrechnen && t.kostentraeger_id === ich.id;
+      let summe = 0;
+      h += '<span class="lbl">' + (t.status === "erledigt" ? 'Gemacht' : 'Geplant') + '</span><div class="liste" style="margin-bottom:8px">';
+      alle.forEach(p => {
+        const a = p.code ? artikel(p.code) : null, betrag = a ? num(a.preis) * num(p.menge || 1) : 0;
+        summe += betrag;
+        h += '<div class="eintrag"><div class="txt">' + (a && a.art !== "Pauschale" ? zahl(p.menge) + '× ' : '') + esc(schrittName(p)) +
+             (schrittFertig(p) ? ' <span class="sub">· erledigt</span>' : '') + '</div>' + (mitPreis && betrag ? '<span class="sub">' + eur(betrag) + '</span>' : '') + '</div>';
+      });
+      h += '</div>';
+      if(mitPreis && summe) h += '<p class="sub" style="margin:0 0 8px">Voraussichtlich ca. <strong>' + eur(summe) + '</strong> — abgerechnet wird, was tatsächlich verbaut wird.</p>';
+    }
+    if(t.status === "offen" || t.status === "angenommen")
+      h += '<p class="sub">Das Ticket ist fest eingeplant. Änderungen oder Ergänzungen bitte direkt mit der Werkstatt besprechen.</p>';
+    h += '<div class="row"><span class="sp"></span><button class="btn" data-a="modalZu">Schließen</button></div>';
+  }
+  modal(h);
 }
 /** Problem melden als Sportler: für ein eigenes Rad (radId) oder ab 21.6.0 für eigenes Material ("stueck:NR"). */
 function spProblemForm(radId){
@@ -555,26 +603,35 @@ function spProblemForm(radId){
   if(nr && !s){ toast("Das Teil gehört nicht zu dir.", true); return; }
   const r = nr ? { id:anzeigeNummer(s.nummer), bezeichnung:s.typ + (s.marke ? " · " + s.marke : "") } : rad(radId);
   if(!r){ toast("Das Rad gehört nicht zu dir.", true); return; }
-  const was = nr ? "Teil" : "Rad";
-  // Pro Rad bzw. Teil nur ein offenes Ticket — dann dort Fotos ergänzen
-  const t = spOffenesTicket(radId);
-  if(t){
-    const n = (DB.fotoAnzahl || {})[t.id] || 0, frei = Math.max(FOTOS_PRO_TICKET - n, 0);
-    modal('<h3>' + tnr(t.id) + ' ist offen</h3><p class="sub" style="margin-top:-6px">' + esc(r.bezeichnung || r.id) + ' · ' + esc(r.id) + '</p>' +
-      '<div class="card"><strong>' + esc(t.problem) + '</strong><br><span class="sub">' + (t.status === "angenommen" ? "in Arbeit" : "gemeldet") + ' · ' + de(t.angelegt) +
-      (t.fahrbereit ? '' : ' · steht') + '</span></div>' +
-      '<p class="sub">Für dieses ' + was + ' ist schon ein Ticket offen. Ein neues kannst du melden, wenn es erledigt ist — sonst sprich die Werkstatt direkt an.</p>' +
-      (frei ? '<div class="feld"><span class="lbl">Fotos ergänzen (' + n + '/' + FOTOS_PRO_TICKET + ')</span><input type="file" id="spFotos" accept="image/*" multiple></div>' +
-              '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Schließen</button><span class="sp"></span><button class="btn primary" data-a="spFotosOk" data-x="' + t.id + '">Fotos senden</button></div>'
-            : '<p class="sub">Das Ticket hat schon ' + FOTOS_PRO_TICKET + ' Fotos.</p><div class="row"><span class="sp"></span><button class="btn" data-a="modalZu">Schließen</button></div>'));
-    return;
+  // Ab 21.13.0 nur, solange weniger als SPORTLER_TICKETS_JE_ZIEL Tickets offen sind (der Rest bleibt der Werkstatt)
+  if(spOffeneTickets(radId).length >= SPORTLER_TICKETS_JE_ZIEL){
+    toast("Es sind schon " + SPORTLER_TICKETS_JE_ZIEL + " Tickets offen — weitere bitte direkt mit der Werkstatt besprechen.", true); return;
   }
+  const frueh = iso(plusTage(SPORTLER_FRUEHESTENS_TAGE));
   modal('<h3>Problem melden</h3><p class="sub" style="margin-top:-6px">' + esc(r.bezeichnung || r.id) + ' · ' + esc(r.id) + '</p>' +
     '<div class="feld"><span class="lbl">Was ist los?</span><textarea id="spText" placeholder="' + (nr ? 'z. B. Speiche lose, Lager läuft rau' : 'z. B. Kette springt im großen Gang') + '"></textarea></div>' +
     '<div class="feld"><span class="lbl">' + (nr ? 'Kannst du es noch benutzen?' : 'Kannst du noch fahren?') + '</span><select id="spFahr"><option value="ja">' + (nr ? 'Ja, geht noch' : 'Ja, fahrbereit') + '</option><option value="nein">' + (nr ? 'Nein — nicht benutzbar' : 'Nein — das Rad steht') + '</option></select></div>' +
-    '<div class="feld"><span class="lbl">Bis wann brauchst du es? (optional)</span><input type="date" id="spDatum"></div>' +
+    '<div class="feld"><span class="lbl">Bis wann brauchst du es?</span><input type="date" id="spDatum" min="' + frueh + '">' +
+    '<span class="sub">Frühestens übermorgen (' + de(frueh) + '). Für Dringendes bitte die Werkstatt direkt ansprechen.</span></div>' +
     '<div class="feld"><span class="lbl">Fotos (optional)</span><input type="file" id="spFotos" accept="image/*" multiple></div>' +
+    '<p class="sub">Beschreib alles, was dir auffällt — nach der Bestätigung durch die Werkstatt lässt sich das Ticket nicht mehr ergänzen.</p>' +
     '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn rot" data-a="spProblemOk" data-x="' + esc(radId) + '">Melden</button></div>');
+}
+/** Benachrichtigung „Ticket fertig“ für Sportler (ab 21.13.0) */
+function spPushKarte(){
+  if(pushCacheFuer !== pushSchluessel() && pushCache !== "laedt") pushCache = undefined;
+  if(pushCache === undefined){ setTimeout(ladePush, 0); return ''; }
+  const d = pushDaten();
+  if(!d || !d.darf_fertig) return '';
+  const hier = d.geraete.find(g => g.endpoint === pushHier), hindernis = pushHindernis();
+  let h = '<h2 class="sec">Benachrichtigung</h2><div class="card"><div class="row"><span class="sp"><strong>Wenn ein Ticket fertig ist</strong><br>' +
+          '<span class="sub">Nachricht aufs Handy, sobald die Werkstatt dein Ticket erledigt hat (oder es verfallen ist).</span></span>' +
+          '<span class="chip ' + (hier ? 'ok">an' : 'grau">aus') + '</span></div>';
+  if(hier) h += '<button class="btn small" style="margin-top:8px" data-a="pushAus">Auf diesem Gerät ausschalten</button>';
+  else if(hindernis) h += '<p class="sub" style="margin:8px 0 0">' + esc(hindernis) + '</p>';
+  else h += '<button class="btn primary voll" style="margin-top:8px" data-a="pushEin">Auf diesem Gerät einschalten</button>' +
+            '<p class="sub" style="margin:6px 0 0">Das Handy fragt einmal, ob die App Benachrichtigungen senden darf — bitte „Erlauben“. Nachrichten kommen zwischen 7 und 19 Uhr.</p>';
+  return h + '</div>';
 }
 
 /* ---------- Aktionen ---------- */
@@ -791,6 +848,12 @@ Object.assign(A, {
   },
   logoWeg: x => { if(!confirm("Logo entfernen?")) return; delete logoCache[GERAET.standort]; aktion(() => aendern("standort", "id=eq." + GERAET.standort, { [x]:null }), "Logo entfernt"); },
   spProblem: x => spProblemForm(x),
+  spTicket: x => spTicketForm(Number(x)),
+  spZurueck: x => {
+    const t = (DB.tickets||[]).find(y => y.id === Number(x)); if(!t) return;
+    if(!confirm(tnr(t.id) + " zurückziehen? Die Werkstatt bekommt es dann nicht mehr.")) return;
+    aktion(() => rpc("ticket_zurueckziehen", { p_ticket:t.id }), tnr(t.id) + " zurückgezogen");
+  },
   spFotosOk: x => {
     const tid = Number(x), el = $("spFotos"), dateien = el ? Array.from(el.files || []) : [];
     if(!dateien.length){ toast("Bitte Fotos auswählen.", true); return; }
@@ -802,11 +865,14 @@ Object.assign(A, {
   },
   spProblemOk: x => {
     const text = wert("spText"); if(!text){ toast("Bitte kurz beschreiben, was ist.", true); return; }
+    const datum = wert("spDatum"), frueh = iso(plusTage(SPORTLER_FRUEHESTENS_TAGE));
+    if(!datum){ toast("Bitte angeben, bis wann du es brauchst.", true); return; }
+    if(datum < frueh){ toast("Frühestens bis übermorgen (" + de(frueh) + ") — für Dringendes bitte die Werkstatt direkt ansprechen.", true); return; }
     const el = $("spFotos"), alle = el ? Array.from(el.files || []) : [];
     if(alle.length > FOTOS_PRO_TICKET) toast("Höchstens " + FOTOS_PRO_TICKET + " Fotos pro Ticket — es werden die ersten " + FOTOS_PRO_TICKET + " gesendet.", true);
     const dateien = alle.slice(0, FOTOS_PRO_TICKET);
     const nr = String(x).indexOf("stueck:") === 0 ? String(x).slice(7) : null;
-    const op = { p_rad:nr ? null : x, p_stueck:nr, p_problem:text, p_fahrbereit:wert("spFahr") !== "nein", p_soll_fertig:wert("spDatum") || null,
+    const op = { p_rad:nr ? null : x, p_stueck:nr, p_problem:text, p_fahrbereit:wert("spFahr") !== "nein", p_soll_fertig:datum,
                  p_naechstmoeglich:false, p_anlass:null, p_arbeitsort:"Werkstatt", p_positionen:[], p_client_id:neueId() };
     aktion(async () => {
       const id = await rpc("ticket_anlegen", op);

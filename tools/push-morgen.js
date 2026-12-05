@@ -11,6 +11,11 @@
    sieht. Puffer, Werktage, Fehlteile und Bestellliste kommen so aus denselben
    Funktionen wie in der App.
 
+   Ab 21.13.0 außerdem bei jedem Lauf: nicht bestätigte Sportler-Tickets nach
+   5 Tagen verfallen lassen (tickets_verfallen) und Sportlern Bescheid geben,
+   wenn ihr Ticket erledigt oder verfallen ist (push_fahrer_faellig). Die
+   Morgen-Nachricht der Werkstatt nennt „zu bestätigen“.
+
    Umgebung:
      NEON_DATABASE_URL   Verbindung zur Neon-Datenbank (GitHub-Secret)
      VAPID_PRIVATE_KEY   privater Push-Schlüssel (GitHub-Secret)
@@ -122,11 +127,14 @@ const AUSWERTUNG = String(function morgenAuswertung(opt){
     return ohneKuerzel((was ? was + " · " : "") + problem) + " – " + wann;
   };
   const bestellen = opt.bestellen ? bestellBedarf().filter(x => x.rest > 0).map(x => x.a.name) : [];
+  // Vom Sportler gemeldet, noch nicht bestätigt (ab 21.13.0) — verfällt sonst
+  const zuBestaetigen = (opt.dringend || opt.bald) ? offeneTickets().filter(unbestaetigt).length : 0;
   return {
     ich, standort_id: ICH && ICH.standort_id, rolle: ICH && ICH.rolle, rollen: ICH && ICH.rollen,
     dringend: opt.dringend ? dringend.map(zeile) : [],
     bald: opt.bald ? bald.map(zeile) : [],
-    bestellen
+    bestellen,
+    zuBestaetigen
   };
 });
 
@@ -149,19 +157,35 @@ function nachricht(e, r){
   if(r.dringend.length) teile.push(r.dringend.length + " dringend");
   if(r.bald.length) teile.push(r.bald.length + " bald");
   if(r.bestellen.length) teile.push(r.bestellen.length + " zu bestellen");
+  if(r.zuBestaetigen) teile.push(r.zuBestaetigen + " zu bestätigen");
   if(!teile.length) return null;
   const tickets = r.dringend.concat(r.bald);
   const zeilen = tickets.slice(0, MAX_TICKETS);
   if(tickets.length > MAX_TICKETS) zeilen.push("+ " + (tickets.length - MAX_TICKETS) + " weitere");
+  if(r.zuBestaetigen)
+    zeilen.push("Zu bestätigen: " + r.zuBestaetigen + (r.zuBestaetigen === 1 ? " Ticket" : " Tickets") + " vom Sportler (verfällt nach 5 Tagen)");
   if(r.bestellen.length)
     zeilen.push("Bestellen: " + r.bestellen.slice(0, MAX_BESTELLEN).join(", ") + (r.bestellen.length > MAX_BESTELLEN ? " …" : ""));
-  const ziel = tickets.length ? "tickets" : "bestellen";
+  const ziel = tickets.length || r.zuBestaetigen ? "tickets" : "bestellen";
   return {
     title: (e.mehrere ? e.standort_name + ": " : "") + teile.join(" · "),
     body: zeilen.join("\n"),
     url: APP_URL + "?ziel=" + ziel + (e.mehrere ? "&standort=" + e.standort_id : ""),
     tag: "morgen-" + e.standort_id
   };
+}
+
+/** Nachricht an einen Sportler: sein Ticket ist erledigt oder verfallen (ab 21.13.0) */
+function fahrerNachricht(f){
+  let problem = String(f.problem || "").split("\n")[0].trim();
+  if(problem.length > 60) problem = problem.slice(0, 59).trim() + "…";
+  const nr = "T-" + String(f.ticket_id).padStart(4, "0");
+  return f.art === "erledigt"
+    ? { title:(f.mehrere ? f.standort_name + ": " : "") + "Fertig: " + (f.objekt || nr), body:problem + " – " + nr + " ist erledigt.",
+        url:APP_URL + (f.mehrere ? "?standort=" + f.standort_id : ""), tag:"fertig-" + f.ticket_id }
+    : { title:(f.mehrere ? f.standort_name + ": " : "") + "Ticket verfallen: " + (f.objekt || nr),
+        body:problem + " – " + nr + " wurde nicht innerhalb von 5 Tagen bestätigt. Bei Bedarf neu melden oder die Werkstatt ansprechen.",
+        url:APP_URL + (f.mehrere ? "?standort=" + f.standort_id : ""), tag:"fertig-" + f.ticket_id };
 }
 
 /* ---------- Ablauf ---------- */
@@ -204,6 +228,15 @@ async function main(){
       console.log("Berlin " + jetzt.tag + " " + jetzt.uhr + " — dran: " + liste.length);
     }
 
+    // Ab 21.13.0: nicht bestätigte Sportler-Tickets verfallen lassen (vor der Morgen-Nachricht,
+    // damit sie dort nicht mehr als „zu bestätigen“ auftauchen). Nicht im Test.
+    if(!TEST_NAME){
+      try{
+        const n = (await db.query("select tickets_verfallen($1) as n", [TROCKEN])).rows[0].n;
+        if(n) console.log((TROCKEN ? "Würden verfallen: " : "Verfallen (nicht bestätigt): ") + n);
+      }catch(x){ fehler++; console.log("✗ Verfall: " + x.message); }
+    }
+
     const tokens = {};
     for(const e of liste){
       const wer = e.konto_name + " @ " + e.standort_name;
@@ -234,6 +267,30 @@ async function main(){
         console.log("✗ " + wer + ": " + (x && x.message || x));
       }
     }
+    // Ab 21.13.0: Sportlern Bescheid geben (erledigt/verfallen). Nicht im Test.
+    if(!TEST_NAME){
+      try{
+        const fl = (await db.query("select * from push_fahrer_faellig()")).rows;
+        if(fl.length) console.log("An Sportler: " + fl.length);
+        for(const f of fl){
+          const n = fahrerNachricht(f);
+          console.log("· " + n.title + (TROCKEN ? "\n    " + n.body : ""));
+          if(TROCKEN) continue;
+          for(const g of (f.geraete || [])){
+            try{
+              await webpush.sendNotification({ endpoint:g.endpoint, keys:{ p256dh:g.p256dh, auth:g.auth } }, JSON.stringify(n), { TTL:12 * 3600, urgency:"normal" });
+              await db.query("select push_zugestellt($1, true)", [g.id]);
+            }catch(x){
+              const weg = x.statusCode === 404 || x.statusCode === 410;
+              console.log("    Gerät " + g.id + ": " + (weg ? "abgemeldet, wird entfernt" : "nicht zugestellt (" + (x.statusCode || x.message) + ")"));
+              await db.query("select push_zugestellt($1, false, $2)", [g.id, weg]);
+            }
+          }
+          // einmal versucht reicht — sonst käme dieselbe Nachricht alle 30 Minuten
+          await db.query("select push_fahrer_erledigt($1)", [f.ticket_id]);
+        }
+      }catch(x){ fehler++; console.log("✗ Nachrichten an Sportler: " + x.message); }
+    }
   }finally{
     try{ const n = (await db.query("select push_aufraeumen() as n")).rows[0].n; if(n) console.log("Kurz-Sitzungen entfernt: " + n); }catch(x){ console.log("Aufräumen: " + x.message); }
     await db.end();
@@ -244,4 +301,4 @@ async function main(){
 if(require.main === module){
   main().then(code => process.exit(code), e => { console.error("✗ " + (e && e.message || e)); process.exit(1); });
 }
-module.exports = { main, neueApp, auswerten, nachricht, berlinJetzt };
+module.exports = { main, neueApp, auswerten, nachricht, fahrerNachricht, berlinJetzt };

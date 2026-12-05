@@ -13,6 +13,16 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"21.13.0", datum:"2026-12-05", titel:"Tickets von Sportlern bestätigen", punkte:[
+    { art:"neu", fuer:"werkstatt", titel:"Sportler-Tickets erst bestätigen",
+      text:"Pro Rad sind höchstens 5 Tickets offen; Sportler melden nur bis 3, die letzten 2 Plätze bleiben euch. Was ein Sportler meldet, steht als „zu bestätigen“ in der Liste. Teile reservieren, mindestens einen Schritt mit Minuten eintragen, dann „Bestätigen“. Erst danach lässt es sich übernehmen und abhaken. Ohne Bestätigung wird das Ticket nach 5 Tagen automatisch storniert. Die Morgen-Nachricht nennt, wie viele noch zu bestätigen sind." },
+    { art:"besser", fuer:"sportler", titel:"Mehrere Tickets pro Rad",
+      text:"Du kannst jetzt bis zu 3 Probleme pro Rad (bzw. Teil) gleichzeitig melden. Gib dabei immer an, bis wann du es brauchst – frühestens übermorgen." },
+    { art:"neu", fuer:"sportler", titel:"Bestätigung durch die Werkstatt",
+      text:"Die Werkstatt bestätigt dein Ticket innerhalb von 5 Tagen, sonst verfällt es. Bis dahin kannst du Fotos ergänzen oder es zurückziehen. Danach ist es fest eingeplant und du siehst, welche Teile geplant sind." },
+    { art:"neu", fuer:"sportler", titel:"Nachricht, wenn es fertig ist",
+      text:"Schalte in der App „Benachrichtigung“ ein, dann bekommst du eine Nachricht aufs Handy, sobald dein Ticket erledigt ist." }
+  ]},
   { version:"21.12.0", datum:"2026-12-03", titel:"Planung nach Zeit", punkte:[
     { art:"besser", fuer:"werkstatt", titel:"Kein klein / mittel / groß mehr",
       text:"Tickets werden nur noch nach der Zeit aus den Schritten geplant. Beim Übernehmen und beim neuen Ticket gibt es keine Aufwand-Auswahl mehr. Trag bei den Schritten Minuten ein, dann stimmt die Planung." },

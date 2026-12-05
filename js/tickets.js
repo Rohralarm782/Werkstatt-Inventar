@@ -173,6 +173,7 @@ function ticketKarte(t, steht){
   h += '<span class="chip grau">' + (t.naechstmoeglich ? "nächstmöglich" : t.soll_fertig ? de(t.soll_fertig) + (t.anlass ? " · " + esc(t.anlass) : "") : "kein Termin") + '</span>';
   if(t.arbeitsort !== "Werkstatt") h += '<span class="chip warn">' + esc(t.arbeitsort) + '</span>';
   if(t.status === "angenommen") h += '<span class="chip ok">in Arbeit' + (t.uebernommen_von ? ' · ' + esc(t.uebernommen_von) : '') + '</span>';
+  if(unbestaetigt(t)) h += '<span class="chip warn">zu bestätigen bis ' + esc(verfallText(t)) + '</span>';
   if(pr) h += '<span class="chip alarm">' + pr + ' zu prüfen</span>';
   h += '</span></button>';
   return h;
@@ -216,7 +217,18 @@ function detailView(id){
   h += '<p class="sub" style="margin:6px 0 0">Angelegt ' + deLang(t.angelegt) + (t.angelegt_von ? ' von ' + esc(t.angelegt_von) : '') +
        (t.uebernommen_von ? ' · übernommen von ' + esc(t.uebernommen_von) : '') + (t.anlass ? ' · ' + esc(t.anlass) : '') + '</p></div>';
 
-  h += schritteKarte(t, gesperrt);
+  // Vom Sportler gemeldet (ab 21.13.0): erst Schritte mit Zeit (und Teile) eintragen, dann bestätigen
+  const zuBest = unbestaetigt(t);
+  if(zuBest){
+    const kann = hatZeitSchritt(t.id);
+    h += '<div class="card" style="border-color:var(--warn)"><strong style="color:var(--warn)">Zu bestätigen bis ' + esc(verfallText(t)) + '</strong>' +
+         '<p class="sub" style="margin:6px 0 10px">Vom Sportler gemeldet. Teile reservieren und mindestens einen Schritt mit Arbeitszeit eintragen, Termin prüfen, dann bestätigen. ' +
+         'Erst danach lässt es sich übernehmen und abhaken. Ohne Bestätigung wird es nach ' + BESTAETIGEN_TAGE + ' Tagen automatisch storniert.</p>' +
+         '<button class="btn primary voll" data-a="bestaetigen"' + (kann ? gesperrt : ' disabled') + '>Bestätigen</button>' +
+         (kann ? '' : '<p class="sub" style="margin:6px 0 0">Noch kein Schritt mit Arbeitszeit.</p>') + '</div>';
+  }
+
+  h += schritteKarte(t, gesperrt, zuBest);
   h += '<div class="card"><span class="lbl">Priorität</span>';
   if(t.naechstmoeglich){
     h += '<p style="margin:0"><strong style="color:var(--sprint)">Nächstmöglich</strong> — steht ganz oben in seiner Gruppe.</p>';
@@ -271,10 +283,10 @@ function detailView(id){
 
   const offen = positionen(t.id).length, fertigMat = schritte(t.id).some(x => x.status === "gebucht");
   h += '<div class="card"><span class="lbl">Abschluss</span><div style="display:grid;gap:8px">';
-  h += '<button class="btn primary" data-a="erledigt"' + gesperrt + '>' + (offen ? "Rest erledigt &amp; Ticket schließen" : "Ticket schließen") + '</button>';
-  h += '<div class="row" style="gap:8px">' + (t.status !== "angenommen" ? '<button class="btn" style="flex:1" data-a="annehmen"' + gesperrt + '>Übernehmen</button>' : '<span class="sp"></span>') +
+  if(!zuBest) h += '<button class="btn primary" data-a="erledigt"' + gesperrt + '>' + (offen ? "Rest erledigt &amp; Ticket schließen" : "Ticket schließen") + '</button>';
+  h += '<div class="row" style="gap:8px">' + (t.status !== "angenommen" && !zuBest ? '<button class="btn" style="flex:1" data-a="annehmen"' + gesperrt + '>Übernehmen</button>' : '<span class="sp"></span>') +
        '<button class="btn small" data-a="stornieren"' + gesperrt + '>Stornieren</button></div></div>';
-  if(offen) h += '<p class="sub" style="margin:8px 0 0">Schließen bucht alle noch offenen Schritte auf einmal.</p>';
+  if(offen && !zuBest) h += '<p class="sub" style="margin:8px 0 0">Schließen bucht alle noch offenen Schritte auf einmal.</p>';
   if(fertigMat) h += '<p class="sub" style="margin:4px 0 0">Stornieren gibt nur die offenen Schritte frei — abgehaktes Material bleibt gebucht.</p>';
   h += '</div>';
   return h;
@@ -304,7 +316,7 @@ function tsListe(t){
   }).join("");
 }
 /** Karte „Arbeitsschritte“: Material oder Text, einzeln abhaken. */
-function schritteKarte(t, gesperrt){
+function schritteKarte(t, gesperrt, zuBest){
   const alle = schritte(t.id), fertig = alle.filter(schrittFertig), fehltCodes = fehlend(t);
   let h = '<div class="card"><div class="row"><span class="lbl" style="margin:0;flex:1">Arbeitsschritte · Material aus ' + esc(t.arbeitsort) + '</span>' +
           (alle.length ? '<strong style="font-size:14px">' + fertig.length + ' von ' + alle.length + '</strong>' : '') + '</div>';
@@ -322,7 +334,7 @@ function schritteKarte(t, gesperrt){
            '<div class="sub" style="color:var(--ok)">erledigt ' + (p.erledigt_am ? de(p.erledigt_am) : '') + (p.erledigt_von ? ' · ' + esc(p.erledigt_von) : '') + (p.status === 'gebucht' ? ' · gebucht' : '') + '</div></div>';
     } else {
       const fehlt = p.code && fehltCodes.indexOf(p.code) >= 0, lz = a ? num(a.lieferzeit_tage) : 0;
-      h += '<button class="haken" data-a="schrittAb" data-x="' + p.id + '" aria-label="' + esc(schrittName(p)) + ' abhaken"' + gesperrt + '></button>';
+      h += '<button class="haken" data-a="schrittAb" data-x="' + p.id + '" aria-label="' + esc(schrittName(p)) + ' abhaken"' + (zuBest ? ' disabled title="Erst bestätigen"' : gesperrt) + '></button>';
       h += '<div class="txt"><div class="name">' + esc(schrittName(p)) + '</div><div class="sub">' + info +
            (fehlt ? ' · <span style="color:var(--warn)">fehlt' + (lz ? ', Lieferzeit ' + werktageText(lz) : '') + '</span>' : (p.code && !istLeistung(p.code) ? ' · vorhanden' : '')) + '</div></div>';
       if(p.code && !istLeistung(p.code)) h += '<input type="number" class="menge" min="0" step="any" inputmode="decimal" value="' + num(p.menge) + '" data-c="posMenge" data-x="' + p.id + '" aria-label="Menge ' + esc(schrittName(p)) + ' — 0 gibt frei"' + gesperrt + ' style="width:62px;min-height:38px;padding:4px 6px;text-align:right">';
@@ -603,6 +615,10 @@ async function ticketAnlegen(){
   }
   const r = op.p_rad ? rad(op.p_rad) : null, name = r ? (r.fahrer || r.bezeichnung) : (op.p_stueck || op.p_stuecke ? stueckeKurz(neu.stuecke) : "");
   if(!op.p_rad) op.p_fahrbereit = true;   // ohne Rad gibt es kein „Rad steht“
+  // Ab 21.13.0 höchstens TICKETS_JE_RAD offene Tickets je Rad (prüft auch die Datenbank)
+  if(op.p_rad && offeneTickets().filter(t => t.rad_id === op.p_rad).length >= TICKETS_JE_RAD){
+    toast("Für dieses Rad sind schon " + TICKETS_JE_RAD + " Tickets offen — erst eins abschließen oder dort ergänzen.", true); return;
+  }
   if(offline){
     const mitFotos = inWarteschlange(op);
     neu = null; view.tab = "tickets"; render();
