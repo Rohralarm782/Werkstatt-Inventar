@@ -691,14 +691,15 @@ function kofferWarnungen(){
    Rahmen
    ===============================================================*/
 function render(){
+  const navY = window.scrollY;   // Scrollstand der bisherigen Ansicht (für „Zurück“, ab 21.13.1)
   $("ver").textContent = APP_VERSION;
-  if((anm && !anm.imModal) || !aktiveSitzung() || !GERAET.standort){ anmeldungZeigen(); return; }
+  if((anm && !anm.imModal) || !aktiveSitzung() || !GERAET.standort){ navLeeren(); anmeldungZeigen(); return; }
   if(!DB) return;
   const sp = rolle() === "sportler";
   $("tabs").hidden = sp;
   $("wer").hidden = false; $("scanBtn").hidden = sp;
   $("wer").textContent = werText();
-  if(sp){ renderBanner(); app.innerHTML = sportlerView(); zeigeStand(); return; }
+  if(sp){ renderBanner(); app.innerHTML = sportlerView(); zeigeStand(); navMerken(navY); return; }
   if(view.tab === "neu" && !darf("arbeiten")) view.tab = "tickets";
   const reiter = view.tab === "neu" ? "tickets" : view.tab;   // "Neu" gehört zu Tickets
   document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === reiter)));
@@ -711,6 +712,7 @@ function render(){
     v === "mehr"     ? mehrView() :
     (view.ticket ? detailView(view.ticket) : boardView());
   zeigeStand();
+  navMerken(navY);
 }
 function renderBanner(){
   let h = "";
@@ -776,3 +778,132 @@ function kuerzelAusblenden(root){
 ----------------------------------------------------------------*/
 function modal(html){ $("modal").innerHTML = '<div class="overlay" data-a="modalHintergrund"><div class="sheet">' + html + '</div></div>'; }
 function modalZu(){ scanStopp(); $("modal").innerHTML = ""; }
+
+/* ---------------------------------------------------------------
+   Zurück-Taste / Zurück-Wischen (ab 21.13.1)
+   Die App ist eine einzige Seite. Ohne eigenen Verlauf schließt „Zurück“
+   auf dem Handy sofort die ganze App. Deshalb merkt sich render() jede
+   Ansicht (Reiter, offenes Ticket, Rad, Koffer, Unterseite unter „Mehr“ …)
+   in einem eigenen Stapel. Solange man angemeldet ist, liegt genau ein
+   zusätzlicher Eintrag im Browser-Verlauf. „Zurück“ verbraucht ihn, dann:
+   1. offenes Fenster schließen (Kamera aus),
+   2. im nicht gespeicherten „Neues Ticket“ erst nachfragen,
+   3. vorige Ansicht wiederherstellen (samt Scrollstand), sonst zur
+      Ticketübersicht,
+   4. auf der Ticketübersicht ohne Vorgeschichte: Hinweis „Zum Schließen
+      noch einmal zurück“. Nur in den nächsten 3 Sekunden fehlt der
+      Zusatzeintrag, dann schließt das nächste „Zurück“ die App. Eine App
+      darf sich nicht selbst schließen, daher diese Form der Bestätigung.
+   Geht man in der App selbst zurück (z. B. „← Alle Tickets“), wird der
+   Stapel bis dorthin gekürzt, damit „Zurück“ nicht wieder vorwärts springt.
+   Das Formular „Neues Ticket“ wird nicht als Ziel gemerkt (nach dem
+   Speichern wäre es leer).
+   Chrome überspringt Verlaufseinträge, die ohne Antippen entstanden sind.
+   Deshalb wird der Eintrag zusätzlich bei jeder Berührung geprüft.
+----------------------------------------------------------------*/
+const NAV_FELDER = ["tab","ticket","mat","koffer","rt","rad","sitz","mehr","ukKat","vgMk"];
+const NAV_MAX = 30;
+const NAV_SCHLIESSEN_MS = 3000;
+let navStapel = [];        // frühere Ansichten: { z, k, y }
+let navJetzt = null;       // aktuelle Ansicht: { z, k } — null = nicht angemeldet / noch nichts gezeichnet
+let navSchutzDa = false;   // liegt unser Zusatzeintrag im Browser-Verlauf?
+let navIgnorieren = false; // das nächste popstate stammt von uns selbst (Eintrag entfernt)
+let navWiederher = false;  // render() läuft wegen „Zurück“ — nichts neu merken
+let navSchliessen = 0;     // bis zu diesem Zeitpunkt schließt „Zurück“ die App
+let navPruefTimer = null, navSchliessTimer = null;
+
+function navZustand(){ const z = {}; NAV_FELDER.forEach(f => z[f] = view[f] === undefined ? null : view[f]); return z; }
+function modalOffen(){ const m = $("modal"); return !!(m && m.firstElementChild); }
+function navNoetig(){ return Date.now() >= navSchliessen && (!!navJetzt || modalOffen()); }
+function navStart(){ return view.tab === "tickets" && !view.ticket; }
+
+/** Hat das Formular „Neues Ticket“ Eingaben, die beim Zurückgehen verloren gingen? */
+function neuHatInhalt(){
+  if(view.tab !== "neu" || typeof neu === "undefined" || !neu) return false;
+  return !!(String(neu.problem || "").trim() || String(neu.anlass || "").trim() || neu.rad ||
+            (neu.stuecke || []).length || (neu.pos || []).length || (neu.fotos || []).length ||
+            neu.soll_fertig || neu.zuweisen);
+}
+
+function navLeeren(){ navStapel = []; navJetzt = null; navPruefen(); }
+
+/** Nach jedem render(): Ansichtswechsel erkennen und die alte Ansicht merken. */
+function navMerken(altY){
+  const z = navZustand(), k = JSON.stringify(z);
+  if(navJetzt && navJetzt.k !== k && !navWiederher){
+    const i = navStapel.findIndex(e => e.k === k);
+    if(i >= 0) navStapel.length = i;                 // in der App zu einer früheren Ansicht zurück
+    else if(navJetzt.z.tab !== "neu"){
+      navStapel.push({ z: navJetzt.z, k: navJetzt.k, y: altY || 0 });
+      if(navStapel.length > NAV_MAX) navStapel.shift();
+    }
+  }
+  navJetzt = { z, k };
+  navPruefen();
+}
+
+/** Zusatzeintrag im Verlauf anlegen, wenn nötig; überflüssigen etwas später entfernen. */
+function navPruefen(){
+  if(navNoetig()){
+    if(!navSchutzDa && !navIgnorieren){
+      try{ history.pushState({ werkstatt:1 }, ""); navSchutzDa = true; }catch(e){}
+    }
+    return;
+  }
+  // Entfernen erst nach dem aktuellen Ablauf: oft folgt gleich die nächste Ansicht
+  clearTimeout(navPruefTimer);
+  navPruefTimer = setTimeout(() => {
+    if(navSchutzDa && !navNoetig()){ navSchutzDa = false; navIgnorieren = true; try{ history.back(); }catch(e){ navIgnorieren = false; } }
+  }, 0);
+}
+
+/** Einen Schritt zurück: vorige Ansicht, sonst Ticketübersicht, sonst Schließen anbieten. */
+function navSchritt(){
+  const e = navStapel.pop();
+  if(e){
+    NAV_FELDER.forEach(f => view[f] = e.z[f]);
+    if(e.z.sitz && typeof sp !== "undefined" && sp && sp.rad !== e.z.sitz) sp = null;
+  } else if(!navStart() && rolle() !== "sportler"){
+    view.tab = "tickets"; view.ticket = null;
+  } else {
+    navSchliessen = Date.now() + NAV_SCHLIESSEN_MS;
+    toast("Zum Schließen der App noch einmal zurück");
+    clearTimeout(navSchliessTimer);
+    navSchliessTimer = setTimeout(() => { navSchliessen = 0; navPruefen(); }, NAV_SCHLIESSEN_MS);
+    return;
+  }
+  view.suche = "";
+  navWiederher = true;
+  try{ render(); } finally { navWiederher = false; }
+  window.scrollTo(0, (e && e.y) || 0);
+}
+
+function navVerwerfenFragen(){
+  modal('<h3>Ticket verwerfen?</h3><p>Das neue Ticket ist noch nicht gespeichert. Deine Eingaben gehen verloren.</p>' +
+        '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Weiter bearbeiten</button><span class="sp"></span>' +
+        '<button class="btn rot" data-a="navVerwerfen">Verwerfen</button></div>');
+}
+/** Aus dem Fenster „Ticket verwerfen?“ (Aktion, siehe aktionen.js). */
+function navVerwerfen(){ $("modal").innerHTML = ""; neu = null; navSchritt(); navPruefen(); }
+
+window.addEventListener("popstate", () => {
+  navSchutzDa = false;
+  if(navIgnorieren){ navIgnorieren = false; navPruefen(); return; }
+  if(!navJetzt && !modalOffen()) return;            // nicht angemeldet: normales Verhalten
+  if(modalOffen()){
+    if(typeof anm !== "undefined" && anm && anm.imModal && A.anmAbbrechen) A.anmAbbrechen();
+    else modalZu();
+  } else if(neuHatInhalt()){
+    navVerwerfenFragen();
+  } else {
+    navSchritt();
+  }
+  navPruefen();
+});
+
+/* Fenster öffnen/schließen (modal(), Neuigkeiten, Anmeldung im Fenster …)
+   ändert #modal — dann den Zusatzeintrag prüfen. */
+if($("modal")) new MutationObserver(navPruefen).observe($("modal"), { childList:true });
+/* Bei jeder Berührung prüfen: so entsteht der Eintrag mit Nutzeraktion
+   und wird von Chrome nicht übersprungen. */
+document.addEventListener("pointerdown", () => { if(Date.now() >= navSchliessen) navPruefen(); }, true);

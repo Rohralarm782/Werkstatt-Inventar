@@ -203,6 +203,7 @@ const A = {
   },
   oeffnen: x => { view.tab = "tickets"; view.ticket = Number(x); render(); window.scrollTo(0,0); },
   zurueck: () => { view.ticket = null; render(); },
+  navVerwerfen: () => navVerwerfen(),   // „Ticket verwerfen?“ nach Zurück-Taste (ab 21.13.1)
   modalZu: () => modalZu(),
   modalHintergrund: (x, el, ev) => { if(ev.target === el) modalZu(); },
   scan: x => scanStart(x),
