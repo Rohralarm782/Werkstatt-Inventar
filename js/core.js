@@ -407,7 +407,7 @@ function zuordnungOptionen(s, mitRaedern){
   if(mitRaedern){
     const rr = (DB.raeder||[]).filter(r => r.aktiv || r.id === radId);
     if(rr.length) h += '<optgroup label="Rad (gilt für den Fahrer)">' + rr.map(r => '<option value="rad:' + esc(r.id) + '"' + (r.id === radId ? " selected" : "") + '>' +
-      esc(r.fahrer ? r.fahrer + " (" + r.bezeichnung + ")" : r.bezeichnung + " (ohne Fahrer)") + '</option>').join("") + '</optgroup>';
+      esc(radAnzeige(r)) + '</option>').join("") + '</optgroup>';
   }
   const sp = sportlerListe().filter(x => x.aktiv || x.id === spId);
   if(sp.length) h += '<optgroup label="Sportler (ohne Rad)">' + sp.map(x => '<option value="sp:' + x.id + '"' + (x.id === spId ? " selected" : "") + '>' +
@@ -520,6 +520,19 @@ function ticketObjekt(t){
 /** Offenes Ticket zu einem Einzelstück (nur offene stehen in DB.tickets). */
 function stueckTicket(nr){ return (DB.tickets||[]).find(t => tStuecke(t).indexOf(nr) >= 0) || null; }
 function radName(id){ const r = rad(id); return r ? r.bezeichnung : id; }
+/** Rad für Auswahllisten (ab 21.13.3): „Vorname · Bezeichnung/Typ“, z. B. „Levy · Avenger 01/Bahn“.
+    Haben mehrere Fahrer denselben Vornamen, kommt der erste Buchstabe des Nachnamens dazu („Levy W.“).
+    Ohne Fahrer: „Avenger 01/Bahn (ohne Fahrer)“. */
+function radAnzeige(r){
+  if(!r) return "";
+  const rad = r.bezeichnung + (r.typ ? "/" + r.typ : "");
+  if(!r.fahrer) return rad + " (ohne Fahrer)";
+  const teile = String(r.fahrer).trim().split(/\s+/), vn = teile[0];
+  const gleich = (DB.raeder||[]).some(x => x.fahrer && x.fahrer !== r.fahrer && String(x.fahrer).trim().split(/\s+/)[0] === vn);
+  return (gleich && teile.length > 1 ? vn + " " + teile[teile.length - 1].charAt(0) + "." : vn) + " · " + rad;
+}
+/** Zustand eines Einzelstücks zur Anzeige: In der Datenbank heißt „heil“ weiter 'frei' (ab 21.13.3). */
+function zustandText(z){ return !z || z === "frei" ? "in Ordnung" : z; }
 /** Bestand eines Artikels an einem Ort (aus v_bestand_ort). */
 function amOrt(b, ort){ const z = (DB.bestandOrt || {})[b.code]; return z ? num(z[ort]) : 0; }
 /** Für offene Tickets mit diesem Arbeitsort reserviert (ohne das Ticket tid). */

@@ -274,8 +274,8 @@ function detailView(id){
       const amTicket = eigen.indexOf(s.nummer) >= 0, amRad = !!t.rad_id && s.rad_id === t.rad_id;
       const info = [amRad ? "am Rad" : "", s.detail || ""].filter(Boolean).join(" · ");
       h += '<div class="eintrag"><div class="txt"><strong>' + esc(s.nummer) + '</strong> ' + esc(s.typ) + (s.marke ? ' · ' + esc(s.marke) : '') + '<br><span class="sub">' + esc(info) + '</span></div>';
-      h += s.zustand === "frei" ? '<span class="chip ok">frei</span>' : '<span class="chip alarm">' + esc(s.zustand) + '</span>';
-      h += '<div class="knoepfe"><button class="btn small" data-a="pruefen" data-x="' + esc(s.nummer) + '"' + gesperrt + '>' + (s.zustand === "frei" ? "prüfen" : "freigeben") + '</button>';
+      h += s.zustand === "frei" ? '<span class="chip ok">' + zustandText("frei") + '</span>' : '<span class="chip alarm">' + esc(s.zustand) + '</span>';
+      h += '<div class="knoepfe"><button class="btn small" data-a="pruefen" data-x="' + esc(s.nummer) + '"' + gesperrt + '>' + (s.zustand === "frei" ? "prüfen" : "ist in Ordnung") + '</button>';
       // Herausnehmen nur, was direkt am Ticket hängt (ab 14.3.0 auch das letzte — dann allgemeines Ticket)
       if(amTicket && DB.tsDa !== false)
         h += '<button class="btn small" data-a="tsWeg" data-x="' + esc(s.nummer) + '" aria-label="' + esc(s.nummer) + ' aus dem Ticket nehmen"' + gesperrt + '>✕</button>';
@@ -316,7 +316,7 @@ function tsListe(t){
   frei.forEach(s => { const k = serienSchluessel(s); if(!gruppen[k]){ gruppen[k] = []; reihe.push(k); } gruppen[k].push(s); });
   return reihe.map(k => { const g = gruppen[k], s0 = g[0];
     return '<div class="wahl-zeile serie"><span class="txt">' + (g.length > 1 ? '<strong>' + g.length + '×</strong> ' : '') + esc(s0.typ) + (s0.marke ? ' · ' + esc(s0.marke) : '') + '</span><span class="nummern">' +
-      g.map(s => '<button class="btn small' + (s.zustand !== "frei" ? " warnwahl" : "") + '" data-a="tsNimm" data-x="' + esc(s.nummer) + '" title="' + esc(s.zustand + " · " + s.ort) + '">' + esc(s.nummer) + (s.zustand !== "frei" ? " !" : "") + '</button>').join("") +
+      g.map(s => '<button class="btn small' + (s.zustand !== "frei" ? " warnwahl" : "") + '" data-a="tsNimm" data-x="' + esc(s.nummer) + '" title="' + esc(zustandText(s.zustand) + " · " + s.ort) + '">' + esc(s.nummer) + (s.zustand !== "frei" ? " !" : "") + '</button>').join("") +
       (g.length > 1 ? '<button class="btn small" data-a="tsNimm" data-x="' + esc(g.map(s => s.nummer).join(",")) + '">alle</button>' : '') + '</span></div>';
   }).join("");
 }
@@ -559,8 +559,8 @@ function wahlSerien(teile){
     g.forEach(s => {
       const r = s.rad_id ? rad(s.rad_id) : null, gew = neu.stuecke.indexOf(s.nummer) >= 0;
       h += '<button class="btn small' + (gew ? " primary" : s.zustand !== "frei" ? " warnwahl" : "") + '" data-a="nWahlStueck" data-x="' + esc(s.nummer) + '" aria-pressed="' + gew + '" title="' +
-           esc(s.zustand + (r ? " · an " + (r.fahrer || r.bezeichnung) : " · " + s.ort)) + '">' + esc(s.nummer) + (s.zustand !== "frei" ? " !" : "") +
-           (r ? ' <span class="sub">· ' + esc(r.fahrer || r.bezeichnung) + '</span>' : '') + '</button>';
+           esc(zustandText(s.zustand) + (r ? " · an " + radAnzeige(r) : " · " + s.ort)) + '">' + esc(s.nummer) + (s.zustand !== "frei" ? " !" : "") +
+           (r ? ' <span class="sub">· ' + esc(radAnzeige(r)) + '</span>' : '') + '</button>';
     });
     if(g.length > 1) h += '<button class="btn small" data-a="nWahlSerie" data-x="' + esc(g.map(s => s.nummer).join(",")) + '">' + (alleGew ? "keins" : "alle") + '</button>';
     h += '</span></div>';

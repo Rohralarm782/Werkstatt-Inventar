@@ -193,7 +193,7 @@ function radSeite(id){
     h += '<div class="liste">';
     teile.forEach(s => {
       h += '<div class="eintrag"><div class="txt"><strong>' + esc(s.nummer) + '</strong> ' + esc(s.typ) + (s.marke ? ' · ' + esc(s.marke) : '') + '<br>' +
-           (s.zustand === "frei" ? '<span class="chip ok">frei</span>' : '<span class="chip alarm">' + esc(s.zustand) + '</span>') + '</div>' +
+           (s.zustand === "frei" ? '<span class="chip ok">' + zustandText("frei") + '</span>' : '<span class="chip alarm">' + esc(s.zustand) + '</span>') + '</div>' +
            '<div class="knoepfe"><button class="btn small" data-a="teilTausch" data-x="' + esc(s.nummer) + '"' + gesperrt + '>tauschen</button>' +
            '<button class="btn small" data-a="teilAb" data-x="' + esc(s.nummer) + '"' + gesperrt + '>abnehmen</button></div></div>';
     });
