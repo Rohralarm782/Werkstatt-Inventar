@@ -1197,7 +1197,7 @@ const C = {
     aktion(() => aendern("stueck", "nummer=eq." + encodeURIComponent(x), d), x + " umgebucht");
   },
   stueckZustand: async (v, x) => {
-    const r = await aktion(() => aendern("stueck", "nummer=eq." + encodeURIComponent(x), { zustand:v }), "Zustand: " + v);
+    const r = await aktion(() => aendern("stueck", "nummer=eq." + encodeURIComponent(x), { zustand:v }), "Zustand: " + zustandText(v));
     if(r === undefined) return;
     if((v === "zu prüfen" || v === "defekt") && !stueckTicket(x)) stueckTicketForm(x, v);
   },

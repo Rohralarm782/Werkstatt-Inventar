@@ -161,7 +161,7 @@ function scanErgebnis(code){
          '<button class="btn" data-a="radAuf" data-x="' + esc(r.id) + '">Zur Rad-Seite</button>';
   } else {
     const ar = st.rad_id ? rad(st.rad_id) : null;
-    h += '<h3 style="margin:0">' + esc(st.nummer + " · " + st.typ) + '</h3><p class="sub" style="margin:2px 0 12px">' + esc([st.marke, ar ? "am " + (ar.fahrer ? ar.bezeichnung + " (" + ar.fahrer + ")" : ar.bezeichnung) : st.ort, st.zustand].filter(Boolean).join(" · ")) + '</p>';
+    h += '<h3 style="margin:0">' + esc(st.nummer + " · " + st.typ) + '</h3><p class="sub" style="margin:2px 0 12px">' + esc([st.marke, ar ? "am " + (ar.fahrer ? ar.bezeichnung + " (" + ar.fahrer + ")" : ar.bezeichnung) : st.ort, zustandText(st.zustand)].filter(Boolean).join(" · ")) + '</p>';
     h += '<div style="display:grid;gap:8px"><button class="btn rot" data-a="ticketStueck" data-x="' + esc(st.nummer) + '">Problem melden · neues Ticket</button>' +
          '<button class="btn" data-a="teilZeigen" data-x="' + esc(st.nummer) + '">Ort / Zustand ändern</button>' +
          (ar ? '<button class="btn" data-a="radAuf" data-x="' + esc(ar.id) + '">Zum Rad</button>' : '');

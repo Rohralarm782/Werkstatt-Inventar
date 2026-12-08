@@ -272,13 +272,13 @@ function nummernText(nummern){
   const z = n => String(n);
   return teile.map(t => t.roh ? t.roh : t.von === t.bis ? t.p + z(t.von) : t.p + z(t.von) + "–" + t.p + z(t.bis)).join(", ");
 }
-function stueckOrtText(s){ const r = s.rad_id ? rad(s.rad_id) : null; return r ? "an " + (r.fahrer || r.bezeichnung) : s.sportler_id ? "bei " + sportlerName(s.sportler_id) : s.ort; }
+function stueckOrtText(s){ const r = s.rad_id ? rad(s.rad_id) : null; return r ? "an " + radAnzeige(r) : s.sportler_id ? "bei " + sportlerName(s.sportler_id) : s.ort; }
 function zaehle(liste, f){ const c = {}; liste.forEach(x => { const k = f(x); c[k] = (c[k] || 0) + 1; }); return c; }
 
 function stueckKarte(s, gesperrt, zusatz){
   const r = s.rad_id ? rad(s.rad_id) : null;
   let h = '<div class="card"><div class="row wrapr"><span><strong>' + esc(s.nummer) + '</strong> · ' + esc(s.typ) + (s.marke ? ' · ' + esc(s.marke) : '') + '<br><span class="sub">' + esc(s.detail || "") + (s.kaufdatum ? (s.detail ? ' · ' : '') + 'gekauft ' + monatJahr(s.kaufdatum) : '') + '</span></span><span class="sp"></span>';
-  h += s.zustand === "zu prüfen" ? '<span class="chip alarm">zu prüfen</span>' : s.zustand === "defekt" ? '<span class="chip alarm">defekt</span>' : '<span class="chip ok">frei</span>';
+  h += s.zustand === "zu prüfen" ? '<span class="chip alarm">zu prüfen</span>' : s.zustand === "defekt" ? '<span class="chip alarm">defekt</span>' : '<span class="chip ok">' + zustandText("frei") + '</span>';
   const tk = stueckTicket(s.nummer);
   if(tk) h += '<button class="chip warn" style="border:none;cursor:pointer;margin-left:4px" data-a="zumTicket" data-x="' + tk.id + '">Ticket ' + tnr(tk.id) + ' ›</button>';
   const mt = mkText(s, zielVon("stueck", s));
@@ -286,9 +286,9 @@ function stueckKarte(s, gesperrt, zusatz){
   h += '<div class="grid2"><select data-c="stueckOrt" data-x="' + esc(s.nummer) + '"' + gesperrt + '>';
   orte().concat(s.ort !== "am Rad" && orte().indexOf(s.ort) < 0 && s.ort !== "ausgemustert" ? [s.ort] : [], ["ausgemustert"])
     .forEach(o => h += '<option value="' + esc(o) + '"' + (s.ort === o ? " selected" : "") + '>' + esc(o) + '</option>');
-  (DB.raeder||[]).filter(x => x.aktiv || x.id === s.rad_id).forEach(x => h += '<option value="rad:' + esc(x.id) + '"' + (s.rad_id === x.id ? " selected" : "") + '>an ' + esc(x.fahrer || x.bezeichnung) + '</option>');
+  (DB.raeder||[]).filter(x => x.aktiv || x.id === s.rad_id).forEach(x => h += '<option value="rad:' + esc(x.id) + '"' + (s.rad_id === x.id ? " selected" : "") + '>an ' + esc(radAnzeige(x)) + '</option>');
   h += '</select><select data-c="stueckZustand" data-x="' + esc(s.nummer) + '"' + gesperrt + '>';
-  ["frei","zu prüfen","defekt"].forEach(z => h += '<option' + (s.zustand === z ? " selected" : "") + '>' + z + '</option>');
+  ["frei","zu prüfen","defekt"].forEach(z => h += '<option value="' + esc(z) + '"' + (s.zustand === z ? " selected" : "") + '>' + esc(zustandText(z)) + '</option>');
   h += '</select></div><button class="btn small" style="margin-top:8px" data-a="stueckBearbeiten" data-x="' + esc(s.nummer) + '"' + gesperrt + '>Details bearbeiten</button></div>';
   return h;
 }
@@ -297,7 +297,7 @@ function serienKarte(gruppe, offen, zusatz){
   const zust = zaehle(gruppe, s => s.zustand || "frei"), orte = zaehle(gruppe, stueckOrtText);
   let chips = "";
   ["defekt","zu prüfen"].forEach(z => { if(zust[z]) chips += '<span class="chip alarm">' + zust[z] + ' ' + z + '</span>'; });
-  if(zust["frei"]) chips += '<span class="chip ok">' + (zust["frei"] === gruppe.length ? "frei" : zust["frei"] + " frei") + '</span>';
+  if(zust["frei"]) chips += '<span class="chip ok">' + (zust["frei"] === gruppe.length ? zustandText("frei") : zust["frei"] + " " + zustandText("frei")) + '</span>';
   const ortText = Object.keys(orte).length === 1 ? "alle " + Object.keys(orte)[0] : Object.keys(orte).map(o => orte[o] + "× " + o).join(" · ");
   const mt = mkText(s0, zielVon("stueck", s0));
   let h = '<div class="card serie"><div class="row wrapr"><span><strong class="anzahl">' + gruppe.length + '×</strong> ' + esc(s0.typ) + (s0.marke ? ' · ' + esc(s0.marke) : '') +
@@ -363,7 +363,7 @@ function stueckTicketForm(nr, zustand){
           (r ? ' · am Rad von ' + esc(r.fahrer || r.bezeichnung) : ' · ' + esc(s.ort)) + '.</p>';
   h += '<div class="feld"><span class="lbl">Was ist?</span><textarea id="stProblem" rows="2">' + esc((zustand === "defekt" ? "Defekt: " : "Prüfen: ") + s.typ + (s.marke ? " " + s.marke : "")) + '</textarea></div>';
   if(r) h += '<div class="feld"><span class="lbl">Rad fährt?</span><div class="seg">' + segBtn("stFahrbereit", "ja", "Ja, fährt", "ja") + segBtn("stFahrbereit", "nein", "Nein, steht", "ja") + '</div></div>';
-  h += '<p class="sub">Solange das Teil auf „zu prüfen“ steht, lässt sich das Ticket nicht abschließen — erst freigeben.</p>';
+  h += '<p class="sub">Solange das Teil auf „zu prüfen“ steht, lässt sich das Ticket nicht abschließen — erst auf „in Ordnung“ setzen.</p>';
   h += '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Ohne Ticket</button><span class="sp"></span>' +
        '<button class="btn primary" data-a="stueckTicketAnlegen" data-x="' + esc(nr) + '">Ticket anlegen</button></div>';
   modal(h);
