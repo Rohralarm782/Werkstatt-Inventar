@@ -465,6 +465,17 @@ function hatZeitSchritt(tid){
 }
 function schrittFertig(p){ return p.status === "gebucht" || p.status === "erledigt"; }
 function schrittName(p){ return p.code ? ((artikel(p.code) || {}).name || p.code) : (p.titel || "Schritt"); }
+/** Offene Schritte als kurze Liste, z. B. „Spacer, Mäntel tauschen +2“ (ab 21.13.2; Ticketkarte und Morgen-Nachricht). */
+function offeneSchritteText(tid, max){
+  const n = positionen(tid).map(schrittName);
+  let s = "", i = 0;
+  for(; i < n.length; i++){
+    const neu = s ? s + ", " + n[i] : n[i];
+    if(s && neu.length > max) break;
+    s = neu.length > max ? neu.slice(0, max - 1).trim() + "…" : neu;
+  }
+  return i < n.length ? s + " +" + (n.length - i) : s;
+}
 function stueckAm(radId){ return (DB.stueck||[]).filter(s => s.rad_id === radId); }
 function stueckNr(nr){ return (DB.stueck||[]).find(s => s.nummer === nr) || null; }
 /** Nummern der Einzelstücke, die direkt am Ticket hängen (ab 12.0.0 beliebig viele). */

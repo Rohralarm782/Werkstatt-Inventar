@@ -1,7 +1,7 @@
 -- =====================================================================
 --  Werkstatt — Datenbankschema für Neon (Data API + Neon Auth)
 --
---  Stand 21.13.0 — für eine NEUE, leere Datenbank.
+--  Stand 21.13.2 — für eine NEUE, leere Datenbank.
 --  (Bestehende Datenbank: die Migrationen in db/ der Reihe nach verwenden,
 --   von 13.x aus db/migration_14.0.0.sql, dann db/migration_14.1.0.sql,
 --   dann db/migration_14.1.1.sql, db/migration_14.2.0.sql,
@@ -15,8 +15,8 @@
 --   db/migration_21.4.0.sql, db/migration_21.5.0.sql,
 --   db/migration_21.6.0.sql, db/migration_21.6.1.sql,
 --   db/migration_21.7.0.sql, db/migration_21.7.2.sql,
---   db/migration_21.8.0.sql, db/migration_21.11.0.sql
---   und db/migration_21.13.0.sql.)
+--   db/migration_21.8.0.sql, db/migration_21.11.0.sql,
+--   db/migration_21.13.0.sql und db/migration_21.13.2.sql.)
 --
 --  Einmal komplett im SQL-Editor von Neon ausführen. Ganz unten erscheint
 --  der Einrichtungscode für den Gesamt-Admin. Danach:
@@ -4850,7 +4850,7 @@ grant insert (art, code, menge, ort, notiz, bearbeiter, groesse) on buchung to a
 grant insert (ticket_id, code, menge, titel, dauer_min) on ticket_position to anonymous;
 grant insert (code, menge, bearbeiter) on bestellung to anonymous;
 grant update on stueck, koffer_soll, sportler, rad, artikel, tag, kategorie to anonymous;
-grant update (soll_fertig, naechstmoeglich, anlass, aufwand, fahrbereit, arbeitsort,
+grant update (problem, soll_fertig, naechstmoeglich, anlass, aufwand, fahrbereit, arbeitsort,
               kostentraeger_id, status, uebernommen_von) on ticket to anonymous;
 grant update (menge, status, titel, dauer_min) on ticket_position to anonymous;
 grant update (status) on rechnung to anonymous;

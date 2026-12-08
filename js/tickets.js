@@ -161,7 +161,11 @@ function ticketKarte(t, steht){
   let h = '<button class="ticket' + (steht ? " steht" : "") + '" data-a="oeffnen" data-x="' + t.id + '">';
   h += '<span class="kopf"><span class="big">' + esc(wer(t)) + '</span><span class="sub">' + esc(ticketObjekt(t)) + '</span>';
   h += '<span class="puffer mono" style="color:' + p.farbe + '">' + p.txt + '</span></span>';
-  h += '<p class="prob">' + esc(t.problem) + '</p><span class="chips">';
+  h += '<p class="prob">' + esc(t.problem) + '</p>';
+  // Offene Schritte sichtbar, sobald welche abgehakt sind oder es mehrere gibt (ab 21.13.2)
+  const offenTxt = alle.length > 1 && pos.length ? offeneSchritteText(t.id, 60) : "";
+  if(offenTxt) h += '<p class="sub offen">Offen: ' + esc(offenTxt) + '</p>';
+  h += '<span class="chips">';
   if(steht) h += '<span class="chip alarm">' + (t.rad_id ? 'Rad steht' : 'steht') + '</span>';
   if(!alle.length) h += '<span class="chip grau">keine Schritte</span>';
   else if(fertig) h += '<span class="chip blau">' + fertig + ' von ' + alle.length + ' erledigt</span>';
@@ -213,7 +217,8 @@ function detailView(id){
   h += '<div class="card"><div class="row wrapr"><span class="big" style="font-size:26px">' + esc(wer(t)) + '</span>';
   h += '<span class="sub">' + esc(ticketObjekt(t)) + ' · ' + tnr(t.id) + '</span><span class="sp"></span>';
   h += (!t.rad_id ? '' : t.fahrbereit ? '<span class="chip ok">fahrbereit</span>' : '<span class="chip alarm">Rad steht</span>') + '</div>';
-  h += '<p style="margin:10px 0 0">' + esc(t.problem) + '</p>';
+  h += '<div class="row" style="margin:10px 0 0;gap:8px;align-items:flex-start"><p style="margin:0;flex:1;white-space:pre-line">' + esc(t.problem) + '</p>' +
+       '<button class="btn small" data-a="problemAendern" aria-label="Beschreibung ändern"' + gesperrt + '>ändern</button></div>';
   h += '<p class="sub" style="margin:6px 0 0">Angelegt ' + deLang(t.angelegt) + (t.angelegt_von ? ' von ' + esc(t.angelegt_von) : '') +
        (t.uebernommen_von ? ' · übernommen von ' + esc(t.uebernommen_von) : '') + (t.anlass ? ' · ' + esc(t.anlass) : '') + '</p></div>';
 

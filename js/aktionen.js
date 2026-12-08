@@ -258,6 +258,24 @@ const A = {
     if(!confirm(schrittName(p) + " wieder öffnen?" + (p.status === "gebucht" ? " Die Buchung wird storniert." : ""))) return;
     aktion(() => rpc("position_zuruecknehmen", { p_position:p.id, p_bearbeiter:bearbeiter || null }), schrittName(p) + " wieder offen");
   },
+  // Beschreibung nachträglich ändern (ab 21.13.2), z. B. wenn bei der Arbeit mehr dazukommt
+  problemAendern: () => {
+    const t = ticket(view.ticket); if(!t) return;
+    modal('<h3 style="margin:0 0 8px">Beschreibung ändern</h3>' +
+          '<textarea id="tProblemNeu" rows="4" style="width:100%">' + esc(t.problem) + '</textarea>' +
+          '<p class="sub" style="margin:6px 0 0">Die erste Zeile erscheint in der Morgen-Nachricht, offene Schritte werden dort zusätzlich genannt.</p>' +
+          '<div class="row" style="gap:8px;margin-top:12px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
+          '<button class="btn primary" data-a="problemSpeichern">Speichern</button></div>');
+    const f = $("tProblemNeu"); if(f){ f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+  },
+  problemSpeichern: () => {
+    const t = ticket(view.ticket), f = $("tProblemNeu"); if(!t || !f) return;
+    const v = f.value.trim();
+    if(!v){ toast("Bitte kurz beschreiben, was zu tun ist.", true); return; }
+    modalZu();
+    if(v === t.problem) return;
+    tAendern({ problem:v }, "Beschreibung geändert");
+  },
   annehmen: () => tAendern({ status:"angenommen", uebernommen_von:bearbeiter || null }, "Übernommen"),
   bestaetigen: () => {   // ab 21.13.0: vom Sportler gemeldetes Ticket
     const t = ticket(view.ticket); if(!t) return;

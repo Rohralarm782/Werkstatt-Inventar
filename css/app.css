@@ -121,6 +121,7 @@
   .ticket .kopf{display:flex;align-items:baseline;gap:10px}
   .ticket .puffer{margin-left:auto;font-family:'Barlow Condensed',sans-serif;font-size:21px;font-weight:700}
   .ticket .prob{margin:3px 0 0}
+  .ticket .offen{margin:2px 0 0;font-size:14px}
   .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
   .chip{display:inline-block;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:600;white-space:nowrap}
   .chip.ok{background:#E4F1EA;color:var(--ok)}

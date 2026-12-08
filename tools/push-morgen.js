@@ -122,9 +122,12 @@ const AUSWERTUNG = String(function morgenAuswertung(opt){
   const zeile = x => {
     const t = x.t, was = t.rad_id ? radName(t.rad_id) : (tStuecke(t)[0] || "");   // Rad: Bezeichnung statt Nummer (ab 21.11.1)
     let problem = String(t.problem || "").split("\n")[0].trim();
-    if(problem.length > 40) problem = problem.slice(0, 39).trim() + "…";
+    // Offene Arbeitsschritte mitnennen (ab 21.13.2) — die Beschreibung zeigt
+    // oft nur, womit das Ticket angefangen hat
+    const schr = offeneSchritteText(t.id, 40), max = schr ? 30 : 40;
+    if(problem.length > max) problem = problem.slice(0, max - 1).trim() + "…";
     const wann = x.p === null ? "sofort" : "Puffer " + String(x.p).replace("-", "−") + " T";
-    return ohneKuerzel((was ? was + " · " : "") + problem) + " – " + wann;
+    return ohneKuerzel((was ? was + " · " : "") + problem + (schr ? " · offen: " + schr : "")) + " – " + wann;
   };
   const bestellen = opt.bestellen ? bestellBedarf().filter(x => x.rest > 0).map(x => x.a.name) : [];
   // Vom Sportler gemeldet, noch nicht bestätigt (ab 21.13.0) — verfällt sonst
