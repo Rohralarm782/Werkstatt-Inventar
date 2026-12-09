@@ -412,3 +412,8 @@
   .sp-wert.anders{color:var(--sprint);font-weight:600}
   .sp-wert small{font-weight:400}
   .sp-sportler{margin-top:6px;border-top:1px solid var(--line);padding-top:2px}
+
+  /* Testumgebung (ab 21.13.4): unter …/test/ deutlich markiert */
+  .testband{background:var(--warn);color:#fff;text-align:center;
+    font-weight:700;font-size:13px;letter-spacing:.04em;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px}
+  .testmodus header{background:#5A2A00;box-shadow:0 2px 0 var(--warn);padding-top:12px}

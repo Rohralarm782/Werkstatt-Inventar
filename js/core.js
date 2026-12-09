@@ -8,8 +8,33 @@
    Anmeldung mit Name + PIN (Konten in der Datenbank, seit 14.0.0).
    ===============================================================*/
 
-const API_URL  = "https://ep-red-sunset-b1rq936o.apirest.c-5.eu-central-1.aws.neon.tech/neondb/rest/v1";
-const AUTH_URL = "https://ep-red-sunset-b1rq936o.neonauth.c-5.eu-central-1.aws.neon.tech/neondb/auth";
+/* Testumgebung (ab 21.13.4): Unter …/test/ läuft dieselbe App gegen den
+   Neon-Branch „test“ (Kopie der echten Daten). Live und Test liegen unter
+   derselben Webadresse und teilen sich sonst den Browser-Speicher — deshalb
+   bekommen im Test alle gespeicherten Werte (Anmeldung, Zwischenstand,
+   Offline-Warteschlange …) den Vorsatz „test:“. So landet nie eine Buchung
+   aus dem Test im Live-System oder umgekehrt. Push ist im Test aus (push.js). */
+const TEST = typeof location !== "undefined" && /\/test\//.test(location.pathname || "");
+const API_URL  = TEST
+  ? "https://ep-crimson-night-b1to4q4x.apirest.c-5.eu-central-1.aws.neon.tech/neondb/rest/v1"
+  : "https://ep-red-sunset-b1rq936o.apirest.c-5.eu-central-1.aws.neon.tech/neondb/rest/v1";
+const AUTH_URL = TEST
+  ? "https://ep-crimson-night-b1to4q4x.neonauth.c-5.eu-central-1.aws.neon.tech/neondb/auth"
+  : "https://ep-red-sunset-b1rq936o.neonauth.c-5.eu-central-1.aws.neon.tech/neondb/auth";
+if(TEST && typeof Storage !== "undefined"){
+  const P = "test:", sp = Storage.prototype;
+  const get = sp.getItem, set = sp.setItem, del = sp.removeItem;
+  sp.getItem = function(k){ return get.call(this, P + k); };
+  sp.setItem = function(k, v){ return set.call(this, P + k, v); };
+  sp.removeItem = function(k){ return del.call(this, P + k); };
+}
+if(TEST && typeof document !== "undefined"){
+  document.title = "TEST · " + document.title;
+  document.documentElement.classList.add("testmodus");
+  document.addEventListener("DOMContentLoaded", () => {
+    document.body.insertAdjacentHTML("afterbegin", '<div class="testband">TESTUMGEBUNG · Kopie der Daten · nichts hier wirkt auf die echte Werkstatt</div>');
+  });
+}
 
 
 /* ---------------------------------------------------------------

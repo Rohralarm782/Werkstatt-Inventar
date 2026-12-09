@@ -1,11 +1,25 @@
-# Veröffentlicht die App auf GitHub Pages.
+# Veröffentlicht die App auf GitHub Pages — Live und Test zusammen.
 #
-# - Jede Nacht automatisch: der aktuelle Stand von main geht live.
+# GitHub Pages kann nur EINE Seite ausliefern. Deshalb baut dieser Lauf beide
+# Teile zusammen (ab 21.13.4):
+#   - Live  …/Werkstatt-Inventar/        aus dem Branch main
+#   - Test  …/Werkstatt-Inventar/test/   aus dem Branch test (falls vorhanden)
+#     Die App erkennt am Pfad /test/, dass sie die Test-Datenbank (Neon-Branch
+#     „test“) nehmen soll, und ist dort orange als TEST markiert.
+#
+# Wann läuft es?
+# - Jede Nacht automatisch: der aktuelle Stand von main geht live, dazu der
+#   aktuelle Stand von test.
 #   GitHub rechnet in UTC: 1:17 UTC = 3:17 Uhr Sommerzeit / 2:17 Uhr Winterzeit.
 #   Der Start kann sich um einige Minuten bis etwa eine Stunde verzögern.
-# - Sofort (dringende Fehler): Actions → "App veröffentlichen" → "Run workflow".
+# - Upload auf den Branch test: test-veroeffentlichen.yml stößt diesen Lauf
+#   mit „Nur Test aktualisieren“ an. Live bleibt dabei auf dem Stand, der
+#   gerade online ist (steht in stand.txt) — ein neuerer Stand von main geht
+#   erst nachts live.
+# - Sofort (dringende Fehler): Actions → „App veröffentlichen“ → „Run workflow“
+#   (ohne Haken = main geht sofort live).
 #
-# Ein Upload/Push auf main geht NICHT mehr sofort live.
+# Ein Upload/Push auf main geht NICHT sofort live.
 # Voraussetzung: Settings → Pages → Source = "GitHub Actions".
 
 name: App veröffentlichen
@@ -14,11 +28,18 @@ on:
   schedule:
     - cron: "17 1 * * *"
   workflow_dispatch:
+    inputs:
+      nur_test:
+        description: "Nur Test aktualisieren (Live bleibt auf dem Stand, der gerade online ist)"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
   pages: write
   id-token: write
+  deployments: read
 
 # Nie zwei Veröffentlichungen gleichzeitig; eine laufende wird nicht abgebrochen.
 concurrency:
@@ -32,23 +53,73 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Stand von main holen
+      - name: Stand von main holen (mit Verlauf)
         uses: actions/checkout@v7
         with:
           ref: main
-
-      - name: Version anzeigen
-        run: |
-          echo "Veröffentlicht wird: $(git log -1 --format='%h %s')"
-          grep -o 'APP_VERSION = "[^"]*"' index.html || true
+          fetch-depth: 0
+          path: quelle
 
       - name: Pages vorbereiten
+        id: pages
         uses: actions/configure-pages@v6
+
+      - name: Live-Stand bestimmen
+        id: live
+        env:
+          NUR_TEST: ${{ github.event.inputs.nur_test == 'true' && '1' || '' }}
+          SEITE: ${{ steps.pages.outputs.base_url }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd quelle
+          main_sha=$(git rev-parse HEAD)
+          live_sha="$main_sha"
+          if [ -n "$NUR_TEST" ]; then
+            # Was ist gerade live? Zuerst stand.txt der Seite, sonst die letzte Veröffentlichung.
+            s=$(curl -fsS "$SEITE/stand.txt?t=$(date +%s)" 2>/dev/null | head -n1 | tr -cd '0-9a-f' || true)
+            if [ -z "$s" ]; then
+              s=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=1" --jq '.[0].sha' 2>/dev/null | tr -cd '0-9a-f' || true)
+            fi
+            if [ ${#s} -eq 40 ] && git cat-file -e "$s^{commit}" 2>/dev/null; then
+              live_sha="$s"
+            else
+              echo "::warning::Live-Stand nicht ermittelbar — es wird der aktuelle Stand von main veröffentlicht."
+            fi
+          fi
+          echo "sha=$live_sha" >> "$GITHUB_OUTPUT"
+          echo "Live: $(git log -1 --format='%h %s' "$live_sha")"
+          git show "$live_sha:index.html" | grep -o 'APP_VERSION = "[^"]*"' || true
+
+      - name: Seite zusammenbauen
+        env:
+          LIVE_SHA: ${{ steps.live.outputs.sha }}
+        run: |
+          mkdir -p seite
+          cd quelle
+          git archive "$LIVE_SHA" | tar -x -C ../seite
+          echo "$LIVE_SHA" > ../seite/stand.txt
+
+          if git ls-remote --exit-code --heads origin test >/dev/null; then
+            git fetch --quiet origin test
+            test_sha=$(git rev-parse FETCH_HEAD)
+            rm -rf ../seite/test
+            mkdir -p ../seite/test
+            git archive "$test_sha" | tar -x -C ../seite/test
+            echo "$test_sha" > ../seite/test/stand.txt
+            # Als TEST erkennbar, auch als installierte App
+            sed -i -E 's/"name": *"[^"]*"/"name": "Werkstatt TEST"/; s/"short_name": *"[^"]*"/"short_name": "Werkstatt TEST"/' ../seite/test/manifest.webmanifest
+            sed -i 's/name="apple-mobile-web-app-title" content="[^"]*"/name="apple-mobile-web-app-title" content="Werkstatt TEST"/' ../seite/test/index.html
+            echo "Test: $(git log -1 --format='%h %s' "$test_sha")"
+            grep -o 'APP_VERSION = "[^"]*"' ../seite/test/index.html || true
+          else
+            echo "Kein Branch test — es wird nur Live veröffentlicht."
+          fi
+          rm -rf ../seite/.github ../seite/test/.github
 
       - name: Dateien packen
         uses: actions/upload-pages-artifact@v5
         with:
-          path: .
+          path: seite
 
       - name: Veröffentlichen
         id: deployment

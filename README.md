@@ -31,7 +31,8 @@ Live: https://rohralarm782.github.io/Werkstatt-Inventar/
 | `db/schema.sql` | Vollständiges Schema für eine neue Datenbank |
 | `db/migration_X.Y.Z.sql` | Änderungen für die bestehende Datenbank, der Reihe nach |
 | `updates/vX.Y.Z.md` | Protokoll je Version |
-| `.github/workflows/veroeffentlichen.yml` | Veröffentlichung auf GitHub Pages (nachts automatisch oder per Knopf) |
+| `.github/workflows/veroeffentlichen.yml` | Veröffentlichung auf GitHub Pages: Live aus `main`, Test aus `test` unter `/test/` (nachts automatisch oder per Knopf) |
+| `.github/workflows/test-veroeffentlichen.yml` | Upload auf den Branch `test` → Test sofort neu veröffentlichen (Live bleibt) |
 | `.github/workflows/push-morgen.yml` | Benachrichtigungen, alle 30 Minuten von 7 bis 18:30 Uhr (angestoßen von cron-job.org) |
 
 Alle Skripte sind normale `<script>`-Dateien ohne Module und ohne
@@ -56,6 +57,35 @@ aktuellen Stand von `main` jede Nacht automatisch (ca. 3:15 Uhr im Sommer,
   - Migrationen, die etwas umbauen oder entfernen: Migration ausführen und
     direkt danach sofort veröffentlichen.
 - Wer die App offen hat, sieht den neuen Stand nach dem Neuladen.
+
+## Testumgebung (seit 21.13.4)
+
+Größere Versionen erst in einer abgeschotteten Kopie ausprobieren:
+
+- **Adresse:** https://rohralarm782.github.io/Werkstatt-Inventar/test/ —
+  orange markiert („TESTUMGEBUNG“), als App installiert heißt sie „Werkstatt TEST“.
+- **Daten:** Neon-Branch `test` (Kopie von `production`, eigene Data API).
+  Die App erkennt am Pfad `/test/`, dass sie diese Datenbank nehmen soll
+  (`TEST` in `js/core.js`). Alles, was im Browser gespeichert wird
+  (Anmeldung, Zwischenstand, Offline-Warteschlange), bekommt im Test den
+  Vorsatz `test:` — Live und Test teilen sich sonst denselben Speicher.
+- **Kein Push im Test:** kein Service Worker, kein Abo; im Neon-Branch sind
+  die kopierten Push-Geräte gelöscht. Der Morgenlauf arbeitet nur mit `main`
+  und `production`.
+- **Ablauf:**
+  1. Neue Version auf den Branch `test` hochladen (beim Upload „Commit
+     directly to the test branch“). Nach 1–2 Minuten ist sie unter `/test/` zu
+     sehen; Live bleibt unverändert.
+  2. Migration im Neon SQL-Editor ausführen — oben Branch **test** wählen —,
+     danach Data API des Branches `test` → „Refresh schema cache“.
+  3. Zufrieden: Pull Request `test` → `main` und mergen. Live wird es nachts
+     (oder sofort per „Run workflow“); die Migration dann in `production`
+     ausführen (Branch **production** wählen).
+- **Daten auffrischen:** Neon Console → Branches → `test` → „Reset from
+  parent“. Danach im Branch `test` einmal `delete from push_geraet;`
+  ausführen und eine Test-Migration erneut einspielen.
+- Kleine Fehlerkorrekturen können weiter direkt nach `main`; danach `main`
+  in `test` übernehmen (Pull Request `main` → `test`), damit beide gleich bleiben.
 
 ## Morgen-Benachrichtigungen (seit 20.2.0)
 

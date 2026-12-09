@@ -1,0 +1,30 @@
+# Testumgebung (ab 21.13.4): Jeder Upload auf den Branch test stößt
+# „App veröffentlichen“ mit „Nur Test aktualisieren“ an. Nach ein bis zwei
+# Minuten ist der neue Stand unter …/Werkstatt-Inventar/test/ zu sehen.
+# Live bleibt dabei unverändert.
+#
+# Die Datei muss in main UND test liegen (GitHub nimmt bei einem Upload die
+# Datei aus dem Branch, auf den hochgeladen wurde). Veröffentlicht wird immer
+# über den Lauf aus main, denn nur main darf nach GitHub Pages ausliefern.
+
+name: Test veröffentlichen
+
+on:
+  push:
+    branches: [test]
+
+permissions:
+  actions: write
+
+concurrency:
+  group: test-anstossen
+  cancel-in-progress: true
+
+jobs:
+  anstossen:
+    runs-on: ubuntu-latest
+    steps:
+      - name: „App veröffentlichen“ (nur Test) anstoßen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run veroeffentlichen.yml --repo "$GITHUB_REPOSITORY" --ref main -f nur_test=true

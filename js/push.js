@@ -24,7 +24,8 @@ function pushDaten(){ return (pushCache && typeof pushCache === "object" && push
 /* ---------- Was kann dieses Gerät? ---------- */
 function istIOS(){ const u = navigator.userAgent; return /iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1); }
 function istInstalliert(){ return navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches); }
-function pushTechnik(){ return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && window.isSecureContext !== false; }
+/* Im Test (ab 21.13.4) gibt es keinen Push und keinen eigenen Service Worker. */
+function pushTechnik(){ return !TEST && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && window.isSecureContext !== false; }
 /** null = geht; sonst Text, warum nicht */
 function pushHindernis(){
   if(istIOS() && !istInstalliert())
@@ -44,7 +45,7 @@ function geraetName(){
 
 /* ---------- Service Worker ---------- */
 function swRegistrieren(){
-  if(!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return Promise.resolve(null);
+  if(TEST || !("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return Promise.resolve(null);
   return navigator.serviceWorker.register("sw.js").catch(() => null);
 }
 async function swBereit(){
