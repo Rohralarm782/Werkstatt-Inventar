@@ -801,8 +801,12 @@ Object.assign(A, {
   },
   sportlerZugang: x => {
     const s = (DB.sportler||[]).find(y => y.id === Number(x));
-    if(!confirm("Einladung für " + (s ? s.name : "den Sportler") + " erzeugen? Hat er schon einen Zugang, gilt seine alte PIN danach nicht mehr.")) return;
-    kontoRpc("sportler_zugang", { p_sportler:Number(x) }, r => { codeZeigen(r); render(); });
+    const k = Array.isArray(kontenCache) ? kontenCache.find(y => y.sportler_id === Number(x)) : null;
+    const frage = k && k.aktiv && k.pin_gesetzt
+      ? (s ? s.name : "Der Sportler") + " hat schon einen Zugang. Neuen Code erzeugen? Die alte PIN gilt danach nicht mehr (nur nötig, wenn die PIN vergessen wurde)."
+      : "Einladung für " + (s ? s.name : "den Sportler") + " erzeugen?";
+    if(!confirm(frage)) return;
+    kontoRpc("sportler_zugang", { p_sportler:Number(x) }, r => { kontenCache = undefined; codeZeigen(r); render(); });
   },
   standortNeu: () => modal('<h3>Neuer Standort</h3>' + feld("Name", "snName", "", "text", ' placeholder="z. B. Greifswald"') +
     feld("Kürzel (2–3 Buchstaben, steht vor jedem Code)", "snKz", "", "text", ' maxlength="3" autocapitalize="characters" placeholder="z. B. HGW"') +
