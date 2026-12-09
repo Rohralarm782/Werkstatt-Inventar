@@ -726,10 +726,12 @@ function offeneTickets(){ return DB.tickets || []; }
 
 /** Warnungen: anstehende Rennen, deren Koffer unvollständig ist. */
 function kofferWarnungen(){
-  const out = [];
-  (DB.termine||[]).forEach(t => {
+  // Je Koffer nur das nächste Rennen (ab 21.14.1); termine kommen nach Datum sortiert
+  const out = [], gesehen = {};
+  (DB.termine||[]).slice().sort((a, b) => String(a.datum).localeCompare(String(b.datum))).forEach(t => {
     const tage = tageBis(t.datum);
-    if(tage === null || tage < 0 || tage > 10 || !t.koffer) return;
+    if(tage === null || tage < 0 || tage > 10 || !t.koffer || gesehen[t.koffer]) return;
+    gesehen[t.koffer] = true;
     const fehlt = (DB.koffer||[]).filter(k => k.ort === t.koffer && num(k.fehlt) > 0);
     if(fehlt.length) out.push({ termin:t, tage, fehlt });
   });

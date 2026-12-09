@@ -1,8 +1,8 @@
 # Version
 
-**21.14.0** — 09.12.2026
+**21.14.1** — 09.12.2026
 
-Aufgeräumte Navigation „Liste zuerst“: Artikel-Seite statt Knopf-Fenster, schmaler Kopf mit Filter-Knopf, Räder nach Typ gruppiert, Etiketten-Assistent, „Mehr“ neu gruppiert, Datenschutz-Seite, keine Verbandsbezüge mehr. Nur Oberfläche, keine Migration.
+Koffer-Warnung vor Rennen nur noch für das nächste Rennen je Koffer.
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -24,6 +24,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 21.14.1 | 09.12.2026 | Koffer-Warnung oben nur für das nächste Rennen je Koffer (vorher eine Zeile je Rennen) |
 | 21.14.0 | 09.12.2026 | Navigation „Liste zuerst“: Artikel-Seite, Suche + Filter-Knopf, Räder nach Typ gruppiert (Filter auf dem Gerät gemerkt), Etiketten-Assistent mit verständlichen Namen, Mehr in Gruppen (Ich, Personen, Abrechnung, Werkstatt einrichten, Sonstiges), Datenschutz-Seite, Verbandsbezüge entfernt; keine Migration |
 | 21.13.4 | 09.12.2026 | Testumgebung unter /test/ (Branch `test`, Neon-Branch „test“): eigene Datenbank, eigener Browser-Speicher, kein Push, orange TEST-Markierung; Veröffentlichen baut Live und Test zusammen |
 | 21.13.3 | 08.12.2026 | Einzelstück-Zustand „frei“ heißt jetzt „in Ordnung“ (nur Anzeige); Räder in allen Auswahllisten und Ortsangaben einheitlich als „Vorname · Bezeichnung/Typ“ |
