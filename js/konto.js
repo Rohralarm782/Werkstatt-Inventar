@@ -73,7 +73,7 @@ function sitzungUebernehmen(r){
 /* ---------- Rollen in der Oberfläche ----------
    Die Datenbank prüft jede Änderung selbst. Die App blendet nur aus,
    was die Rolle nicht darf, damit niemand ins Leere tippt. */
-const IMMER_OK = ["anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmTaste","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
+const IMMER_OK = ["linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSportler","anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmTaste","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
   "kontoMenue","kontoAktiv","kontoAustragen","kontoAlleAus","personEintragen","standortWechseln","standortWahl","pinAendern","pinAendernOk","abmelden",
   "geraetEinstellen","geraetModus","werWahl","werWahlAbbrechen","codeKopieren","codeTeilen",
   "kontNeu","kontNeuOk","kontBearbeiten","kontSpeichern","kontCode","kontAktiv","sportlerZugang","standortNeu","standortNeuOk","standortHin",
@@ -86,7 +86,7 @@ const LESEN_OK = ["protFilter","protMehr","tab","filter","verlaufArt","verlaufMe
   "zeigAus","katFilter","ukFilter","gtFilter","gtOffen","katKlapp","katAlle","serieAuf","ukKatAuf","ukKatZu","fehlerZeigen","fehlerVerwerfen","invFilter",
   "artikelZu","lFilterAuf","lFilterWeg","rFilterAuf","rFilterWeg","radGrKlapp","radFilterTyp","radFilterOrt","etArt","etArtAendern"];
 const RECHNEN_NUR = ["rechnungErstellen","rechnungStatus","rStorno","rStornoOk"];
-const MANAGER_NUR = ["terminWeg","fotoLoeschen","ukHoch","ukUmbenennen","ukNameSpeichern","ukLoeschen","katUmbenennen","katNameSpeichern",
+const MANAGER_NUR = ["sportlerLink","gruppenLink","terminWeg","fotoLoeschen","ukHoch","ukUmbenennen","ukNameSpeichern","ukLoeschen","katUmbenennen","katNameSpeichern",
   "stueckLoeschen","serieLoeschen","artikelLoeschen","radNrSpeichern","ktKuerzel","ktKuerzelOk"];
 const LESEN_C_OK = ["suche","uzTag","etVorlage","etMitCode","logoDatei","lOrtWahl"];
 function aktionErlaubt(a){
@@ -145,6 +145,7 @@ async function anmLaden(){
       anm.laedt = true; anm.standorte = await rpc("standorte_liste");
       if(anm.standorte.length === 1 && !anm.wechseln){ GERAET.standort = anm.standorte[0].id; GERAET.standortName = anm.standorte[0].name; merkeGeraet(); anm.schritt = "wer"; }
     }
+    if(anm.schritt === "link" && !anm.linkInfo){ anm.laedt = true; anm.linkInfo = await rpc("link_pruefen", { p_token:anm.token }); }
     if(anm.schritt === "wer" && !anm.liste){ anm.laedt = true; anm.liste = await rpc("anmelde_liste", { p_standort:GERAET.standort }); }
     anm.fehler = "";
   }catch(e){ anm.fehler = e instanceof NetzFehler ? "Keine Verbindung — bitte mit Netz noch einmal versuchen." : e.message; anm.laedtFehler = true; }
@@ -215,6 +216,29 @@ function anmeldungHtml(){
       (GERAET.modus !== "werkstatt" ? '<label class="row" style="gap:8px;font-size:14px;margin-bottom:10px"><input type="checkbox" id="anmBleiben" checked style="width:20px;height:20px"> Auf diesem Gerät angemeldet bleiben</label>' : '') +
       '<div class="row" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="anmCodePinOk">PIN speichern</button></div></div>';
   }
+  // Einladungs-Link (ab 22.1.0): persönlich (für einen Sportler) oder Gruppe (Sportler tragen sich selbst ein)
+  if(a.schritt === "link" || a.schritt === "linkcode"){
+    const L = a.linkInfo;
+    if(!L) return h + (a.laedtFehler ? '<button class="btn voll" data-a="anmZurueck">Nochmal versuchen</button>' : '<div class="leer">Lädt…</div>');
+    if(!L.ok) return h + '<div class="card"><p style="margin-top:0">' + esc(L.fehler) + '</p><p class="sub">Frag in deiner Werkstatt nach einem neuen Link.</p>' +
+      '<button class="btn voll" data-a="linkWeg">Zur Anmeldung</button></div>';
+    h += '<div class="card"><h3 style="margin:0 0 6px">' + (L.art === "persoenlich" ? 'Hallo ' + esc(L.name) + '!' : 'Willkommen!') + '</h3>' +
+         '<p class="sub" style="margin-top:0">' + esc(L.organisation) + (L.standort && L.standort !== L.organisation ? ' · ' + esc(L.standort) : '') +
+         ' lädt dich in die Werkstatt-App ein. Dort siehst du deine Räder und Material, meldest Probleme und siehst deine Rechnungen.</p>';
+    if(a.schritt === "link"){
+      if(L.art === "gruppe") h += feld("Dein Vor- und Nachname", "lkName", a.name || "", "text", ' autocomplete="name"');
+      h += feld("Deine E-Mail-Adresse", "lkMail", a.mail || "", "email", ' autocomplete="email" inputmode="email"') +
+           '<p class="sub" style="margin-top:-4px">Wir schicken dir einen Code. Mit der E-Mail meldest du dich auch künftig an.</p>' +
+           '<div class="row" style="gap:8px"><button class="btn" data-a="linkWeg">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="linkMailOk"' + (a.sendet ? ' disabled' : '') + '>Code schicken</button></div>';
+    } else {
+      h += '<p class="sub">Code an <strong style="color:var(--ink)">' + esc(a.mail) + '</strong> geschickt. Schau auch im Spam-Ordner nach.</p>' +
+           feld("Code aus der E-Mail", "lkCode", "", "text", ' inputmode="numeric" autocomplete="one-time-code" maxlength="8"') +
+           (GERAET.modus !== "werkstatt" ? '<label class="row" style="gap:8px;font-size:14px;margin-bottom:10px"><input type="checkbox" id="anmBleiben" checked style="width:20px;height:20px"> Auf diesem Gerät angemeldet bleiben</label>' : '') +
+           '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-a="linkZurueck">Zurück</button><button class="btn small link" data-a="linkMailOk">Code neu schicken</button><span class="sp"></span>' +
+           '<button class="btn primary" data-a="linkCodeOk"' + (a.sendet ? ' disabled' : '') + '>Fertig</button></div>';
+    }
+    return h + '</div>';
+  }
   // Anmelden per E-Mail-Code (ab 22.0.0)
   if(a.schritt === "mail"){
     return h + '<div class="card"><span class="lbl">Deine E-Mail-Adresse</span><div class="feld"><input type="email" id="anmMailFeld" autocomplete="email" inputmode="email" value="' + esc(a.mail || "") + '" placeholder="name@beispiel.de"></div>' +
@@ -283,17 +307,17 @@ function mailDialog(){
 }
 function anmeldungZeigen(){
   if(!anm) anm = { schritt: GERAET.standort ? "wer" : "standort", imModal:false, pin:"", bleiben:true };
-  const titel = anm.schritt === "standort" ? "Standort wählen" : anm.schritt === "code" || anm.schritt === "codepin" ? "Einladung" : anm.schritt === "mail" || anm.schritt === "mailcode" ? "Anmelden mit E-Mail" : "Anmelden";
+  const titel = anm.schritt === "standort" ? "Standort wählen" : anm.schritt === "code" || anm.schritt === "codepin" ? "Einladung" : anm.schritt === "mail" || anm.schritt === "mailcode" ? "Anmelden mit E-Mail" : anm.schritt === "link" || anm.schritt === "linkcode" ? "Einladung" : "Anmelden";
   if(anm.imModal){
     modal('<h3>' + (anm.schritt === "wer" ? "Person eintragen" : titel) + '</h3>' + anmeldungHtml());
   } else {
-    $("tabs").hidden = true; $("scanBtn").hidden = true; $("banner").innerHTML = "";
+    $("tabs").hidden = true; $("scanBtn").hidden = true; $("glocke").hidden = true; $("banner").innerHTML = "";
     $("wer").hidden = !aktiveSitzung(); if(aktiveSitzung()) $("wer").textContent = werText();
     app.innerHTML = '<h2 class="sec" style="margin-top:4px">' + titel + '</h2>' + anmeldungHtml();
     zeigeStand();
   }
-  const f = $("anmNameFeld") || $("anmCodeFeld") || $("anmMailFeld") || $("anmMailCode") || $("anmPin1"); if(f) setTimeout(() => f.focus(), 30);
-  if((anm.schritt === "standort" && !anm.standorte) || (anm.schritt === "wer" && !anm.liste)) if(!anm.laedtFehler) anmLaden();
+  const f = $("anmNameFeld") || $("anmCodeFeld") || $("anmMailFeld") || $("anmMailCode") || $("lkName") || $("lkMail") || $("lkCode") || $("anmPin1"); if(f) setTimeout(() => f.focus(), 30);
+  if((anm.schritt === "standort" && !anm.standorte) || (anm.schritt === "wer" && !anm.liste) || (anm.schritt === "link" && !anm.linkInfo)) if(!anm.laedtFehler) anmLaden();
 }
 function anmFertig(r){
   sitzungUebernehmen(r);
@@ -319,6 +343,56 @@ async function anmPinSenden(){
     anmFertig(r);
   }catch(e){ a.sendet = false; a.pin = ""; a.fehler = e instanceof NetzFehler ? "Keine Verbindung." : e.message; anmeldungZeigen(); }
 }
+/** Einladungs-Link …#link=… (ab 22.1.0) */
+function linkAusUrl(){
+  const m = /[#&]link=([A-Za-z0-9_-]{10,40})/.exec(location.hash || "");
+  if(!m) return false;
+  anm = { schritt:"link", token:m[1], imModal:false, pin:"", bleiben:true };
+  return true;
+}
+/** Link anzeigen zum Kopieren/Teilen (Gruppen-Link, persönlicher Link) */
+function linkZeigen(titel, link, text, extra){
+  modal('<h3>' + titel + '</h3>' +
+    '<div class="card" style="text-align:center"><div style="width:180px;height:180px;margin:4px auto 10px">' + qrSvg(link, {}) + '</div>' +
+    '<div class="sub" style="word-break:break-all;font-size:12px">' + esc(link) + '</div></div>' +
+    '<p class="sub">' + text + '</p>' +
+    '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-a="codeKopieren" data-x="' + esc(link) + '">Link kopieren</button>' +
+    (navigator.share ? '<button class="btn" data-a="codeTeilen" data-x="' + esc(link) + '">Teilen</button>' : '') + (extra || '') +
+    '<span class="sp"></span><button class="btn primary" data-a="modalZu">Fertig</button></div>');
+}
+function linkUrl(token){ return appUrl() + "#link=" + token; }
+
+/* ---------- Glocke (ab 22.1.0): reine Infos fürs Team, Entscheidungen stehen oben in der Liste ---------- */
+let glockeListe = [], glockeStand = 0;
+function glockeGesehen(){ return localStorage.getItem("wGlockeGesehen") || ""; }
+function glockeAnzeigen(){
+  const g = $("glocke"); if(!g) return;
+  const team = darf("arbeiten") || rolle() === "geschaeftsstelle";
+  g.hidden = !team || offline;
+  if(!team) return;
+  if(Date.now() - glockeStand > 10 * 60e3){ glockeStand = Date.now(); rpc("glocke").then(r => { glockeListe = Array.isArray(r) ? r : []; glockeAnzeigen(); }).catch(() => {}); }
+  const neu = glockeListe.filter(x => String(x.zeit) > glockeGesehen()).length, p = g.querySelector(".punkt");
+  p.hidden = !neu; p.textContent = neu > 9 ? "9+" : String(neu || "");
+  g.setAttribute("aria-label", neu ? neu + " neue Hinweise" : "Hinweise");
+}
+function glockeZeigen(){
+  const gesehen = glockeGesehen();
+  let h = '<h3>Hinweise</h3>';
+  if(!glockeListe.length) h += '<p class="sub">Gerade nichts Neues.</p>';
+  else {
+    h += '<div class="liste">';
+    glockeListe.forEach(x => {
+      const wann = new Date(x.zeit).toLocaleString("de-DE", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" });
+      h += '<div class="eintrag"><div class="txt"><strong>' + esc(x.name) + '</strong>' + (String(x.zeit) > gesehen ? ' <span class="chip warn">neu</span>' : '') +
+           '<br><span class="sub">' + (x.link === "gruppe" ? (x.neu ? "hat sich über den Gruppen-Link neu eingetragen" : "hat sich über den Gruppen-Link eingetragen") : "hat den Zugang eingerichtet") + ' · ' + wann + '</span></div>' +
+           (x.neu && darf("manager") ? '<div class="knoepfe"><button class="btn small" data-a="glockeSportler" data-x="' + x.sportler_id + '">ansehen</button></div>' : '') + '</div>';
+    });
+    h += '</div>';
+  }
+  modal(h + '<div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" data-a="modalZu">Schließen</button></div>');
+  if(glockeListe.length){ try{ localStorage.setItem("wGlockeGesehen", String(glockeListe[0].zeit)); }catch(e){} glockeAnzeigen(); }
+}
+
 /** Aufruf über den Einladungslink …#einladung=XXXX-XXXX */
 function einladungAusLink(){
   const m = /einladung=([A-Za-z0-9-]+)/.exec(location.hash || "");
@@ -338,6 +412,8 @@ document.addEventListener("keydown", ev => {
   if(ev.target.id === "anmCodeFeld"){ ev.preventDefault(); A.anmCodeOk(); }
   if(ev.target.id === "anmPin2" && anm.schritt === "codepin"){ ev.preventDefault(); A.anmCodePinOk(); }
   if(ev.target.id === "anmMailFeld"){ ev.preventDefault(); A.anmMailOk(); }
+  if(ev.target.id === "lkMail"){ ev.preventDefault(); A.linkMailOk(); }
+  if(ev.target.id === "lkCode"){ ev.preventDefault(); A.linkCodeOk(); }
   if(ev.target.id === "anmMailCode" || (ev.target.id === "anmPin2" && anm.schritt === "mailcode")){ ev.preventDefault(); A.anmMailCodeOk(); }
 });
 
@@ -782,6 +858,50 @@ Object.assign(A, {
       anmFertig(r);
     }catch(e){ anm.sendet = false; anm.neuPin = neu; anm.fehler = fehlerText(e); anmeldungZeigen(); }
   },
+  linkWeg: () => { anm = null; try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){} render(); },
+  linkZurueck: () => { if(!anm) return; Object.assign(anm, { schritt:"link", fehler:"" }); anmeldungZeigen(); },
+  linkMailOk: async () => {
+    if(!anm || anm.sendet) return;
+    if(anm.schritt === "link"){
+      if($("lkName")) anm.name = wert("lkName");
+      anm.mail = wert("lkMail").toLowerCase();
+    }
+    if(anm.linkInfo && anm.linkInfo.art === "gruppe" && !(anm.name || "").includes(" ")){ anm.fehler = "Bitte Vor- und Nachnamen eingeben."; anmeldungZeigen(); return; }
+    if(!mailGueltig(anm.mail || "")){ anm.fehler = "Bitte eine gültige E-Mail-Adresse eingeben."; anmeldungZeigen(); return; }
+    anm.sendet = true;
+    try{ await mailCodeSchicken(anm.mail); Object.assign(anm, { schritt:"linkcode", fehler:"", sendet:false }); anmeldungZeigen(); toast("Code geschickt"); }
+    catch(e){ anm.sendet = false; anm.fehler = fehlerText(e); anmeldungZeigen(); }
+  },
+  linkCodeOk: async () => {
+    if(!anm || anm.sendet) return;
+    const c = wert("lkCode").replace(/\s+/g, ""), b = $("anmBleiben");
+    if(!/^[0-9]{4,8}$/.test(c)){ anm.fehler = "Bitte den Code aus der E-Mail eingeben."; anmeldungZeigen(); return; }
+    anm.sendet = true;
+    try{
+      const t = await mailCodeEinloesen(anm.mail, c);
+      const r = await rpc("link_einloesen", { p_token:anm.token, p_auth:t, p_name:anm.name || null, p_pin:null, p_geraet:GERAET.modus, p_bleiben:b ? b.checked : true });
+      anm.sendet = false;
+      if(!r || !r.ok){ anm.fehler = (r && r.fehler) || "Hat nicht geklappt."; anmeldungZeigen(); return; }
+      anmFertig(r);
+    }catch(e){ anm.sendet = false; anm.fehler = fehlerText(e); anmeldungZeigen(); }
+  },
+  sportlerLink: async x => {
+    const r = await kontoRpc("sportler_link", { p_sportler:Number(x) }, () => {});
+    if(!r) return;
+    linkZeigen("Zugang für " + esc(r.name), linkUrl(r.token),
+      'Persönlicher Link, gilt bis ' + de(r.gueltig_bis) + ' und nur einmal. ' + (r.hat_konto ? 'Das bisherige Konto bekommt damit eine E-Mail-Adresse; die PIN bleibt.' : 'Damit richtet ' + esc(r.name) + ' den Zugang mit der eigenen E-Mail ein.') +
+      ' Ein neuer Link macht diesen ungültig.');
+  },
+  gruppenLink: async x => {
+    if(x === "neu" && !confirm("Neuen Gruppen-Link erzeugen? Der bisherige Link funktioniert danach nicht mehr.")) return;
+    const r = await kontoRpc("gruppen_link", { p_neu:x === "neu" }, () => {});
+    if(!r) return;
+    linkZeigen("Gruppen-Link für Sportler", linkUrl(r.token),
+      'Für eure Sportler-Gruppe, z. B. im Gruppenchat. Wer ihn öffnet, trägt Namen und E-Mail ein und ist danach als Sportler dabei; gibt es den Namen schon (ohne Zugang), wird der vorhandene Eintrag genommen. ' +
+      'Gilt bis 30 Tage nach der letzten Nutzung' + (r.gueltig_bis ? ' (zurzeit bis ' + de(r.gueltig_bis) + ')' : '') + '. Neue Sportler siehst du unter der Glocke oben.',
+      '<button class="btn" data-a="gruppenLink" data-x="neu">neuen Link</button>');
+  },
+  glockeSportler: () => { modalZu(); A.geheMehr("sportler"); },
   mailHinterlegen: () => { mailDlg = { schritt:"mail" }; mailDialog(); },
   mailZurueck: () => { if(!mailDlg) return; Object.assign(mailDlg, { schritt:"mail", fehler:"" }); mailDialog(); },
   mailSchicken: async () => {

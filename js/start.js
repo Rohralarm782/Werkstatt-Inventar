@@ -7,6 +7,7 @@ document.addEventListener("click", ev => {
   if(tab){ A.tab(tab.dataset.tab); return; }
   if(ev.target.closest("#wer")){ kontoMenue(); return; }
   if(ev.target.closest("#scanBtn")){ scanGlobal(); return; }
+  if(ev.target.closest("#glocke")){ glockeZeigen(); return; }
   const el = ev.target.closest("[data-a]");
   if(!el || el.disabled) return;
   if(!aktionErlaubt(el.dataset.a)){ toast("Dafür fehlt die Berechtigung.", true); return; }
@@ -96,6 +97,7 @@ function ticketFuerRad(id){
 async function start(){
   $("ver").textContent = APP_VERSION;
   einladungAusLink();
+  linkAusUrl();   // Einladungs-Link …#link=… (ab 22.1.0)
   if(anm || !aktiveSitzung() || !GERAET.standort){ render(); return; }
   standortAusLink();   // aus einer Benachrichtigung für einen anderen Standort (push.js)
   app.innerHTML = '<div class="leer">Lädt…</div>';
@@ -117,3 +119,6 @@ async function start(){
 }
 
 start();
+
+/* Einladungs-Link in einem schon offenen Tab (ab 22.1.0) */
+window.addEventListener("hashchange", () => { if(linkAusUrl()) render(); });

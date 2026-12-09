@@ -752,6 +752,7 @@ function render(){
   const sp = rolle() === "sportler";
   $("tabs").hidden = sp;
   $("wer").hidden = false; $("scanBtn").hidden = sp;
+  glockeAnzeigen();   // ab 22.1.0
   $("wer").textContent = werText();
   if(sp){ renderBanner(); app.innerHTML = sportlerView(); zeigeStand(); navMerken(navY); return; }
   if(view.tab === "neu" && !darf("arbeiten")) view.tab = "tickets";

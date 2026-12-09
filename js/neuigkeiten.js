@@ -13,6 +13,14 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"22.1.0", datum:"2026-12-09", titel:"Links für Sportler, Glocke", punkte:[
+    { art:"neu", fuer:"manager", titel:"Sportler per Link einladen",
+      text:"Unter Sportler › Einstellungen › „Link schicken“ bekommt jeder Sportler einen persönlichen Link. Damit richtet er den Zugang mit seiner E-Mail selbst ein. Wer schon Name und PIN hat, bekommt so seine E-Mail dazu („Link zum Umstieg“)." },
+    { art:"neu", fuer:"manager", titel:"Gruppen-Link",
+      text:"Oben auf der Seite Sportler & Kostenträger gibt es einen Gruppen-Link, z. B. für den Gruppenchat. Sportler tragen sich damit selbst ein. Gibt es den Namen schon, wird der vorhandene Eintrag genommen." },
+    { art:"neu", fuer:"team", titel:"Glocke oben",
+      text:"Neben dem Scan-Knopf zeigt eine Glocke reine Hinweise, z. B. wer sich neu eingetragen hat. Entscheidungen stehen weiter oben in der Liste." }
+  ]},
   { version:"22.0.0", datum:"2026-12-09", titel:"Anmelden per E-Mail, Organisationen", punkte:[
     { art:"neu", fuer:"alle", titel:"Anmelden mit E-Mail-Code",
       text:"Hinterlege oben rechts unter deinem Namen deine E-Mail-Adresse. Danach kannst du dich mit einem Code per Mail anmelden, und wenn du die PIN vergisst, setzt du sie mit dem Code einfach neu. Name und PIN funktionieren in der Übergangszeit weiter." },

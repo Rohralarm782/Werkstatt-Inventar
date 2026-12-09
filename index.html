@@ -10,14 +10,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#15181C">
 <meta name="apple-mobile-web-app-title" content="Werkstatt">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=22.0.0">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=22.0.0">
-<link rel="stylesheet" href="css/app.css?v=22.0.0">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=22.1.0">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=22.1.0">
+<link rel="stylesheet" href="css/app.css?v=22.1.0">
 <!-- ZXing fest eingebaut (github.com/zxing-js/library, Apache-2.0).
      Liest QR UND Barcode (Code128). Kein CDN: läuft auch ohne Netz.
      defer (ab 21.2.0): blockiert den ersten Bildaufbau nicht mehr; gebraucht
      wird ZXing erst beim Scannen und Drucken, nie beim Laden. -->
-<script src="lib/zxing.min.js?v=22.0.0" defer></script>
+<script src="lib/zxing.min.js?v=22.1.0" defer></script>
 </head>
 <body>
 
@@ -25,6 +25,7 @@
   <div class="wrap brand">
     <div class="titel"><h1>Werkstatt</h1><span class="stand" id="stand"></span></div>
     <button id="wer" hidden title="Name wechseln"></button>
+    <button id="glocke" hidden aria-label="Hinweise" title="Hinweise"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="punkt" hidden></span></button>
     <button id="scanBtn" hidden aria-label="Scannen: Rad, Teil oder Artikel" title="Scannen"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3"/><path d="M16 4h3a1 1 0 0 1 1 1v3"/><path d="M20 16v3a1 1 0 0 1-1 1h-3"/><path d="M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg></button>
   </div>
 </header>
@@ -46,22 +47,22 @@
 
 <!-- Versionsnummer: bei jedem Update APP_VERSION und alle ?v=… unten anpassen,
      damit Browser keine alten Dateien aus dem Zwischenspeicher mischen. -->
-<script>const APP_VERSION = "22.0.0";</script>
+<script>const APP_VERSION = "22.1.0";</script>
 <!-- Reihenfolge ist wichtig: start.js zuletzt. -->
-<script src="js/core.js?v=22.0.0"></script>
-<script src="js/tickets.js?v=22.0.0"></script>
-<script src="js/lager.js?v=22.0.0"></script>
-<script src="js/etiketten.js?v=22.0.0"></script>
-<script src="js/inventur.js?v=22.0.0"></script>
-<script src="js/inventar.js?v=22.0.0"></script>
-<script src="js/verwaltung.js?v=22.0.0"></script>
-<script src="js/scanner.js?v=22.0.0"></script>
-<script src="js/aktionen.js?v=22.0.0"></script>
-<script src="js/konto.js?v=22.0.0"></script>
-<script src="js/merkmale.js?v=22.0.0"></script>
-<script src="js/sitzposition.js?v=22.0.0"></script>
-<script src="js/push.js?v=22.0.0"></script>
-<script src="js/neuigkeiten.js?v=22.0.0"></script>
-<script src="js/start.js?v=22.0.0"></script>
+<script src="js/core.js?v=22.1.0"></script>
+<script src="js/tickets.js?v=22.1.0"></script>
+<script src="js/lager.js?v=22.1.0"></script>
+<script src="js/etiketten.js?v=22.1.0"></script>
+<script src="js/inventur.js?v=22.1.0"></script>
+<script src="js/inventar.js?v=22.1.0"></script>
+<script src="js/verwaltung.js?v=22.1.0"></script>
+<script src="js/scanner.js?v=22.1.0"></script>
+<script src="js/aktionen.js?v=22.1.0"></script>
+<script src="js/konto.js?v=22.1.0"></script>
+<script src="js/merkmale.js?v=22.1.0"></script>
+<script src="js/sitzposition.js?v=22.1.0"></script>
+<script src="js/push.js?v=22.1.0"></script>
+<script src="js/neuigkeiten.js?v=22.1.0"></script>
+<script src="js/start.js?v=22.1.0"></script>
 </body>
 </html>

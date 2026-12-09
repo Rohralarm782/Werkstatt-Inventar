@@ -1,8 +1,8 @@
 # Version
 
-**22.0.0** — 09.12.2026
+**22.1.0** — 09.12.2026
 
-Organisationen, Anmelden per E-Mail-Code, Änderungsprotokoll, Zuständige, Nutzungsauswertung (Testumgebung).
+Einladungs-Links für Sportler (persönlich und Gruppe), Glocke (Testumgebung).
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -24,6 +24,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.1.0 | 09.12.2026 | Persönlicher Link je Sportler (Zugang mit E-Mail einrichten, Umstieg alter Konten), Gruppen-Link je Standort (Sportler tragen sich selbst ein), Glocke oben mit Hinweisen; Migration nur Funktionen |
 | 22.0.0 | 09.12.2026 | Organisationen mit Standorten und Organisations-Managern, Konten mit E-Mail (Anmelden und PIN vergessen per Code über Neon Auth, Name + PIN weiter möglich), Änderungsprotokoll, zuständiger Mechaniker an Sportler und Rad, Nutzungsauswertung, neue Tabellen für 22.1–22.4; Migration |
 | 21.14.4 | 09.12.2026 | Einstellungen-Fenster (Sportler & Kostenträger) kompakter: links nur der Stand, rechts der Knopf, keine Erklärtexte |
 | 21.14.3 | 09.12.2026 | Artikel-Seite: „frei“ rot und rot schraffierter Teil im Balken, wenn bis Mindestbestand + fehlende Koffer-Teile etwas fehlt; Satz „Es fehlen …“ |

@@ -29,6 +29,8 @@
   .brand .sp{flex:1}
   .brand button{background:none;border:1px solid #3a4048;color:#C9D0D8;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer}
   .brand #wer{color:#fff;border-color:#5a616b;font-size:13px;font-weight:600;min-height:36px}
+  .brand #glocke{position:relative;background:transparent;border:1px solid #5a616b;color:#fff;width:42px;height:42px;border-radius:10px;padding:0;display:flex;align-items:center;justify-content:center}
+  .brand #glocke .punkt{position:absolute;top:6px;right:7px;min-width:16px;height:16px;border-radius:8px;background:var(--sprint);color:#fff;font-size:10px;font-weight:700;line-height:16px;text-align:center;padding:0 3px}
   .brand #scanBtn{background:var(--sprint);border:none;color:#fff;width:46px;height:42px;border-radius:10px;padding:0;display:flex;align-items:center;justify-content:center}
   .brand{padding-bottom:12px}
   .brand .titel{display:flex;flex-direction:column;flex:1;min-width:0;line-height:1.15}

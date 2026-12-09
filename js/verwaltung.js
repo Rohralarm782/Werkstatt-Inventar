@@ -55,6 +55,9 @@ function sportlerVerw(){
           '<div class="row" style="gap:8px;margin-top:8px"><button class="btn primary" data-a="sportlerNeu" data-x="sportler">als Sportler</button>' +
           '<button class="btn" data-a="sportlerNeu" data-x="kostentraeger">als Kostenträger</button></div>' +
           '<p class="sub" style="margin:8px 0 0">Sportler fahren Räder und können einen Zugang bekommen. Kostenträger sind Vereine, Verbände, Stützpunkte … — sie zahlen, fahren aber nicht.</p></div>';
+  // Gruppen-Link (ab 22.1.0): Sportler tragen sich selbst ein
+  if(darf("manager")) h += '<div class="card"><div class="row" style="gap:8px"><div class="txt"><strong>Gruppen-Link</strong><br><span class="sub">Sportler tragen sich selbst ein, z. B. über den Gruppenchat.</span></div><span class="sp"></span>' +
+                           '<button class="btn small" data-a="gruppenLink">Link zeigen</button></div></div>';
 
   const sp = sportlerListe(), kt = ktListe();
   h += '<h2 class="sec">Kostenträger · ' + kt.length + '</h2><div class="card liste">';
@@ -78,7 +81,7 @@ function sportlerVerw(){
     if(!s.abrechnen) info.push("wird nicht berechnet");
     if(s.zustaendig_konto_id && wkName(s.zustaendig_konto_id)) info.push("zuständig: " + esc(wkName(s.zustaendig_konto_id)));
     const z = sportlerZugangStand(s);
-    if(z === "hat") info.push("hat Zugang");
+    if(z === "hat" || z === "mail") info.push("hat Zugang");
     else if(z && z.bis) info.push("Einladung bis " + de(z.bis));
     h += '<div class="eintrag"><div class="txt"><strong>' + esc(s.name) + '</strong>' + (s.aktiv ? "" : ' <span class="chip grau">ausgeblendet</span>') +
          (info.length ? '<br><span class="sub">' + info.join(" · ") + '</span>' : '') + '</div>';
@@ -95,6 +98,7 @@ function sportlerVerw(){
 function sportlerZugangStand(s){
   if(!darf("manager") || !Array.isArray(kontenCache)) return null;
   const k = kontenCache.find(x => x.sportler_id === s.id);
+  if(k && k.aktiv && k.email) return "mail";
   if(k && k.aktiv && k.pin_gesetzt) return "hat";
   if(k && k.aktiv && k.einladung_bis) return { bis:k.einladung_bis };
   return "kein";
@@ -103,6 +107,8 @@ function sportlerZugangStand(s){
 function sportlerEinstellungen(id){
   const s = (DB.sportler||[]).find(x => x.id === Number(id)); if(!s) return;
   const kt = istKT(s), x = ' data-x="' + s.id + '"';
+  // Konten fehlen (z. B. nach einer Änderung): laden, dann das Fenster neu zeichnen, falls es noch offen ist
+  if(darf("manager") && kontenCache === undefined) ladeKonten().then(() => { if(Array.isArray(kontenCache) && $("modal").innerHTML.indexOf('data-a="sportlerAktiv" data-x="' + s.id + '"') >= 0) sportlerEinstellungen(id); });
   const zeile = (titel, knopf) => '<div class="eintrag"><div class="txt"><strong>' + titel + '</strong></div><div class="knoepfe">' + knopf + '</div></div>';
   let h = '<h3>' + esc(s.name) + '</h3><div class="liste">';
   h += zeile(s.abrechnen ? "Wird berechnet" : "Wird nicht berechnet",
@@ -111,9 +117,11 @@ function sportlerEinstellungen(id){
     '<button class="btn small" data-a="ktKuerzel"' + x + '>Nummern</button>');
   if(!kt && darf("manager") && s.abrechnen && s.aktiv){
     const z = sportlerZugangStand(s);
-    if(z === "hat") h += zeile("Hat Zugang", '<button class="btn small" data-a="sportlerZugang"' + x + '>neuer Code</button>');
-    else if(z && z.bis) h += zeile("Einladung bis " + de(z.bis), '<button class="btn small" data-a="sportlerZugang"' + x + '>neuer Code</button>');
-    else if(z === "kein") h += zeile("Noch kein Zugang", '<button class="btn small" data-a="sportlerZugang"' + x + '>Zugang</button>');
+    // ab 22.1.0: persönlicher Link statt Code; Konten ohne E-Mail bekommen damit ihre E-Mail (Umstieg)
+    if(z === "mail") h += zeile("Hat Zugang mit E-Mail", '<button class="btn small" data-a="sportlerLink"' + x + '>neuer Link</button>');
+    else if(z === "hat") h += zeile("Hat Zugang, noch ohne E-Mail", '<button class="btn small" data-a="sportlerLink"' + x + '>Link zum Umstieg</button>');
+    else if(z && z.bis) h += zeile("Einladung bis " + de(z.bis), '<button class="btn small" data-a="sportlerLink"' + x + '>Link schicken</button>');
+    else if(z === "kein") h += zeile("Noch kein Zugang", '<button class="btn small" data-a="sportlerLink"' + x + '>Link schicken</button>');
     else h += zeile("Zugang wird geladen …", '');
   }
   if(DB.sportler.length && "art" in DB.sportler[0] && !(kt && s.kuerzel))
