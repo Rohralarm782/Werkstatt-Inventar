@@ -94,7 +94,7 @@ function lagerZeile(b, zuBestellen, gesperrt, imOrt, zusatz){
     h += '</span>';
     // Verteilung, sobald nicht alles in der Werkstatt liegt
     if(vt.length > 1 || (vt.length === 1 && vt[0][0] !== HAUPT)){
-      h += '<br><span class="sub" style="font-size:12px">' + esc(vt.map(x => x[0] + " " + zahl(x[1])).join(" · ")) + '</span>' + aufteilungsBalken(b, knapp);
+      h += '<br><span class="sub" style="font-size:12px">' + esc(vt.map(x => x[0] + " " + zahl(x[1])).join(" · ")) + '</span>' + aufteilungsBalken(b, knapp, zuBestellen[b.code]);
     }
     if(hatGroessen(b.code) && verliehen(b.code)) h += '<br><span class="sub" style="font-size:12px">' + zahl(verliehen(b.code)) + ' verliehen</span>';
     // Werkstattmaterial mit Größen (ab 21.4.0): Bestand je Größe, unter Mindestbestand rot
@@ -119,14 +119,18 @@ function lagerZeile(b, zuBestellen, gesperrt, imOrt, zusatz){
 }
 
 /** Balken: frei · reserviert in Räumen · in Koffern */
-function aufteilungsBalken(b, knapp){
-  const ges = Math.max(num(b.lager), 0) + Math.max(num(b.koffer), 0);
+/** Balken: frei (grün, knapp rot) · reserviert (grau) · in Koffern (blau) · fehlt (rot schraffiert, ab 21.14.2).
+    fehlt = was bis Mindestbestand + fehlende Koffer-Teile noch fehlt; der Balken reicht dann bis zum Soll. */
+function aufteilungsBalken(b, knapp, fehlt){
+  fehlt = Math.max(num(fehlt), 0);
+  const ges = Math.max(num(b.lager), 0) + Math.max(num(b.koffer), 0) + fehlt;
   if(ges <= 0) return "";
   const frei = Math.max(Math.min(num(b.frei), num(b.lager)), 0);
   const rest = Math.max(num(b.lager) - frei, 0);
   const teil = (v, farbe) => v > 0 ? '<span style="width:' + (v / ges * 100).toFixed(1) + '%;background:' + farbe + '"></span>' : '';
   return '<span class="vbar" aria-hidden="true">' + teil(frei, knapp ? "var(--sprint)" : "var(--ok)") + teil(rest, "#C9C4BC") +
-         teil(Math.max(num(b.koffer), 0), "var(--steher)") + '</span>';
+         teil(Math.max(num(b.koffer), 0), "var(--steher)") +
+         teil(fehlt, "repeating-linear-gradient(135deg,var(--sprint) 0 3px,#F3D3D8 3px 6px)") + '</span>';
 }
 
 /** Orte im Lager: Werkstatt und die Koffer als Unterbereiche */
@@ -198,13 +202,23 @@ function artikelSeite(code){
 
   // Bestand
   if(!leistung && b){
-    const vt = verteilung(b), knapp = num(b.frei) <= 0;
+    const vt = verteilung(b);
+    // Bedarf bis Mindestbestand + fehlende Koffer-Teile (ab 21.14.2 auch im Balken und in der Farbe von „frei“)
+    const bb = hatGroessen(code) ? null : bestellBedarf().find(x => x.a.code === code && x.bedarf > 0);
+    const fehltSoll = bb ? bb.bedarf : 0, knapp = num(b.frei) <= 0 || fehltSoll > 0;
     h += '<div class="card"><div class="kennzahlen">' +
          '<div><span class="zahlgross">' + zahl(b.gesamt) + '</span><span class="sub">' + esc(b.einheit || a.einheit) + ' im Lager</span></div>' +
          '<div><span class="zahlgross" style="color:' + (knapp ? "var(--sprint)" : "var(--ok)") + '">' + zahl(b.frei) + '</span><span class="sub">frei</span></div>' +
          (num(b.reserviert) ? '<div><span class="zahlgross">' + zahl(b.reserviert) + '</span><span class="sub">reserviert</span></div>' : '') +
          (num(a.mindestbestand) ? '<div><span class="zahlgross">' + zahl(a.mindestbestand) + '</span><span class="sub">Mindestbestand</span></div>' : '') + '</div>';
-    if(vt.length) h += '<p class="sub" style="margin:8px 0 0">' + esc(vt.map(x => x[0] + " " + zahl(x[1])).join(" · ")) + '</p>' + aufteilungsBalken(b, knapp);
+    if(vt.length || fehltSoll) h += '<p class="sub" style="margin:8px 0 0">' + esc(vt.map(x => x[0] + " " + zahl(x[1])).join(" · ")) + '</p>' + aufteilungsBalken(b, knapp, fehltSoll);
+    if(fehltSoll){
+      const kf = (DB.koffer||[]).filter(k => k.code === code && num(k.fehlt) > 0);
+      const soll = [];
+      if(num(a.mindestbestand)) soll.push("Mindestbestand " + zahl(a.mindestbestand));
+      kf.forEach(k => soll.push(zahl(k.fehlt) + " für " + esc(k.ort)));
+      h += '<p class="sub" style="margin:6px 0 0;color:var(--sprint)">Es fehlen ' + zahl(fehltSoll) + ' ' + esc(a.einheit) + ': Soll ' + zahl(num(a.mindestbestand) + kf.reduce((m, k) => m + num(k.fehlt), 0)) + ' (' + soll.join(" + ") + '), frei sind ' + zahl(b.frei) + '.</p>';
+    }
     if(hatGroessen(code)) h += '<p class="sub" style="margin:8px 0 0">Größen: ' + grImLager(code).map(([g, n]) => esc(grName(g)) + ' ' + zahl(n)).join(" · ") + '</p>';
     if(hatGroessen(code) && verliehen(code)) h += '<p class="sub" style="margin:4px 0 0">' + zahl(verliehen(code)) + ' verliehen</p>';
     const off = (DB.bestellungen||[]).filter(o => o.code === code);
