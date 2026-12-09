@@ -101,24 +101,22 @@ function sportlerZugangStand(s){
 function sportlerEinstellungen(id){
   const s = (DB.sportler||[]).find(x => x.id === Number(id)); if(!s) return;
   const kt = istKT(s), x = ' data-x="' + s.id + '"';
-  const zeile = (titel, text, knopf) => '<div class="eintrag"><div class="txt"><strong>' + titel + '</strong><br><span class="sub">' + text + '</span></div><div class="knoepfe">' + knopf + '</div></div>';
+  const zeile = (titel, knopf) => '<div class="eintrag"><div class="txt"><strong>' + titel + '</strong></div><div class="knoepfe">' + knopf + '</div></div>';
   let h = '<h3>' + esc(s.name) + '</h3><div class="liste">';
-  h += zeile("Abrechnung", s.abrechnen ? "Ausgaben werden berechnet." : "Wird nicht berechnet.",
+  h += zeile(s.abrechnen ? "Wird berechnet" : "Wird nicht berechnet",
     '<button class="btn small" data-a="sportlerAbr"' + x + '>' + (s.abrechnen ? "nicht berechnen" : "berechnen") + '</button>');
-  if(kt && darf("manager")) h += zeile("Rad-Nummern", s.kuerzel ? "Eigene Nummernreihe " + esc(s.kuerzel) + "-…" : "Normale Nummern der Werkstatt.",
-    '<button class="btn small" data-a="ktKuerzel"' + x + '>ändern</button>');
+  if(kt && darf("manager")) h += zeile(s.kuerzel ? "Eigene Nummern " + esc(s.kuerzel) + "-…" : "Normale Rad-Nummern",
+    '<button class="btn small" data-a="ktKuerzel"' + x + '>Nummern</button>');
   if(!kt && darf("manager") && s.abrechnen && s.aktiv){
     const z = sportlerZugangStand(s);
-    if(z === "hat") h += zeile("Zugang", "Hat einen Zugang. Neuer Code nur, wenn die PIN vergessen wurde.", '<button class="btn small" data-a="sportlerZugang"' + x + '>neuer Code</button>');
-    else if(z && z.bis) h += zeile("Zugang", "Einladung offen bis " + de(z.bis) + ".", '<button class="btn small" data-a="sportlerZugang"' + x + '>neuer Code</button>');
-    else if(z === "kein") h += zeile("Zugang", "Noch kein Zugang zur App.", '<button class="btn small" data-a="sportlerZugang"' + x + '>Zugang</button>');
-    else h += zeile("Zugang", "Wird geladen …", '');
+    if(z === "hat") h += zeile("Hat Zugang", '<button class="btn small" data-a="sportlerZugang"' + x + '>neuer Code</button>');
+    else if(z && z.bis) h += zeile("Einladung bis " + de(z.bis), '<button class="btn small" data-a="sportlerZugang"' + x + '>neuer Code</button>');
+    else if(z === "kein") h += zeile("Noch kein Zugang", '<button class="btn small" data-a="sportlerZugang"' + x + '>Zugang</button>');
+    else h += zeile("Zugang wird geladen …", '');
   }
   if(DB.sportler.length && "art" in DB.sportler[0] && !(kt && s.kuerzel))
-    h += zeile(kt ? "Ist Kostenträger" : "Ist Sportler", kt ? "Zahlt, fährt aber selbst nicht." : "Fährt Räder und kann einen Zugang bekommen.",
-      '<button class="btn small" data-a="sportlerArt"' + x + '>' + (kt ? "ist doch Sportler" : "ist Kostenträger") + '</button>');
-  h += zeile(s.aktiv ? "Sichtbar" : "Ausgeblendet", s.aktiv ? "Erscheint in den Auswahllisten." : "Erscheint nicht mehr in den Auswahllisten.",
-    '<button class="btn small" data-a="sportlerAktiv"' + x + '>' + (s.aktiv ? "ausblenden" : "einblenden") + '</button>');
+    h += zeile(kt ? "Kostenträger" : "Sportler", '<button class="btn small" data-a="sportlerArt"' + x + '>' + (kt ? "ist doch Sportler" : "ist Kostenträger") + '</button>');
+  h += zeile(s.aktiv ? "Sichtbar" : "Ausgeblendet", '<button class="btn small" data-a="sportlerAktiv"' + x + '>' + (s.aktiv ? "ausblenden" : "einblenden") + '</button>');
   h += '</div><div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" data-a="modalZu">Schließen</button></div>';
   modal(h);
 }
