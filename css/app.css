@@ -417,3 +417,37 @@
   .testband{background:var(--warn);color:#fff;text-align:center;
     font-weight:700;font-size:13px;letter-spacing:.04em;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px}
   .testmodus header{background:#5A2A00;box-shadow:0 2px 0 var(--warn);padding-top:12px}
+
+  /* 21.14.0: schmaler Kopf (Suche · Ort · Filter), Filter-Bereich, Artikel-Seite, Etiketten-Assistent */
+  .suchzeile{display:flex;gap:8px;margin-bottom:10px;align-items:stretch}
+  .suchzeile input[type=search]{flex:1;min-width:0}
+  .suchzeile .ortwahl{width:auto;max-width:38%;flex:0 1 auto}
+  .suchzeile .filterknopf{flex:0 0 auto;min-height:46px}
+  .filterbereich{border:1px solid var(--line);border-radius:var(--radius);background:var(--card);padding:10px 12px 2px;margin-bottom:12px}
+  .filterbereich .chipzeile{margin:0 -12px 10px;padding:0 12px 2px}
+  .filterkurz{display:flex;align-items:center;gap:8px;margin:-4px 0 10px}
+  .filterkurz .sub{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .kofferzeile{align-items:center}
+  .kofferzeile > .sub{flex:0 0 auto}
+  .kofferzeile .zahl{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;font-size:12px;line-height:18px;text-align:center}
+  .kofferzeile .zahl.warn{background:var(--warn);color:#fff}
+  .banner.kurz{display:flex;align-items:center;gap:8px;padding:8px 12px}
+  .banner.kurz > span{flex:1;min-width:0}
+  .kennzahlen{display:flex;flex-wrap:wrap;gap:8px 22px}
+  .kennzahlen > div{display:flex;flex-direction:column}
+  .zahlgross{font-size:26px;font-weight:700;line-height:1.1}
+  .aktionsraster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+  .aktionsraster .primary{grid-column:1 / -1}
+  .angaben > div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}
+  .angaben > div:first-child{border-top:none;padding-top:0}
+  .etartliste{display:grid;gap:8px;margin:6px 0 8px}
+  .etart{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;color:var(--ink)}
+  .etart[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+  .etgewaehlt{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
+  .etgewaehlt > span{flex:1;min-width:0}
+  .card.text h3{font-size:15px;margin:14px 0 4px}
+  .card.text h3:first-child{margin-top:0}
+  .card.text p,.card.text ul{margin:0 0 6px;font-size:14px}
+  .card.text ul{padding-left:18px}
+  .seitentitel{font-size:22px;font-weight:700;line-height:1.2;margin:2px 0 4px}
+  .btn.umbruch{white-space:normal;text-align:left}

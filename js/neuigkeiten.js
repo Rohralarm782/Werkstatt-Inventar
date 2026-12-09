@@ -8,11 +8,25 @@
    ergänzen: für Nutzer geschrieben (was ändert sich für mich?), ohne Technik.
    art: "neu" | "besser" | "behoben"
    fuer: "alle" | "werkstatt" (Manager, Trainer/Mechaniker) | "manager" | "rechnen"
-         (Manager, Geschäftsstelle) | "sportler"
+         (Manager, Geschäftsstelle) | "sportler" | "team" (alle außer Sportlern, ab 21.14.0)
    Reine Technik-Updates brauchen keinen Eintrag; dann erscheint nichts.
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"21.14.0", datum:"2026-12-09", titel:"Aufgeräumte Navigation", punkte:[
+    { art:"besser", fuer:"werkstatt", titel:"Liste zuerst",
+      text:"Material und Räder zeigen oben nur noch Suche, Ort und einen Knopf „Filter“. Filter, Kategorien und Sortierung klappen erst beim Antippen auf. Gewählte Filter stehen als kurze Zeile über der Liste und lassen sich dort zurücksetzen." },
+    { art:"neu", fuer:"werkstatt", titel:"Eigene Seite für jeden Artikel",
+      text:"Einen Artikel antippen oder scannen öffnet jetzt eine Seite mit Bestand, Verteilung, Bestellung, den letzten Buchungen und allen Aktionen. Zurück geht es mit „← Material“ oder der Zurück-Geste." },
+    { art:"besser", fuer:"werkstatt", titel:"Räder nach Typ gruppiert",
+      text:"Unter Räder stehen die Räder nach Radtyp, jede Gruppe lässt sich zuklappen. Der gewählte Filter bleibt auf dem Gerät gespeichert, so siehst du beim nächsten Öffnen gleich deine Gruppe." },
+    { art:"besser", fuer:"werkstatt", titel:"Etiketten in zwei Schritten",
+      text:"Beim Drucken wählst du zuerst, worauf du druckst, mit verständlichen Namen wie „A4-Bogen mit 24 Etiketten“ oder „Schmales Band für Lagerkästen“. Danach folgen Inhalt, Anzahl und Drucken. Die Kopfzeile der Laufradtaschen-Anhänger ist frei einstellbar." },
+    { art:"besser", fuer:"team", titel:"Mehr neu sortiert",
+      text:"Unter Mehr gibt es jetzt die Gruppen Ich, Personen, Abrechnung, Werkstatt einrichten und Sonstiges. Konten & Rollen heißen jetzt „Team“." },
+    { art:"besser", fuer:"werkstatt", titel:"Rennen-Hinweis kürzer",
+      text:"Fehlt vor einem Rennen etwas im Koffer, steht das nur noch als eine Zeile oben. Die Koffer stehen als kurze Zeile über der Materialliste." }
+  ]},
   { version:"21.13.0", datum:"2026-12-05", titel:"Tickets von Sportlern bestätigen", punkte:[
     { art:"neu", fuer:"werkstatt", titel:"Sportler-Tickets erst bestätigen",
       text:"Pro Rad sind höchstens 5 Tickets offen; Sportler melden nur bis 3, die letzten 2 Plätze bleiben euch. Was ein Sportler meldet, steht als „zu bestätigen“ in der Liste. Teile reservieren, mindestens einen Schritt mit Minuten eintragen, dann „Bestätigen“. Erst danach lässt es sich übernehmen und abhaken. Ohne Bestätigung wird das Ticket nach 5 Tagen automatisch storniert. Die Morgen-Nachricht nennt, wie viele noch zu bestätigen sind." },
@@ -93,7 +107,7 @@ const NEUIGKEITEN = [
   ]},
   { version:"21.3.0", datum:"2026-11-14", titel:"Sportler und Kostenträger getrennt", punkte:[
     { art:"neu", fuer:"werkstatt", titel:"Eigene Liste für Kostenträger",
-      text:"Vereine, LV und BSP stehen unter Mehr → Sportler & Kostenträger in einer eigenen Liste. Bei der Fahrer-Auswahl erscheinen nur noch Sportler." },
+      text:"Vereine und Verbände stehen unter Mehr → Sportler & Kostenträger in einer eigenen Liste. Bei der Fahrer-Auswahl erscheinen nur noch Sportler." },
     { art:"neu", fuer:"werkstatt", titel:"Eigentümer „Fahrer selbst“",
       text:"Gehört ein Rad dem, der es fährt, gehen neue Tickets automatisch an den aktuellen Fahrer." },
     { art:"neu", fuer:"manager", titel:"Rad-Nummern je Kostenträger",
@@ -119,7 +133,7 @@ const NEUIGKEITEN = [
     { art:"neu", fuer:"werkstatt", titel:"Lagerort am Rad",
       text:"Bei jedem Rad steht, in welchem Raum es ist oder ob es beim Sportler ist." },
     { art:"neu", fuer:"manager", titel:"Eigene Einträge am Standort",
-      text:"Eigene Radtypen, Merkmale und Tag-Gruppen anlegen und Vorgaben des Landesverbands ausblenden." }
+      text:"Eigene Radtypen, Merkmale und Tag-Gruppen anlegen und zentrale Vorgaben ausblenden." }
   ]}
 ];
 const NEU_ART = { neu:"Neu", besser:"Verbessert", behoben:"Behoben" };
@@ -159,6 +173,7 @@ function neuFuerMich(p){
   const f = p.fuer || "alle";
   if(f === "alle") return true;
   if(f === "sportler") return rolle() === "sportler";
+  if(f === "team") return rolle() !== "sportler";   // alle außer Sportlern (ab 21.14.0)
   return darf(f === "werkstatt" ? "arbeiten" : f);
 }
 /** Versionen (neueste zuerst) mit den Punkten für diese Person; ab = nur neuer als diese Version. */

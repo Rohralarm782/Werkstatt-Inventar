@@ -8,6 +8,8 @@
 function materialView(){
   if(view.mat === "koffer") view.mat = "lager";   // alter Reiter aus 9.2.0
   if(view.mat === "lager" && view.koffer && kofferOrte().indexOf(view.koffer) >= 0) return kofferDetail(view.koffer);
+  if(view.artikel && artikel(view.artikel)) return artikelSeite(view.artikel);   // Artikel-Seite (ab 21.14.0)
+  view.artikel = null;
   const nb = bestellBedarf().filter(x => x.rest > 0).length;
   let h = '<div class="seg" style="margin-bottom:12px">';
   h += segBtn("mat", "lager", "Lager", view.mat);
@@ -31,17 +33,17 @@ function lagerView(){
   const imW = view.matFilter === "werkstatt";
   if(view.lOrt && raumOrte().indexOf(view.lOrt) < 0) view.lOrt = "";
   const imOrt = view.lOrt;
-  let h = view.suche ? '' : orteBlock();
-  if(imOrt && view.suche) h += '<div class="banner" style="background:var(--card);border:1px solid var(--line)">Nur <strong>' + esc(imOrt) + '</strong> — Artikel, die dort liegen ' +
-                 '<button class="btn small" data-a="ortFilter" data-x="" style="margin-left:6px">alle Orte</button></div>';
-  h += '<div class="feld"><input type="search" data-c="suche" placeholder="Artikel, Code, Marke oder Tag" value="' + esc(view.suche) + '"></div>';
-  h += '<div class="row wrapr" style="gap:6px;margin-bottom:10px">';
+  // Kopf in einer Zeile (ab 21.14.0): Suche · Ort · Filter. Koffer als kurze Zeile darüber,
+  // Filter (Auswahl, Kategorie, Sortierung) erst nach Antippen von „Filter“.
+  let h = kofferZeile();
+  const nFilter = (view.matFilter !== "alle" ? 1 : 0) + (view.lKat ? 1 : 0) + (gtAktiv("l") ? 1 : 0) + (sortArt("l") !== "standard" ? 1 : 0);
+  h += '<div class="suchzeile"><input type="search" data-c="suche" placeholder="Artikel, Code, Marke" value="' + esc(view.suche) + '">' + ortWahl() +
+       '<button class="btn filterknopf' + (nFilter ? ' primary' : '') + '" data-a="lFilterAuf" aria-expanded="' + !!view.lFilterAuf + '">Filter' + (nFilter ? ' · ' + nFilter : '') + '</button></div>';
   const knoepfe = [["alle", "Alle · " + (imOrt ? aktiv.filter(b => amOrt(b, imOrt) !== 0).length : haupt.length)], ["bestellen", "zu bestellen · " + Object.keys(zuBestellen).length], ["reserviert", "reserviert · " + res.length]];
   if(wMat.length || imW) knoepfe.push(["werkstatt", "Werkstattmaterial · " + wMat.length]);
-  knoepfe.forEach(x => h += '<button class="btn small' + (view.matFilter === x[0] ? " primary" : "") + '" data-a="matFilter" data-x="' + x[0] + '">' + x[1] + '</button>');
-  h += '</div>';
-  if(imW) h += '<p class="sub" style="margin:-4px 0 10px">Nur zum Überblick — wird nicht an Sportler oder Räder gebucht und nicht berechnet. „−“ bucht eine Entnahme aus der Werkstatt; aufgefüllt wird über die Inventur.</p>';
-
+  let filterHtml = '<div class="row wrapr" style="gap:6px;margin-bottom:10px">';
+  knoepfe.forEach(x => filterHtml += '<button class="btn small' + (view.matFilter === x[0] ? " primary" : "") + '" data-a="matFilter" data-x="' + x[0] + '">' + x[1] + '</button>');
+  filterHtml += '</div>';
   const q = view.suche.toLowerCase();
   // Bei einer Suche oder einem gewählten Raum wird unter „Alle“ Werkstattmaterial mit gezeigt
   let liste = q || imOrt ? aktiv : haupt;
@@ -50,8 +52,11 @@ function lagerView(){
   if(imW) liste = wMat;
   if(imOrt) liste = liste.filter(b => amOrt(b, imOrt) !== 0);
   if(q) liste = liste.filter(b => (b.name + " " + b.code + " " + ((artikel(b.code) || {}).marke || "") + " " + tagNamen(alleTagsVon("artikel", b.code)) + " " + mkSuchtext(artikel(b.code))).toLowerCase().indexOf(q) >= 0);
-  // Kategorie → Tag (eine Zeile, siehe katFilterZeile)
-  h += katFilterZeile("l", liste);
+  // Kategorie → Tag (eine Zeile, siehe katFilterZeile); steht wie die Sortierung im Filter-Bereich
+  filterHtml += katFilterZeile("l", liste) + sortZeile("l", "Kategorie");
+  if(view.lFilterAuf) h += '<div class="filterbereich">' + filterHtml + '</div>';
+  else if(nFilter) h += filterKurz(view.matFilter !== "alle" ? knoepfe.find(x => x[0] === view.matFilter) : null);
+  if(imW) h += '<p class="sub" style="margin:-4px 0 10px">Nur zum Überblick — wird nicht an Sportler oder Räder gebucht und nicht berechnet. „−“ bucht eine Entnahme aus der Werkstatt; aufgefüllt wird über die Inventur.</p>';
   liste = katFilterAnwenden("l", liste);
   if(!liste.length) return h + '<div class="leer">' + ((DB.bestand||[]).length ? "Nichts in dieser Auswahl." : "Noch keine Artikel. Unter Mehr → Artikel anlegen.") + '</div>';
 
@@ -59,7 +64,6 @@ function lagerView(){
   // (ohne „alle zu-/aufklappen“-Links, damit es oben ruhig bleibt — Überschrift antippen reicht)
   // Sortierung: Standard = gegliedert nach Kategorie und Tag; nach Nummer / Änderung = eine flache Liste
   const sArt = sortArt("l"), flach = sArt !== "standard", zeit = b => geaendertZeit(artikel(b.code));
-  h += sortZeile("l", "Kategorie");
   if(sArt === "geaendert") h += geaendertFehlt(liste, zeit);
   const mitKat = !view.lKat && !imW && !flach;
   const eintraege = (flach ? nachArt(liste, sArt, b => b.code, zeit) : katSortieren("l", liste, b => b.code)).map(b => {
@@ -68,7 +72,7 @@ function lagerView(){
              html:lagerZeile(b, zuBestellen, gesperrt, imOrt, sArt === "geaendert" ? geaendertText(artikel(b.code)) : "") };
   });
   h += gegliedert(eintraege, { p:"l", mitKat, mitUk:!view.lUk && !flach, klappbar:!q && !flach, block:x => '<div class="card liste">' + x + '</div>', einheit:["Artikel", "Artikel"] });
-  if(!imW) h += '<p class="sub">Name antippen: Buchungen, Inventur, Etikett, Bearbeiten. „+“ = Zugang. „frei“ = in den Räumen und nicht reserviert; was in Koffern gepackt ist, zählt zum Bestand, aber nicht als frei.</p>';
+  if(!imW) h += '<p class="sub">Name antippen: Artikel-Seite mit Bestand, Buchungen und allen Aktionen. „+“ = Zugang. „frei“ = in den Räumen und nicht reserviert; was in Koffern gepackt ist, zählt zum Bestand, aber nicht als frei.</p>';
   return h;
 }
 
@@ -136,64 +140,123 @@ function naechsterTermin(ort){
   return (DB.termine||[]).filter(t => t.koffer === ort && tageBis(t.datum) !== null && tageBis(t.datum) >= 0)
     .sort((a, b) => String(a.datum).localeCompare(String(b.datum)))[0] || null;
 }
-/** Lager-Karte: Räume und Koffer als Kacheln, je zwei pro Reihe. Ein Raum antippen
-    filtert die Liste darunter; „alle Orte“ oben rechts hebt den Filter auf.
-    Kompakt gehalten: Räume nur, wenn es mehr als einen gibt (sonst gibt es nichts
-    auszuwählen); Bekleidung steht nicht hier, sondern im Reiter Material → Bekleidung
-    (keine Teile-Summe – sagt nichts darüber, ob die richtigen Teile da sind).
-    Gibt es weder mehrere Räume noch Koffer, entfällt die Karte ganz. */
-function orteBlock(){
-  const aktiv = (DB.bestand||[]).filter(b => b.aktiv && b.art !== "Pauschale");
-  const raeume = lagerorte().filter(o => o.art === "raum"), koffer = lagerorte().filter(o => o.art === "koffer");
-  const mehrRaeume = raeume.length > 1, imOrt = view.lOrt;
-  if(!mehrRaeume && !koffer.length && !imOrt) return "";
-  let h = '<div class="card orte" style="padding-bottom:2px"><div class="kopfzeile">' +
-    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-7h6v7"/></svg>' +
-    '<div style="flex:1;min-width:0"><strong>Lager</strong> <span class="sub">· ' +
-    (imOrt ? 'nur ' + esc(imOrt) + ' · ' + aktiv.filter(b => amOrt(b, imOrt) > 0).length + ' Artikel'
-           : aktiv.length + ' Artikel') + '</span></div>' +
-    (imOrt ? '<button class="btn small" data-a="ortFilter" data-x="">alle Orte</button>' : '') + '</div>';
-  if(mehrRaeume){
-    h += '<div class="gruppe">Räume</div><div class="kacheln">';
-    raeume.forEach(o => {
-      const n = aktiv.filter(b => amOrt(b, o.name) > 0).length, an = imOrt === o.name;
-      h += '<button class="kachel" data-a="ortFilter" data-x="' + esc(o.name) + '" aria-pressed="' + an + '"><span class="titel">' + esc(o.name) + '</span><span class="sub">' + n + ' Artikel</span></button>';
-    });
-    h += '</div>';
-  }
-  if(koffer.length){
-    h += '<div class="gruppe">Koffer &amp; Werkzeugkästen</div><div class="kacheln">';
-    koffer.forEach(k => {
-      const o = k.name, t = naechsterTermin(o), tage = t ? tageBis(t.datum) : null;
-      const sub = t ? (tage === 0 ? "Rennen heute" : tage === 1 ? "Rennen morgen" : "Rennen in " + tage + " Tagen") : "";
-      h += '<button class="kachel" data-a="kofferAuf" data-x="' + esc(o) + '"><span class="titel">' + esc(o) + '</span>' + (sub ? '<span class="sub">' + esc(sub) + '</span>' : '') + kofferStatus(o) + '</button>';
-    });
-    h += '</div>';
-  }
-  return h + '</div>';
+/** Koffer & Werkzeugkästen als eine kurze Zeile über der Liste (ab 21.14.0, vorher Kacheln).
+    Fehlt etwas, steht die Zahl dahinter; ein Rennen in den nächsten Tagen ebenfalls. */
+function kofferZeile(){
+  const koffer = lagerorte().filter(o => o.art === "koffer");
+  if(!koffer.length) return "";
+  return '<div class="chipzeile kofferzeile"><span class="sub">Koffer</span>' + koffer.map(k => {
+    const o = k.name, zeilen = (DB.koffer||[]).filter(z => z.ort === o), fehlt = zeilen.filter(z => num(z.fehlt) > 0).length;
+    const t = naechsterTermin(o), tage = t ? tageBis(t.datum) : null;
+    const rennen = t && tage <= 14 ? (tage === 0 ? "heute" : tage === 1 ? "morgen" : tage + " T.") : "";
+    return '<button class="btn small" data-a="kofferAuf" data-x="' + esc(o) + '">' + esc(o) +
+           (fehlt ? ' <span class="zahl warn" title="' + fehlt + (fehlt === 1 ? ' Position fehlt' : ' Positionen fehlen') + '">' + fehlt + '</span>' : '') +
+           (rennen ? ' <span class="sub">· ' + esc(rennen) + '</span>' : '') + '</button>';
+  }).join("") + '</div>';
+}
+/** Lagerort als Auswahl in der Suchzeile — nur, wenn es mehr als einen Raum gibt. */
+function ortWahl(){
+  const raeume = lagerorte().filter(o => o.art === "raum");
+  if(raeume.length < 2 && !view.lOrt) return "";
+  return '<select class="ortwahl" data-c="lOrtWahl" aria-label="Lagerort">' +
+         '<option value="">Alle Orte</option>' + raeume.map(o => '<option value="' + esc(o.name) + '"' + (view.lOrt === o.name ? " selected" : "") + '>' + esc(o.name) + '</option>').join("") + '</select>';
+}
+/** Zugeklappter Filter: gewählte Filter als eine Zeile mit „zurücksetzen“. */
+function filterKurz(knopf){
+  const t = [];
+  if(knopf) t.push(knopf[1].replace(/ · \d+$/, ""));
+  if(view.lKat) t.push(kategorieName(view.lKat) + (view.lUk ? " › " + ukText(view.lUk) : ""));
+  const gt = gtAktiv("l"); if(gt) t.push((tagNachId(gt) || {}).name || "Tag");
+  const sa = sortArt("l"); if(sa !== "standard") t.push(sa === "nummer" ? "nach Nummer" : "zuletzt geändert");
+  return '<div class="filterkurz"><span class="sub">Filter: ' + esc(t.join(" · ")) + '</span><button class="btn small link" data-a="lFilterWeg">zurücksetzen</button></div>';
 }
 
-function artikelMenue(code){
-  const b = bestand(code), a = artikel(code);
-  if(!a) return;
-  let h = '<h3>' + esc(a.name) + '</h3><p class="sub" style="margin-top:-6px">' + esc(code) + (b && a.art !== "Pauschale" ? ' · ' + zahl(b.gesamt) + ' im Lager · frei ' + zahl(b.frei) +
-     (verteilung(b).length ? '<br>' + esc(verteilung(b).map(x => x[0] + " " + zahl(x[1])).join(" · ")) : '') : '') + '</p>';
-  h += '<div style="display:grid;gap:8px">';
-  if(istWMat(code) && a.art !== "Pauschale"){
-    h += '<p class="sub" style="margin:0">Werkstattmaterial — nicht für Tickets, Räder oder Abrechnung.</p>';
-    h += '<button class="btn primary" data-a="formEntnahme" data-x="' + esc(code) + '">Entnahme buchen</button>';
-    h += '<button class="btn" data-a="formInventur" data-x="' + esc(code) + '">Inventur / Bestand korrigieren</button>';
-    h += '<button class="btn" data-a="formZugang" data-x="' + esc(code) + '">Zugang buchen</button>';
+/* ---------------------------------------------------------------
+   Artikel-Seite (ab 21.14.0, vorher ein Fenster mit Knöpfen):
+   Bestand, Verteilung, Bestellung, Angaben, letzte Buchungen und alle Aktionen.
+   Eigene Ansicht (view.artikel), damit „Zurück“ zur Liste führt.
+----------------------------------------------------------------*/
+let artBuch = null;   // { code, db, liste, weg, fehler } — letzte Buchungen, neu geladen nach jeder Änderung
+async function artikelBuchungenLaden(code){
+  const db = DB;
+  artBuch = { code, db, liste:null };
+  try{
+    const liste = await rest("/buchung?code=eq." + encodeURIComponent(code) + "&order=id.desc&limit=8");
+    const ids = liste.map(b => b.id);
+    const weg = ids.length ? (await rest("/buchung?storno_von=in.(" + ids.join(",") + ")&select=storno_von")).map(x => x.storno_von) : [];
+    if(artBuch && artBuch.code === code && artBuch.db === db){ artBuch.liste = liste; artBuch.weg = weg; }
+  }catch(e){ if(artBuch && artBuch.code === code) artBuch.fehler = e.message; }
+  if(view.tab === "material" && view.artikel === code && !modalOffen()) render();
+}
+function artikelSeite(code){
+  const a = artikel(code), b = bestand(code), leistung = a.art === "Pauschale", wm = istWMat(code) && !leistung;
+  const gesperrt = offline ? " disabled" : "";
+  let h = '<button class="btn small zurueck" data-a="artikelZu">← Material</button>';
+  h += '<h2 class="seitentitel">' + esc(a.name) + (a.aktiv === false ? ' <span class="chip grau">inaktiv</span>' : '') + '</h2>';
+  h += '<p class="sub" style="margin:0 0 10px">' + esc(code) + ' · ' + esc(kategorieName(stueckKategorie(code))) + (leistung ? ' · Leistung' : wm ? ' · Werkstattmaterial' : '') +
+       tagChips(alleTagsVon("artikel", code)) + mkZeile(a) + '</p>';
+
+  // Bestand
+  if(!leistung && b){
+    const vt = verteilung(b), knapp = num(b.frei) <= 0;
+    h += '<div class="card"><div class="kennzahlen">' +
+         '<div><span class="zahlgross">' + zahl(b.gesamt) + '</span><span class="sub">' + esc(b.einheit || a.einheit) + ' im Lager</span></div>' +
+         '<div><span class="zahlgross" style="color:' + (knapp ? "var(--sprint)" : "var(--ok)") + '">' + zahl(b.frei) + '</span><span class="sub">frei</span></div>' +
+         (num(b.reserviert) ? '<div><span class="zahlgross">' + zahl(b.reserviert) + '</span><span class="sub">reserviert</span></div>' : '') +
+         (num(a.mindestbestand) ? '<div><span class="zahlgross">' + zahl(a.mindestbestand) + '</span><span class="sub">Mindestbestand</span></div>' : '') + '</div>';
+    if(vt.length) h += '<p class="sub" style="margin:8px 0 0">' + esc(vt.map(x => x[0] + " " + zahl(x[1])).join(" · ")) + '</p>' + aufteilungsBalken(b, knapp);
+    if(hatGroessen(code)) h += '<p class="sub" style="margin:8px 0 0">Größen: ' + grImLager(code).map(([g, n]) => esc(grName(g)) + ' ' + zahl(n)).join(" · ") + '</p>';
+    if(hatGroessen(code) && verliehen(code)) h += '<p class="sub" style="margin:4px 0 0">' + zahl(verliehen(code)) + ' verliehen</p>';
+    const off = (DB.bestellungen||[]).filter(o => o.code === code);
+    const zb = (bestellBedarf().find(x => x.a.code === code && x.rest > 0) || {}).rest;
+    if(off.length) h += '<p class="sub" style="margin:6px 0 0;color:var(--warn)">bestellt ' + off.map(o => zahl(o.menge) + ' am ' + de(o.bestellt_am)).join(", ") + '</p>';
+    else if(zb) h += '<p class="sub" style="margin:6px 0 0;color:var(--warn)">zu bestellen: ' + zahl(zb) + ' ' + esc(a.einheit) + '</p>';
+    h += '</div>';
+  } else if(leistung) h += '<div class="card"><strong>' + eur(a.preis) + '</strong> <span class="sub">je Leistung' + (a.dauer_min ? ' · ' + a.dauer_min + ' min' : '') + '</span></div>';
+
+  // Aktionen
+  h += '<div class="aktionsraster">';
+  if(wm){
+    h += '<button class="btn primary" data-a="formEntnahme" data-x="' + esc(code) + '"' + gesperrt + '>Entnahme buchen</button>';
+    h += '<button class="btn" data-a="formZugang" data-x="' + esc(code) + '"' + gesperrt + '>Zugang buchen</button>';
   } else {
-  if(a.art !== "Pauschale") h += '<button class="btn primary" data-a="formZugang" data-x="' + esc(code) + '">Zugang buchen</button>';
-  h += '<button class="btn" data-a="formAusgabe" data-x="' + esc(code) + '">' + (a.art === "Pauschale" ? "Leistung buchen" : istKleidung(code) ? "An Sportler ausleihen" : "An Sportler ausgeben") + '</button>';
-  if(a.art !== "Pauschale") h += '<button class="btn" data-a="formInventur" data-x="' + esc(code) + '">Inventur / Bestand korrigieren</button>';
+    h += '<button class="btn primary" data-a="formAusgabe" data-x="' + esc(code) + '"' + gesperrt + '>' + (leistung ? "Leistung buchen" : istKleidung(code) ? "An Sportler ausleihen" : "An Sportler ausgeben") + '</button>';
+    if(!leistung) h += '<button class="btn" data-a="formZugang" data-x="' + esc(code) + '"' + gesperrt + '>Zugang buchen</button>';
   }
-  h += '<button class="btn" data-a="buchungenArtikel" data-x="' + esc(code) + '">Buchungen · Fehlbuchung stornieren</button>';
+  if(!leistung) h += '<button class="btn" data-a="formInventur" data-x="' + esc(code) + '"' + gesperrt + '>Bestand korrigieren</button>';
   h += '<button class="btn" data-a="artikelEtikett" data-x="' + esc(code) + '">Etikett drucken</button>';
-  h += '<button class="btn" data-a="artikelBearbeiten" data-x="' + esc(code) + '">Artikel bearbeiten</button>';
-  h += '<button class="btn" data-a="modalZu">Schließen</button></div>';
-  modal(h);
+  h += '<button class="btn" data-a="artikelBearbeiten" data-x="' + esc(code) + '"' + gesperrt + '>Bearbeiten</button>';
+  h += '</div>';
+
+  // Angaben
+  const ang = [];
+  if(!leistung) ang.push(["Preis", eur(a.preis) + " je " + esc(a.einheit)]);
+  if(a.lieferant) ang.push(["Lieferant", esc(a.lieferant) + (a.bestellnummer ? " · Best.-Nr. " + esc(a.bestellnummer) : "")]);
+  else if(a.bestellnummer) ang.push(["Bestellnummer", esc(a.bestellnummer)]);
+  if(num(a.lieferzeit_tage)) ang.push(["Lieferzeit", a.lieferzeit_tage + " Tage"]);
+  if(a.packungsinhalt) ang.push(["Packung", zahl(a.packungsinhalt) + " " + esc(a.einheit)]);
+  if(a.shop_link && /^https?:\/\//i.test(a.shop_link)) ang.push(["Shop", '<a href="' + esc(a.shop_link) + '" target="_blank" rel="noopener">öffnen</a>']);
+  if(ang.length) h += '<div class="card angaben">' + ang.map(x => '<div><span class="sub">' + x[0] + '</span><span>' + x[1] + '</span></div>').join("") + '</div>';
+
+  // Letzte Buchungen
+  h += '<h2 class="sec">Letzte Buchungen</h2>';
+  if(offline) h += '<div class="leer">Offline — Buchungen erst wieder mit Netz.</div>';
+  else if(!artBuch || artBuch.code !== code || artBuch.db !== DB){ artikelBuchungenLaden(code); h += '<p class="sub">lädt…</p>'; }
+  else if(artBuch.fehler) h += '<p class="sub" style="color:var(--sprint)">' + esc(artBuch.fehler) + '</p>';
+  else if(!artBuch.liste) h += '<p class="sub">lädt…</p>';
+  else {
+    h += '<div class="card liste">' + (artBuch.liste.length ? artBuch.liste.map(x => buchungsZeile(x, artBuch.weg.indexOf(x.id) >= 0)).join("") : '<div class="sub">Noch keine Buchungen.</div>') + '</div>';
+    if(artBuch.liste.length >= 8) h += '<button class="btn small link" data-a="buchungenArtikel" data-x="' + esc(code) + '">ältere Buchungen</button>';
+    h += '<p class="sub">Stornieren legt eine Gegenbuchung an. Was auf einer Rechnung steht, erst über die Rechnung stornieren.</p>';
+  }
+  return h;
+}
+/** Artikel öffnen (Liste, Scanner, Suche …): jetzt eine eigene Seite. */
+function artikelMenue(code){
+  if(!artikel(code)) return;
+  modalZu();
+  view.tab = "material"; view.mat = "lager"; view.koffer = null; view.artikel = code; view.suche = "";
+  render(); window.scrollTo(0, 0);
 }
 function formZugang(code){
   if(hatGroessen(code)) return formGroessen(code, "zugang");
@@ -381,7 +444,7 @@ function warenkorbSenden(liste){
 }
 function bestellText(lief){
   const g = bestellBedarf().filter(x => (x.a.lieferant || "") === lief && x.rest > 0);
-  return "Bestellung LV Radsport M-V" + (lief ? " bei " + lief : "") + "\n\n" +
+  return "Bestellung" + (GERAET.standortName ? " " + GERAET.standortName : "") + (lief ? " bei " + lief : "") + "\n\n" +
     g.map(x => {
       const pk = packungen(x.a, x.rest);
       const gr = x.grFehlt && x.grFehlt.length ? " – " + x.grFehlt.map(z => z[0] + ": " + zahl(z[1])).join(", ") : "";   // je Größe (ab 21.4.0)

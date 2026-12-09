@@ -78,7 +78,12 @@ jobs:
             # Was ist gerade live? Zuerst stand.txt der Seite, sonst die letzte Veröffentlichung.
             s=$(curl -fsS "$SEITE/stand.txt?t=$(date +%s)" 2>/dev/null | head -n1 | tr -cd '0-9a-f' || true)
             if [ -z "$s" ]; then
-              s=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=1" --jq '.[0].sha' 2>/dev/null | tr -cd '0-9a-f' || true)
+              # Ohne stand.txt: die letzte ERFOLGREICHE Veröffentlichung (ab 21.14.0). Die neueste
+              # Deployment-Zeile ist oft dieser Lauf selbst und hätte noch keinen Erfolg.
+              for d in $(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=20" --jq '.[] | "\(.id):\(.sha)"' 2>/dev/null || true); do
+                st=$(gh api "repos/$GITHUB_REPOSITORY/deployments/${d%%:*}/statuses?per_page=1" --jq '.[0].state' 2>/dev/null || true)
+                if [ "$st" = "success" ]; then s=$(echo "${d#*:}" | tr -cd '0-9a-f'); break; fi
+              done
             fi
             if [ ${#s} -eq 40 ] && git cat-file -e "$s^{commit}" 2>/dev/null; then
               live_sha="$s"

@@ -48,7 +48,7 @@ const A = {
     if(x === "tickets" && view.filter === "verlauf") view.filter = "offen";
     if(x === "raeder"){ view.rad = null; view.sitz = null; }
     if(x === "mehr") view.mehr = null;
-    if(x === "material") view.koffer = null;
+    if(x === "material"){ view.koffer = null; view.artikel = null; }
     if(x === "neu" && !neu) neuStart();
     render(); window.scrollTo(0,0);
   },
@@ -58,14 +58,22 @@ const A = {
   verlaufNeu: () => { ticketVerlauf = undefined; render(); },
   verlaufTicket: x => verlaufTicket(Number(x)),
   verlaufRad: x => { modalZu(); view.tab = "raeder"; view.rad = x; view.sitz = null; view.suche = ""; render(); window.scrollTo(0,0); },
-  mat: x => { view.mat = x; view.koffer = null; view.suche = ""; render(); window.scrollTo(0,0); },
+  mat: x => { view.mat = x; view.koffer = null; view.artikel = null; view.suche = ""; render(); window.scrollTo(0,0); },
   matFilter: x => {
     // Wechsel zwischen Werkstattmaterial und dem übrigen Lager: Kategorie-Filter zurücksetzen
     if((x === "werkstatt") !== (view.matFilter === "werkstatt")){ view.lKat = ""; view.lUk = ""; }
     view.matFilter = x; render();
   },
-  kofferAuf: x => { modalZu(); view.tab = "material"; view.mat = "lager"; view.koffer = x; view.suche = ""; render(); window.scrollTo(0,0); },
+  kofferAuf: x => { modalZu(); view.tab = "material"; view.mat = "lager"; view.artikel = null; view.koffer = x; view.suche = ""; render(); window.scrollTo(0,0); },
   kofferZu: () => { view.koffer = null; render(); window.scrollTo(0,0); },
+  /* Artikel-Seite und Filter-Bereich (ab 21.14.0) */
+  artikelZu: () => { view.artikel = null; render(); },
+  lFilterAuf: () => { view.lFilterAuf = !view.lFilterAuf; render(); },
+  lFilterWeg: () => { view.matFilter = "alle"; view.lKat = ""; view.lUk = ""; view.lGt = ""; view.lMk = {}; sortSetzen("l", "standard"); render(); },
+  rFilterAuf: () => { view.rFilterAuf = !view.rFilterAuf; render(); },
+  rFilterWeg: () => { view.rTyp = ""; view.rOrt = undefined; view.radMk = {}; sortSetzen("rad", "standard"); radFilterMerken(); render(); },
+  radGrKlapp: x => { const l = radGrZu(), i = l.indexOf(x); if(i >= 0) l.splice(i, 1); else l.push(x); try{ localStorage.setItem("wRadGrZu", JSON.stringify(l)); }catch(e){} render(); },
+  datenschutz: () => datenschutzZeigen(),
   ortFilter: x => { view.lOrt = view.lOrt === x ? "" : x; view.suche = ""; render(); },
   ortBearbeiten: x => formLagerort(x ? Number(x) : null),
   ortArt: x => { ortArtWahl = x; document.querySelectorAll('[data-a="ortArt"]').forEach(b => b.setAttribute("aria-pressed", String(b.dataset.x === x))); },
@@ -457,7 +465,7 @@ const A = {
   sportlerNeu: x => {
     const n = wert("sName"); if(!n){ toast("Name fehlt.", true); return; }
     const kt = x === "kostentraeger";
-    // Kostenträger (Verein, LV, BSP) werden meist nicht einzeln berechnet — umstellbar
+    // Kostenträger (Verein, Verband …) werden meist nicht einzeln berechnet — umstellbar
     aktion(() => neuIn("sportler", kt ? { name:n, art:"kostentraeger" } : { name:n }), n + (kt ? " als Kostenträger" : "") + " angelegt");
   },
   sportlerArt: x => {
@@ -709,7 +717,9 @@ const A = {
     modalZu(); render();
     toast("Auf der Druckliste: " + drucklisteAnzahl() + " Etiketten — Mehr → Etiketten");
   },
-  etZurueck: () => etikettDialog(etikettAuftrag || [], "Etiketten drucken", false, etikettQuelle),
+  etZurueck: () => etikettDialog(etikettAuftrag || [], etikettTitel, etikettKopien, etikettQuelle),
+  etArt: x => { try{ localStorage.setItem("wEtikettVorlage", x); }catch(e){} etikettDialog(etikettAuftrag || [], etikettTitel, etikettKopien, etikettQuelle, 2); },
+  etArtAendern: () => etikettDialog(etikettAuftrag || [], etikettTitel, etikettKopien, etikettQuelle, 1),
   vorlagenVerwalten: () => vorlagenVerwalten(),
   vorlageForm: x => vorlageForm(x),
   vorlageSpeichern: x => {
@@ -1080,6 +1090,7 @@ const C = {
   uzTag: v => { const l = $("uzListe"); if(l) l.innerHTML = uzListe(Number(v)); },
   gzHaken: (v, x, el) => { if(!gz) return; gz.haken[x] = !!el.checked; gzTeileNeu(); },
   suche: v => { view.suche = v; },
+  lOrtWahl: v => { view.lOrt = v || ""; render(); },
   nRad: v => { neu.rad = v; render(); },
   nProblem: v => { neu.problem = v; },
   nAnlass: v => { neu.anlass = v; },

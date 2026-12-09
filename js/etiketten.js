@@ -9,22 +9,33 @@
    barcode128() unten selbst — nichts wird nachgeladen.
    ===============================================================*/
 // Maße in mm. seite: "A4" (Bogen, Raster sp × ze) oder "einzeln" (ein Etikett je Seite, z. B. Etikettendrucker)
+// titel/info (ab 21.14.0): verständliche Namen im Etiketten-Assistenten; name bleibt die technische Angabe
 const ETIKETT_VORLAGEN = [
-  { id:"a4_70x37",  name:"A4 · 3 × 8 · 70 × 37 mm",            form:"rechteck", seite:"A4", b:70,   h:37,   sp:3, ze:8, ro:0,     li:0,    ah:0,   av:0 },
-  { id:"a4_63x38",  name:"A4 · 3 × 7 · 63,5 × 38,1 mm",        form:"rechteck", seite:"A4", b:63.5, h:38.1, sp:3, ze:7, ro:15.15, li:7.25, ah:2.5, av:0 },
-  { id:"rolle_62x29", name:"Etikettendrucker · 62 × 29 mm",     form:"rechteck", seite:"einzeln", b:62, h:29 },
+  { id:"a4_70x37",  name:"A4 · 3 × 8 · 70 × 37 mm",            form:"rechteck", seite:"A4", b:70,   h:37,   sp:3, ze:8, ro:0,     li:0,    ah:0,   av:0,
+    titel:"A4-Bogen mit 24 Etiketten", info:"70 × 37 mm, randlos (3 × 8) · Regale, Räder, Teile" },
+  { id:"a4_63x38",  name:"A4 · 3 × 7 · 63,5 × 38,1 mm",        form:"rechteck", seite:"A4", b:63.5, h:38.1, sp:3, ze:7, ro:15.15, li:7.25, ah:2.5, av:0,
+    titel:"A4-Bogen mit 21 Etiketten", info:"63,5 × 38,1 mm, mit Rand (3 × 7) · Regale, Räder, Teile" },
+  { id:"rolle_62x29", name:"Etikettendrucker · 62 × 29 mm",     form:"rechteck", seite:"einzeln", b:62, h:29,
+    titel:"Etikettendrucker", info:"62 × 29 mm, ein Etikett nach dem anderen" },
   // Lagerkästen (ab 21.9.0): Endlosband 15 mm, einheitlich 75 mm lang (passt auf breite und schmale Kästen); Code links, Bezeichnung rechts
   // band: Endlosband — „als Bild“ setzt alle Etiketten hintereinander auf ein Bild mit Schnittstrichen (ab 21.10.0)
-  { id:"band15_75",  name:"Lagerkasten · Band 15 mm · 75 × 15 mm", form:"rechteck", seite:"einzeln", b:75, h:15, band:true },
+  { id:"band15_75",  name:"Lagerkasten · Band 15 mm · 75 × 15 mm", form:"rechteck", seite:"einzeln", b:75, h:15, band:true,
+    titel:"Schmales Band für Lagerkästen", info:"15 mm hoch, je Etikett 75 mm · Code links, Name rechts" },
   // Für die Klarsichttaschen an den Laufradtaschen: normales Papier, per Hand schneiden (siehe taschen… unten)
-  { id:"a4_tasche_80x53", name:"Laufradtaschen-Tag · A4 · 2 × 5 · 80 × 53 mm", form:"rechteck", seite:"A4", b:80, h:53, sp:2, ze:5, ro:10, li:25, ah:0, av:3, tasche:true }
+  { id:"a4_tasche_80x53", name:"Laufradtaschen-Tag · A4 · 2 × 5 · 80 × 53 mm", form:"rechteck", seite:"A4", b:80, h:53, sp:2, ze:5, ro:10, li:25, ah:0, av:3, tasche:true,
+    titel:"Anhänger für Laufradtaschen", info:"normales A4-Papier, 10 je Blatt, ausschneiden · für die Klarsichttasche" }
 ];
 function eigeneVorlagen(){ try{ return JSON.parse(localStorage.getItem("wEtikettVorlagen") || "[]"); }catch(e){ return []; } }
 function eigeneSpeichern(l){ localStorage.setItem("wEtikettVorlagen", JSON.stringify(l)); }
 function alleVorlagen(){ return ETIKETT_VORLAGEN.concat(eigeneVorlagen()); }
 function vorlage(id){ return alleVorlagen().find(v => v.id === id) || ETIKETT_VORLAGEN[0]; }
 function vorlageText(v){
-  return v.name + (v.eigen ? " (eigene)" : "");
+  return (v.titel || v.name) + (v.eigen ? " (eigene)" : "");
+}
+/** Zweite Zeile im Assistenten: Maße und wofür. */
+function vorlageInfo(v){
+  if(v.info) return v.info;
+  return (v.form === "rund" ? "rund Ø " + v.b : v.b + " × " + v.h) + " mm · " + (v.seite === "A4" ? "A4-Bogen " + v.sp + " × " + v.ze : "einzeln / Rolle") + " · eigene Art";
 }
 function felderJeSeite(v){ return v.seite === "A4" ? v.sp * v.ze : 1; }
 /** Band-Vorlage für Längenangaben: die auf dem Gerät gewählte, wenn sie ein Band ist, sonst die Lagerkasten-Vorlage. */
@@ -63,15 +74,40 @@ function aufDruckliste(items, n){
   return l;
 }
 
-function etikettDialog(items, titel, mitKopien, quelle){
+/* Etiketten-Assistent (ab 21.14.0): 1. Worauf wird gedruckt? (Etiketten-Art mit
+   verständlichem Namen)  2. Was steht drauf, wie viele, ab welchem Feld → Drucken.
+   Ist auf dem Gerät schon eine Art gewählt, startet er gleich bei Schritt 2 („ändern“ führt zurück). */
+let etikettTitel = "", etikettKopien = false;
+function etikettDialog(items, titel, mitKopien, quelle, schritt){
   if(!items.length) return;
-  etikettAuftrag = items; etikettQuelle = quelle || null;
-  const vid = localStorage.getItem("wEtikettVorlage") || ETIKETT_VORLAGEN[0].id, v = vorlage(vid);
-  let h = '<h3>' + esc(titel || "Etiketten drucken") + '</h3><p class="sub" style="margin-top:-6px">' + items.length + ' Etikett' + (items.length === 1 ? '' : 'en') + ': ' +
-          esc(items.slice(0, 6).map(x => x.titel).join(", ") + (items.length > 6 ? " …" : "")) + '</p>';
-  h += '<div class="feld"><span class="lbl">Etiketten-Art</span><div class="row" style="gap:8px"><select id="etVorlage" data-c="etVorlage" style="flex:1">' +
-       alleVorlagen().map(x => '<option value="' + esc(x.id) + '"' + (x.id === v.id ? " selected" : "") + '>' + esc(vorlageText(x)) + '</option>').join("") +
-       '</select><button class="btn small" data-a="vorlagenVerwalten">eigene …</button></div></div>';
+  etikettAuftrag = items; etikettQuelle = quelle || null; etikettTitel = titel || "Etiketten drucken"; etikettKopien = !!mitKopien;
+  const gemerkt = localStorage.getItem("wEtikettVorlage");
+  if(schritt === 1 || (!schritt && !(gemerkt && alleVorlagen().some(v => v.id === gemerkt)))) return etikettSchritt1();
+  etikettSchritt2();
+}
+function etikettKopf(schritt){
+  const items = etikettAuftrag;
+  return '<h3>' + esc(etikettTitel) + '</h3><p class="sub" style="margin-top:-6px">Schritt ' + schritt + ' von 2 · ' + items.length + ' Etikett' + (items.length === 1 ? '' : 'en') + ': ' +
+         esc(items.slice(0, 6).map(x => x.titel).join(", ") + (items.length > 6 ? " …" : "")) + '</p>';
+}
+function etikettSchritt1(){
+  const gemerkt = localStorage.getItem("wEtikettVorlage");
+  let h = etikettKopf(1) + '<span class="lbl">Worauf druckst du?</span><div class="etartliste">';
+  alleVorlagen().forEach(v => {
+    h += '<button class="etart" data-a="etArt" data-x="' + esc(v.id) + '"' + (v.id === gemerkt ? ' aria-pressed="true"' : '') + '><strong>' + esc(vorlageText(v)) + '</strong>' +
+         (v.id === gemerkt ? ' <span class="chip grau">zuletzt</span>' : '') + '<span class="sub">' + esc(vorlageInfo(v)) + '</span></button>';
+  });
+  h += '</div><button class="btn small link umbruch" data-a="vorlagenVerwalten">Andere Etiketten? Eigene Art anlegen …</button>';
+  h += '<div class="row" style="gap:8px;margin-top:10px"><button class="btn" data-a="modalZu">Abbrechen</button></div>';
+  modal(h);
+}
+function etikettSchritt2(){
+  const items = etikettAuftrag, mitKopien = etikettKopien, quelle = etikettQuelle;
+  const v = vorlage(localStorage.getItem("wEtikettVorlage") || ETIKETT_VORLAGEN[0].id);
+  let h = etikettKopf(2);
+  h += '<input type="hidden" id="etVorlage" value="' + esc(v.id) + '">';
+  h += '<div class="etgewaehlt"><span><span class="sub">Gedruckt auf</span><br><strong>' + esc(vorlageText(v)) + '</strong> <span class="sub">' + esc(vorlageInfo(v)) + '</span></span>' +
+       '<button class="btn small" data-a="etArtAendern">ändern</button></div>';
   const mitN = items.filter(x => x.name).length;
   h += '<div class="feld"><span class="lbl">Auf dem Etikett</span><div class="row wrapr" style="gap:16px">' +
        '<label class="row" style="gap:6px"><input type="checkbox" id="etName"' + (mitName() ? " checked" : "") + '> Name (Sportler bzw. Fahrer)</label>' +
@@ -87,9 +123,16 @@ function etikettDialog(items, titel, mitKopien, quelle){
   h += '<div class="grid2"><div class="feld" id="etStartFeld"' + (v.seite === "A4" ? "" : " hidden") + '><span class="lbl">Erstes freies Feld</span>' +
        '<input type="number" id="etStart" value="1" min="1" max="' + felderJeSeite(v) + '" inputmode="numeric"></div>';
   h += mitKopien ? feld("Anzahl je Etikett", "etKopien", 1, "number", ' min="1" max="50" inputmode="numeric"') : '';
-  h += '</div><p class="sub">Bei einem angefangenen Bogen das erste freie Feld angeben — gezählt wird zeilenweise von links oben. ' +
-       '„als Bild“: für Etikettendrucker mit Handy-App — vorher eine eigene Etiketten-Art „einzeln“ in der Größe des Bands anlegen. ' +
-       'Laufradtaschen-Tag: auf normales Papier, im Druckdialog „Hintergrundgrafiken“ einschalten, an den Schnittmarken schneiden.</p>';
+  h += '</div>';
+  if(v.tasche){
+    const k = taschenKopf();
+    h += '<div class="feld"><span class="lbl">Kopfzeile der Anhänger (z. B. Verein)</span><div class="grid2">' +
+         '<input type="text" id="etKopf1" maxlength="30" value="' + esc(k[0]) + '" placeholder="Zeile 1">' +
+         '<input type="text" id="etKopf2" maxlength="40" value="' + esc(k[1]) + '" placeholder="Zeile 2 (optional)"></div></div>';
+  }
+  h += '<p class="sub">' + (v.seite === "A4" ? 'Bei einem angefangenen Bogen das erste freie Feld angeben — gezählt wird zeilenweise von links oben. ' : '') +
+       (v.seite === "einzeln" ? '„als Bild“: für Etikettendrucker mit Handy-App. ' : '') +
+       (v.tasche ? 'Auf normales Papier drucken, im Druckdialog „Hintergrundgrafiken“ einschalten, an den Schnittmarken schneiden.' : '') + '</p>';
   if(quelle === "druckliste") h += '<label class="row" style="gap:8px;margin-bottom:10px"><input type="checkbox" id="etLeeren" checked> Druckliste danach leeren</label>';
   h += '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>';
   if(quelle !== "druckliste") h += '<button class="btn" data-a="etSammeln">auf Druckliste</button>';
@@ -110,6 +153,7 @@ function etikettWahl(){
     if($("etKurz")) localStorage.setItem("wEtikettKurz", $("etKurz").checked ? "1" : "0");
     if($("etName")) localStorage.setItem("wEtikettName", name ? "1" : "0");
     if($("etMitCode") && !v.tasche) localStorage.setItem("wEtikettMitCode", code ? "1" : "0");
+    if($("etKopf1")) localStorage.setItem("wTaschenKopf", JSON.stringify([$("etKopf1").value.trim(), $("etKopf2") ? $("etKopf2").value.trim() : ""]));
   }catch(e){}
   return { v, art:code ? art : "text", name, code };
 }
@@ -448,10 +492,15 @@ async function etikettBilderTeilen(art){
   }, i * 300));
 }
 
-/* ---- Laufradtaschen-Tag (80 × 53 mm, Klarsichttasche): Kopfband mit Verband, Typ groß, Nummer ohne Standort-Kürzel.
+/* ---- Laufradtaschen-Tag (80 × 53 mm, Klarsichttasche): Kopfband (frei einstellbar), Typ groß, Nummer ohne Standort-Kürzel.
    Bogen: 2 Spalten ohne Lücke (die Bänder stoßen aneinander, ein Schnitt in der Mitte), Zeilen mit 3 mm Lücke.
    Das Band läuft 2 mm über den Rand nach oben und außen (Beschnitt), damit schiefe Schnitte keine weißen Blitzer geben. ---- */
-const TASCHE = { verband1:"RADSPORT-VERBAND", verband2:"Mecklenburg-Vorpommern", farbe:"#0C447C", nameFarbe:"#A32D2D", band:14, beschnitt:2 };
+/* Kopfzeile (ab 21.14.0): frei einstellbar im Druckdialog, auf dem Gerät gemerkt; ohne Eingabe der Standortname. */
+function taschenKopf(){
+  try{ const k = JSON.parse(localStorage.getItem("wTaschenKopf") || "null"); if(Array.isArray(k)) return [String(k[0] || ""), String(k[1] || "")]; }catch(e){}
+  return [String(GERAET.standortName || "").toUpperCase(), ""];
+}
+const TASCHE = { farbe:"#0C447C", nameFarbe:"#A32D2D", band:14, beschnitt:2 };
 /** Typ einpassen: eine Zeile, bei langem Text zwei Zeilen an der Leerstelle nahe der Mitte. Gibt { zeilen, mm }. */
 function taschenTyp(text, breite, hoehe){
   text = String(text || "").trim() || "Laufrad";
@@ -472,7 +521,7 @@ function taschenInhalt(it, v){
   const nameMm = it.name ? Math.max(4, Math.min(8, (b - 2 * rand) / (it.name.length * 0.62))) : 0;
   const typ = taschenTyp(it.art || it.zeile || "", b - 2 * rand, h - TASCHE.band - fuss - 2 - (nameMm ? nameMm * 1.25 : 0));
   return { cls:"tasche", stil:"",
-    html:'<div class="kopf" style="height:' + mm(TASCHE.band) + ';padding:0 ' + mm(rand) + '"><div class="v1">' + esc(TASCHE.verband1) + '</div><div class="v2">' + esc(TASCHE.verband2) + '</div></div>' +
+    html:'<div class="kopf" style="height:' + mm(TASCHE.band) + ';padding:0 ' + mm(rand) + '"><div class="v1">' + esc(taschenKopf()[0]) + '</div><div class="v2">' + esc(taschenKopf()[1]) + '</div></div>' +
          '<div class="typ" style="font-size:' + mm(typ.mm) + ';padding:0 ' + mm(rand) + '">' + typ.zeilen.map(esc).join("<br>") + '</div>' +
          (nameMm ? '<div class="name" style="font-size:' + mm(nameMm) + ';padding:0 ' + mm(rand) + ';color:' + TASCHE.nameFarbe + '">' + esc(it.name) + '</div>' : '') +
          '<div class="fuss" style="height:' + mm(fuss) + ';padding:0 ' + mm(rand) + ' ' + mm(2.5) + '"><span class="marke">' + esc(it.marke || "") + '</span>' +
@@ -597,7 +646,7 @@ function vorlagenVerwalten(){
         (v.form === "rund" ? "rund Ø " + v.b : v.b + " × " + v.h) + ' mm · ' + (v.seite === "A4" ? "A4 " + v.sp + " × " + v.ze : "einzeln") + '</span></div>' +
         '<div class="knoepfe"><button class="btn small" data-a="vorlageTest" data-x="' + esc(v.id) + '">Testseite</button><button class="btn small" data-a="vorlageForm" data-x="' + esc(v.id) + '">bearbeiten</button></div></div>').join("")
         : '<div class="sub">Noch keine eigene Art angelegt.</div>') + '</div>';
-  h += '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="etZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="vorlageForm" data-x="">Neue Etiketten-Art</button></div>';
+  h += '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="etArtAendern">Zurück</button><span class="sp"></span><button class="btn primary" data-a="vorlageForm" data-x="">Neue Etiketten-Art</button></div>';
   modal(h);
 }
 function vorlageForm(id){

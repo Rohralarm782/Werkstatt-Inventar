@@ -3,7 +3,7 @@
    Lagerort am Rad. Enthält die Merkmal-Felder in den Formularen, die Merkmal-Filter,
    die Verwaltung am Standort (Mehr → Kategorien, Tags & Merkmale) und die Vorgaben
    für den Gesamt-Admin (Mehr → Vorgaben).
-   Vorgabe = Eintrag des Landesverbands (standort_id leer), gilt an allen Standorten und
+   Vorgabe = zentraler Eintrag (standort_id leer), gilt an allen Standorten und
    lässt sich dort nur ausblenden. Eigene Einträge gehören einem Standort.
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
@@ -283,7 +283,7 @@ function radFilter(liste){
 ----------------------------------------------------------------*/
 function herkunftChip(vorgabe, aus){
   return (aus ? '<span class="chip grau">ausgeblendet</span>' : '') +
-         (vorgabe ? '<span class="chip grau" title="Vorgabe des Landesverbands — gilt an allen Standorten">' + SVG_SCHLOSS + ' Vorgabe</span>' : '<span class="chip blau">eigen</span>');
+         (vorgabe ? '<span class="chip grau" title="Zentrale Vorgabe — gilt an allen Standorten">' + SVG_SCHLOSS + ' Vorgabe</span>' : '<span class="chip blau">eigen</span>');
 }
 function anzahlText(n, eins, mehr){ return n + " " + (n === 1 ? eins : mehr); }
 /** Abschnitt Radtypen in der Übersicht */
@@ -339,7 +339,7 @@ function zielAbschnitt(ziel){
          '<option value="_neu">＋ neues eigenes Merkmal …</option></select><button class="btn primary" data-a="mkZielDazu" data-x="' + zielSchluessel(ziel) + '">Hinzufügen</button></div>';
   }
   h += '</div>';
-  if(mgr) h += '<p class="sub">Mit Schloss: Vorgabe des Landesverbands — hier nur ausblenden. Pflicht legt jeder Standort selbst fest; ohne Pflichtangabe lässt sich nicht speichern. Name antippen: Werte ansehen und eigene ergänzen.</p>';
+  if(mgr) h += '<p class="sub">Mit Schloss: zentrale Vorgabe — hier nur ausblenden. Pflicht legt jeder Standort selbst fest; ohne Pflichtangabe lässt sich nicht speichern. Name antippen: Werte ansehen und eigene ergänzen.</p>';
   return h;
 }
 function radtypVerw(id){
@@ -388,7 +388,7 @@ function merkmalVerw(id){
     h += '<div class="card"><span class="lbl">Eigener Wert</span><div class="row" style="gap:8px;flex-wrap:wrap"><input type="text" id="mkWertName" maxlength="40" placeholder="z. B. ' + esc(m.name === "Laufraddimension" ? "700C" : "neuer Wert") + '" style="flex:1 1 140px;min-width:0">' +
          (rtsZiel.length ? '<select id="mkWertRt" aria-label="gilt für" style="flex:1 1 120px;min-width:0"><option value="">für alle</option>' + rtsZiel.map(r => '<option value="' + r + '">nur ' + esc(zielName({ radtyp:r })) + '</option>').join("") + '</select>' : '') +
          '<button class="btn primary" data-a="mkWertNeu" data-x="' + m.id + '">Hinzufügen</button></div></div>';
-    h += '<p class="sub">Werte mit Schloss sind Vorgaben des Landesverbands — hier nur ausblenden. Ein ausgeblendeter Wert bleibt bei den Einträgen stehen, die ihn schon haben, ist aber nicht mehr wählbar.</p>';
+    h += '<p class="sub">Werte mit Schloss sind zentrale Vorgaben — hier nur ausblenden. Ein ausgeblendeter Wert bleibt bei den Einträgen stehen, die ihn schon haben, ist aber nicht mehr wählbar.</p>';
   }
   return h;
 }

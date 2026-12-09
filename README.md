@@ -1,4 +1,4 @@
-Werkstatt-Inventar LV Radsport MV
+Werkstatt-Inventar
 
 Live: https://rohralarm782.github.io/Werkstatt-Inventar/
 

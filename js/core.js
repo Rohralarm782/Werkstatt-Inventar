@@ -44,7 +44,7 @@ let DB = null;             // frisch geladene Daten
 let stand = null;          // Zeitpunkt des letzten erfolgreichen Ladens
 let offline = false;       // true = Anzeige zeigt einen alten Stand
 // tab: tickets | neu | material | raeder | mehr
-let view = { tab:"tickets", ticket:null, filter:"offen", suche:"", mat:"lager", koffer:null, lOrt:"", kOrt:"", ortAus:false, matFilter:"alle", rt:"raeder", rad:null, sitz:null, mehr:null };   // sitz: Rad-ID, wenn die Sitzposition offen ist (ab 21.8.0)
+let view = { tab:"tickets", ticket:null, filter:"offen", suche:"", mat:"lager", koffer:null, lOrt:"", kOrt:"", ortAus:false, matFilter:"alle", rt:"raeder", rad:null, sitz:null, mehr:null, artikel:null, lFilterAuf:false, rFilterAuf:false };   // artikel: Code der offenen Artikel-Seite (ab 21.14.0)   // sitz: Rad-ID, wenn die Sitzposition offen ist (ab 21.8.0)
 let neu = null;            // Entwurf neues Ticket
 let jwt = null, jwtExp = 0;
 let bearbeiter = "";       // Name der aktiven Person (aus der Sitzung, siehe Konten)
@@ -440,7 +440,7 @@ function zuordnungOptionen(s, mitRaedern){
   return h;
 }
 /* Sportler und Kostenträger (ab 21.3.0 getrennt): beide stehen in DB.sportler,
-   Kostenträger mit art = "kostentraeger" (Verein, LV, BSP …). */
+   Kostenträger mit art = "kostentraeger" (Verein, Verband, Stützpunkt …). */
 function istKT(s){ return !!s && s.art === "kostentraeger"; }
 function sportlerListe(){ return (DB.sportler||[]).filter(s => !istKT(s)); }
 function ktListe(){ return (DB.sportler||[]).filter(istKT); }
@@ -775,12 +775,12 @@ function renderBanner(){
     h += '<div class="banner rot">' + abgelehnt + ' offline erfasste(s) Ticket(s) konnten nicht angelegt werden. ' +
          '<button class="btn small" data-a="fehlerZeigen" style="margin-left:6px">ansehen</button></div>';
   }
+  // Rennen bald, Koffer unvollständig: eine kurze Zeile (ab 21.14.0), Einzelheiten im Koffer
   kofferWarnungen().forEach(w => {
-    h += '<div class="banner gelb"><strong>' + esc(w.termin.name) + '</strong> ' +
+    h += '<div class="banner gelb kurz"><span><strong>' + esc(w.termin.name) + '</strong> ' +
          (w.tage === 0 ? 'heute' : w.tage === 1 ? 'morgen' : 'in ' + w.tage + ' Tagen') +
-         ' — im ' + esc(w.termin.koffer) + ' fehlen ' + w.fehlt.length + ' Positionen: ' +
-         esc(w.fehlt.slice(0,4).map(k => zahl(k.fehlt) + "× " + k.name).join(", ")) + (w.fehlt.length > 4 ? " …" : "") +
-         ' <button class="btn small" data-a="kofferAuf" data-x="' + esc(w.termin.koffer) + '" style="margin-left:6px">Koffer öffnen</button></div>';
+         ' · ' + esc(w.termin.koffer) + ': ' + w.fehlt.length + (w.fehlt.length === 1 ? ' fehlt' : ' fehlen') + '</span>' +
+         '<button class="btn small" data-a="kofferAuf" data-x="' + esc(w.termin.koffer) + '">öffnen</button></div>';
   });
   $("banner").innerHTML = h;
 }
@@ -850,7 +850,7 @@ function modalZu(){ scanStopp(); $("modal").innerHTML = ""; }
    Chrome überspringt Verlaufseinträge, die ohne Antippen entstanden sind.
    Deshalb wird der Eintrag zusätzlich bei jeder Berührung geprüft.
 ----------------------------------------------------------------*/
-const NAV_FELDER = ["tab","ticket","mat","koffer","rt","rad","sitz","mehr","ukKat","vgMk"];
+const NAV_FELDER = ["tab","ticket","mat","koffer","artikel","rt","rad","sitz","mehr","ukKat","vgMk"];
 const NAV_MAX = 30;
 const NAV_SCHLIESSEN_MS = 3000;
 let navStapel = [];        // frühere Ansichten: { z, k, y }
