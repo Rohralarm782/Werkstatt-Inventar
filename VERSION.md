@@ -1,8 +1,8 @@
 # Version
 
-**21.14.3** — 09.12.2026
+**21.14.4** — 09.12.2026
 
-Artikel-Seite: Balken und „frei“ zeigen, was bis Mindestbestand + Koffer fehlt.
+Einstellungen je Sportler ohne doppelte Erklärtexte.
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -24,6 +24,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 21.14.4 | 09.12.2026 | Einstellungen-Fenster (Sportler & Kostenträger) kompakter: links nur der Stand, rechts der Knopf, keine Erklärtexte |
 | 21.14.3 | 09.12.2026 | Artikel-Seite: „frei“ rot und rot schraffierter Teil im Balken, wenn bis Mindestbestand + fehlende Koffer-Teile etwas fehlt; Satz „Es fehlen …“ |
 | 21.14.2 | 09.12.2026 | Sportler & Kostenträger: Abrechnen, Ausblenden, Sportler/Kostenträger, Zugang (und Nummern) unter „Einstellungen“ je Eintrag; Sportler mit Konto zeigen „hat Zugang“ bzw. „Einladung bis …“; neuer Code nur bewusst über kleinen Link mit Warnung |
 | 21.14.1 | 09.12.2026 | Koffer-Warnung oben nur für das nächste Rennen je Koffer (vorher eine Zeile je Rennen) |
