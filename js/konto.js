@@ -73,13 +73,13 @@ function sitzungUebernehmen(r){
 /* ---------- Rollen in der Oberfläche ----------
    Die Datenbank prüft jede Änderung selbst. Die App blendet nur aus,
    was die Rolle nicht darf, damit niemand ins Leere tippt. */
-const IMMER_OK = ["anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmTaste","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
+const IMMER_OK = ["anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmTaste","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
   "kontoMenue","kontoAktiv","kontoAustragen","kontoAlleAus","personEintragen","standortWechseln","standortWahl","pinAendern","pinAendernOk","abmelden",
   "geraetEinstellen","geraetModus","werWahl","werWahlAbbrechen","codeKopieren","codeTeilen",
   "kontNeu","kontNeuOk","kontBearbeiten","kontSpeichern","kontCode","kontAktiv","sportlerZugang","standortNeu","standortNeuOk","standortHin",
   "stManagerNeu","stManagerNeuOk","stManagerCode","stManagerAktiv",
   "briefkopfSpeichern","logoWeg","spProblem","spProblemOk","spFotosOk","spTicket","spZurueck","pushEin","pushAus","modalZu","modalHintergrund","neuigkeiten","neuGelesen","navVerwerfen","datenschutz"];
-const LESEN_OK = ["tab","filter","verlaufArt","verlaufMehr","verlaufNeu","verlaufTicket","verlaufRad","mat","matFilter","kofferAuf","kofferZu","rt","radAuf","radZu","spAuf","spZu","spModus",
+const LESEN_OK = ["protFilter","protMehr","tab","filter","verlaufArt","verlaufMehr","verlaufNeu","verlaufTicket","verlaufRad","mat","matFilter","kofferAuf","kofferZu","rt","radAuf","radZu","spAuf","spZu","spModus",
   "geheMehr","mehrZu","teilZeigen","oeffnen","zurueck","scan","drucken","artikelMenue","export","rechnungZeigen","rechnungDrucken","postenZeigen","fotoZeigen",
   "bestellZu","bestellKopieren","bestellWarenkorb","bestellWarenkorbOk","buchungenArtikel","serieEtiketten","stueckEtikett","artikelEtikett","radEtikett","radEtikettenAlle","etDrucken","etSammeln","etZurueck","etBilder","etTeilen","sortWahl",
   "vorlagenVerwalten","vorlageForm","vorlageSpeichern","vorlageLoeschen","vorlageTest","dlEntfernen","dlLeeren","dlDrucken","dlAlle","dlKeine","dlAuswahl","zurDruckliste",
@@ -171,7 +171,9 @@ function anmeldungHtml(){
     h += '<div class="card"><span class="lbl">Standort dieses Geräts</span>';
     if(!a.standorte){ h += a.laedtFehler ? '<button class="btn voll" data-a="anmZurueck">Nochmal versuchen</button>' : '<div class="sub">Lädt…</div>'; }
     else h += '<div style="display:grid;gap:8px">' + a.standorte.map(s => '<button class="btn" data-a="anmStandort" data-x="' + s.id + '">' + esc(s.name) + '</button>').join("") + '</div>';
-    h += '</div><div class="card"><span class="lbl">Neu hier?</span><button class="btn voll" data-a="anmCode">Einladungscode eingeben</button>' +
+    h += '</div><div class="card"><span class="lbl">E-Mail hinterlegt?</span><button class="btn voll" data-a="anmMail">Mit E-Mail-Code anmelden</button>' +
+         '<p class="sub" style="margin:8px 0 0">Der Standort wird dann automatisch gewählt.</p></div>';
+    h += '<div class="card"><span class="lbl">Neu hier?</span><button class="btn voll" data-a="anmCode">Einladungscode eingeben</button>' +
          '<p class="sub" style="margin:8px 0 0">Mit dem Code wird der Standort automatisch gewählt.</p>';
     return h + '</div>' + (a.imModal || a.wechseln ? '<button class="btn voll" data-a="anmAbbrechen">Abbrechen</button>' : '');
   }
@@ -182,7 +184,8 @@ function anmeldungHtml(){
       h += '<div class="kacheln">';
       a.liste.forEach(k => h += '<button class="btn kachel" data-a="anmWahl" data-x="' + k.id + '"><span>' + esc(k.name) + '</span><span class="sub">' + esc(rollenText(k)) + '</span></button>');
       h += '<button class="btn kachel" data-a="anmName"><span>Name eingeben</span><span class="sub">Sportler und andere</span></button>' +
-           '<button class="btn kachel" data-a="anmCode"><span>Code</span><span class="sub">Einladung / neue PIN</span></button></div>';
+           '<button class="btn kachel" data-a="anmMail"><span>E-Mail</span><span class="sub">Code per Mail, PIN vergessen</span></button>' +
+           '<button class="btn kachel" data-a="anmCode"><span>Code</span><span class="sub">Einladung</span></button></div>';
     }
     h += '</div><p class="sub" style="text-align:center">Standort ' + st + ' · ' + (GERAET.modus === "werkstatt" ? "Werkstatt-Laptop" : "persönliches Gerät") +
          ' · <button class="btn small link" data-a="anmGeraet">Gerät einstellen</button></p>';
@@ -212,11 +215,75 @@ function anmeldungHtml(){
       (GERAET.modus !== "werkstatt" ? '<label class="row" style="gap:8px;font-size:14px;margin-bottom:10px"><input type="checkbox" id="anmBleiben" checked style="width:20px;height:20px"> Auf diesem Gerät angemeldet bleiben</label>' : '') +
       '<div class="row" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="anmCodePinOk">PIN speichern</button></div></div>';
   }
+  // Anmelden per E-Mail-Code (ab 22.0.0)
+  if(a.schritt === "mail"){
+    return h + '<div class="card"><span class="lbl">Deine E-Mail-Adresse</span><div class="feld"><input type="email" id="anmMailFeld" autocomplete="email" inputmode="email" value="' + esc(a.mail || "") + '" placeholder="name@beispiel.de"></div>' +
+      '<p class="sub" style="margin-top:0">Wir schicken dir einen Code. Das klappt nur, wenn die E-Mail an deinem Konto hinterlegt ist.</p>' +
+      '<div class="row" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="anmMailOk"' + (a.sendet ? ' disabled' : '') + '>Code schicken</button></div></div>';
+  }
+  if(a.schritt === "mailcode"){
+    return h + '<div class="card"><span class="lbl">Code aus der E-Mail</span><p class="sub" style="margin-top:0">Gerade an <strong style="color:var(--ink)">' + esc(a.mail) + '</strong> geschickt. Schau auch im Spam-Ordner nach.</p>' +
+      '<div class="feld"><input type="text" id="anmMailCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" style="font-size:22px;letter-spacing:.2em"></div>' +
+      '<label class="row" style="gap:8px;font-size:14px;margin-bottom:10px"><input type="checkbox" id="anmNeuPin"' + (a.neuPin ? " checked" : "") + ' onchange="document.getElementById(\'anmNeuPinBox\').hidden=!this.checked" style="width:20px;height:20px"> PIN vergessen – neue PIN festlegen</label>' +
+      '<div class="grid2" id="anmNeuPinBox"' + (a.neuPin ? "" : " hidden") + '><div class="feld"><span class="lbl">Neue PIN</span><input type="password" id="anmPin1" inputmode="numeric" autocomplete="new-password"></div>' +
+      '<div class="feld"><span class="lbl">Wiederholen</span><input type="password" id="anmPin2" inputmode="numeric" autocomplete="new-password"></div></div>' +
+      (GERAET.modus !== "werkstatt" ? '<label class="row" style="gap:8px;font-size:14px;margin-bottom:10px"><input type="checkbox" id="anmBleiben" checked style="width:20px;height:20px"> Auf diesem Gerät angemeldet bleiben</label>' : '') +
+      '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-a="anmZurueck">Zurück</button><button class="btn small link" data-a="anmMailOk">Code neu schicken</button><span class="sp"></span>' +
+      '<button class="btn primary" data-a="anmMailCodeOk"' + (a.sendet ? ' disabled' : '') + '>Anmelden</button></div></div>';
+  }
   return h;
+}
+
+/* ---------- E-Mail-Code über Neon Auth (ab 22.0.0) ----------
+   Neon Auth schickt den Code und prüft ihn. Die Anmeldung dort liefert einen
+   Sitzungs-Schlüssel; den gibt die App an die eigene Datenbank weiter
+   (anmelden_email / email_bestaetigen), die ihn prüft und sofort verbraucht.
+   Keine Cookies: Antwort wird nur gelesen, nicht gespeichert. */
+async function authPost(pfad, body){
+  const r = await netz(AUTH_URL + pfad, { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body), credentials:"omit" });
+  let d = null; try{ d = await r.json(); }catch(e){}
+  if(!r.ok){
+    const c = String((d && (d.code || d.message)) || "");
+    if(r.status === 429 || /TOO_MANY/i.test(c)) throw new Error("Zu viele Versuche – bitte ein paar Minuten warten und einen neuen Code anfordern.");
+    if(/OTP|INVALID|EXPIRED/i.test(c)) throw new Error("Der Code stimmt nicht oder ist abgelaufen.");
+    if(/EMAIL/i.test(c)) throw new Error("Bitte eine gültige E-Mail-Adresse eingeben.");
+    throw new Error("E-Mail-Dienst: " + ((d && d.message) || "HTTP " + r.status));
+  }
+  return d;
+}
+function mailGueltig(m){ return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m); }
+async function mailCodeSchicken(mail){ await authPost("/email-otp/send-verification-otp", { email:mail, type:"sign-in" }); }
+async function mailCodeEinloesen(mail, code){
+  const d = await authPost("/sign-in/email-otp", { email:mail, otp:code });
+  const t = d && (d.token || (d.session && d.session.token));
+  if(!t) throw new Error("Anmeldung beim E-Mail-Dienst fehlgeschlagen.");
+  return t;
+}
+function fehlerText(e){ return e instanceof NetzFehler ? "Keine Verbindung." : e.message; }
+
+/* E-Mail hinterlegen / ändern, wenn schon angemeldet */
+let mailDlg = null;
+function mailDialog(){
+  const d = mailDlg; if(!d) return;
+  const aktuell = ICH && ICH.email;
+  let h = '<h3>' + (aktuell ? "E-Mail ändern" : "E-Mail hinterlegen") + '</h3>';
+  if(d.fehler) h += '<div class="fehlerbox" style="margin-top:0">' + esc(d.fehler) + '</div>';
+  if(d.schritt === "mail"){
+    h += '<p class="sub" style="margin-top:0">Mit der E-Mail meldest du dich künftig an und bekommst einen Code, wenn du die PIN vergisst. Sie ist nur für die Werkstatt-App, keine Werbung.</p>' +
+         feld("E-Mail", "mailNeu", d.mail || aktuell || "", "email", ' autocomplete="email" inputmode="email"') +
+         '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="mailSchicken"' + (d.sendet ? ' disabled' : '') + '>Code schicken</button></div>';
+  } else {
+    h += '<p class="sub" style="margin-top:0">Code an <strong style="color:var(--ink)">' + esc(d.mail) + '</strong> geschickt. Schau auch im Spam-Ordner nach.</p>' +
+         feld("Code aus der E-Mail", "mailCode", "", "text", ' inputmode="numeric" autocomplete="one-time-code" maxlength="8"') +
+         '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-a="mailZurueck">Zurück</button><button class="btn small link" data-a="mailSchicken">neu schicken</button><span class="sp"></span>' +
+         '<button class="btn primary" data-a="mailCodeOk"' + (d.sendet ? ' disabled' : '') + '>Bestätigen</button></div>';
+  }
+  modal(h);
+  const f = $("mailCode") || $("mailNeu"); if(f) setTimeout(() => f.focus(), 30);
 }
 function anmeldungZeigen(){
   if(!anm) anm = { schritt: GERAET.standort ? "wer" : "standort", imModal:false, pin:"", bleiben:true };
-  const titel = anm.schritt === "standort" ? "Standort wählen" : anm.schritt === "code" || anm.schritt === "codepin" ? "Einladung" : "Anmelden";
+  const titel = anm.schritt === "standort" ? "Standort wählen" : anm.schritt === "code" || anm.schritt === "codepin" ? "Einladung" : anm.schritt === "mail" || anm.schritt === "mailcode" ? "Anmelden mit E-Mail" : "Anmelden";
   if(anm.imModal){
     modal('<h3>' + (anm.schritt === "wer" ? "Person eintragen" : titel) + '</h3>' + anmeldungHtml());
   } else {
@@ -225,7 +292,7 @@ function anmeldungZeigen(){
     app.innerHTML = '<h2 class="sec" style="margin-top:4px">' + titel + '</h2>' + anmeldungHtml();
     zeigeStand();
   }
-  const f = $("anmNameFeld") || $("anmCodeFeld") || $("anmPin1"); if(f) setTimeout(() => f.focus(), 30);
+  const f = $("anmNameFeld") || $("anmCodeFeld") || $("anmMailFeld") || $("anmMailCode") || $("anmPin1"); if(f) setTimeout(() => f.focus(), 30);
   if((anm.schritt === "standort" && !anm.standorte) || (anm.schritt === "wer" && !anm.liste)) if(!anm.laedtFehler) anmLaden();
 }
 function anmFertig(r){
@@ -269,7 +336,9 @@ document.addEventListener("keydown", ev => {
   if(ev.key !== "Enter" || !anm || !ev.target) return;
   if(ev.target.id === "anmNameFeld"){ ev.preventDefault(); A.anmNameOk(); }
   if(ev.target.id === "anmCodeFeld"){ ev.preventDefault(); A.anmCodeOk(); }
-  if(ev.target.id === "anmPin2"){ ev.preventDefault(); A.anmCodePinOk(); }
+  if(ev.target.id === "anmPin2" && anm.schritt === "codepin"){ ev.preventDefault(); A.anmCodePinOk(); }
+  if(ev.target.id === "anmMailFeld"){ ev.preventDefault(); A.anmMailOk(); }
+  if(ev.target.id === "anmMailCode" || (ev.target.id === "anmPin2" && anm.schritt === "mailcode")){ ev.preventDefault(); A.anmMailCodeOk(); }
 });
 
 /* ---------- Kopfzeile: wer ist angemeldet ---------- */
@@ -297,6 +366,7 @@ function kontoMenue(){
   h += '<div style="display:grid;gap:8px">';
   if(GERAET.modus !== "werkstatt" && ((s.standorte || []).length > 1)) h += '<button class="btn" data-a="standortWechseln">Standort wechseln</button>';
   h += '<button class="btn" data-a="pinAendern">PIN ändern</button>';
+  h += '<button class="btn" data-a="mailHinterlegen">' + (ICH && ICH.email ? 'E-Mail ändern <span class="sub">· ' + esc(ICH.email) + '</span>' : 'E-Mail hinterlegen') + '</button>';
   h += GERAET.modus === "werkstatt" ? '<button class="btn" data-a="kontoAlleAus">Alle austragen</button>' : '<button class="btn" data-a="abmelden">Abmelden</button>';
   h += '<button class="btn" data-a="geraetEinstellen">Gerät einstellen</button><button class="btn" data-a="modalZu">Schließen</button></div>';
   modal(h);
@@ -336,7 +406,8 @@ function kontenVerw(){
   let h = '<button class="btn primary" data-a="kontNeu" style="margin-bottom:10px">+ Neues Konto</button><div class="card liste">';
   kontenCache.forEach(k => {
     h += '<div class="eintrag"><div class="txt"><strong>' + esc(k.name) + '</strong> <span class="sub">· ' + esc(rollenText(k)) + '</span><br>' + kontoStatus(k) +
-         (k.zuletzt ? ' <span class="sub">zuletzt ' + de(k.zuletzt) + '</span>' : '') + '</div>' +
+         (k.zuletzt ? ' <span class="sub">zuletzt ' + de(k.zuletzt) + '</span>' : '') +
+         (k.email ? '<br><span class="sub">' + esc(k.email) + (k.email_bestaetigt ? '' : ' · noch nicht bestätigt') + '</span>' : '') + '</div>' +
          (k.rolle === "admin" ? '' : '<button class="btn small" data-a="kontBearbeiten" data-x="' + k.id + '">bearbeiten</button>') + '</div>';
   });
   h += '</div><p class="sub">Neue Personen bekommen einen Einladungscode (7 Tage gültig, einmal). Damit wählen sie ihre PIN. PIN vergessen? Unter „bearbeiten“ einen neuen Code erzeugen — die alte PIN gilt dann nicht mehr. ' +
@@ -686,6 +757,57 @@ Object.assign(A, {
     anmeldungZeigen();
   },
   anmGeraet: () => geraetDialog(),
+  anmMail: () => { Object.assign(anm, { schritt:"mail", fehler:"", sendet:false }); anmeldungZeigen(); },
+  anmMailOk: async () => {
+    if(!anm || anm.sendet) return;
+    const m = anm.schritt === "mail" ? wert("anmMailFeld").toLowerCase() : anm.mail;
+    if(!mailGueltig(m || "")){ anm.fehler = "Bitte eine gültige E-Mail-Adresse eingeben."; anmeldungZeigen(); return; }
+    anm.mail = m; anm.sendet = true;
+    try{ await mailCodeSchicken(m); Object.assign(anm, { schritt:"mailcode", fehler:"", sendet:false }); anmeldungZeigen(); toast("Code geschickt"); }
+    catch(e){ anm.sendet = false; anm.fehler = fehlerText(e); anmeldungZeigen(); }
+  },
+  anmMailCodeOk: async () => {
+    if(!anm || anm.sendet) return;
+    const c = wert("anmMailCode").replace(/\s+/g, ""), b = $("anmBleiben"), neu = $("anmNeuPin") && $("anmNeuPin").checked;
+    const p1 = neu ? wert("anmPin1") : "", p2 = neu ? wert("anmPin2") : "";
+    if(!/^[0-9]{4,8}$/.test(c)){ anm.fehler = "Bitte den Code aus der E-Mail eingeben."; anmeldungZeigen(); return; }
+    if(neu && !p1){ anm.fehler = "Bitte die neue PIN eingeben."; anm.neuPin = true; anmeldungZeigen(); return; }
+    if(neu && p1 !== p2){ anm.fehler = "Die beiden PINs sind nicht gleich."; anm.neuPin = true; anmeldungZeigen(); return; }
+    anm.sendet = true;
+    try{
+      const t = await mailCodeEinloesen(anm.mail, c);
+      const r = await rpc("anmelden_email", { p_token:t, p_geraet:GERAET.modus, p_bleiben:b ? b.checked : true, p_pin:neu ? p1 : null });
+      anm.sendet = false;
+      if(!r || !r.ok){ anm.fehler = (r && r.fehler) || "Anmeldung fehlgeschlagen."; anm.neuPin = neu; anmeldungZeigen(); return; }
+      anmFertig(r);
+    }catch(e){ anm.sendet = false; anm.neuPin = neu; anm.fehler = fehlerText(e); anmeldungZeigen(); }
+  },
+  mailHinterlegen: () => { mailDlg = { schritt:"mail" }; mailDialog(); },
+  mailZurueck: () => { if(!mailDlg) return; Object.assign(mailDlg, { schritt:"mail", fehler:"" }); mailDialog(); },
+  mailSchicken: async () => {
+    const d = mailDlg; if(!d || d.sendet) return;
+    const m = d.schritt === "mail" ? wert("mailNeu").toLowerCase() : d.mail;
+    if(!mailGueltig(m || "")){ d.fehler = "Bitte eine gültige E-Mail-Adresse eingeben."; mailDialog(); return; }
+    d.mail = m; d.sendet = true;
+    try{ await mailCodeSchicken(m); Object.assign(d, { schritt:"code", fehler:"", sendet:false }); mailDialog(); toast("Code geschickt"); }
+    catch(e){ d.sendet = false; d.fehler = fehlerText(e); mailDialog(); }
+  },
+  mailCodeOk: async () => {
+    const d = mailDlg; if(!d || d.sendet) return;
+    const c = wert("mailCode").replace(/\s+/g, "");
+    if(!/^[0-9]{4,8}$/.test(c)){ d.fehler = "Bitte den Code aus der E-Mail eingeben."; mailDialog(); return; }
+    d.sendet = true;
+    try{
+      const t = await mailCodeEinloesen(d.mail, c);
+      const r = await rpc("email_bestaetigen", { p_token:t });
+      d.sendet = false;
+      if(!r || !r.ok){ d.fehler = (r && r.fehler) || "Hat nicht geklappt."; mailDialog(); return; }
+      if(ICH) ICH.email = r.email;
+      const s = aktiveSitzung(); if(s){ s.email = r.email; merkeSitzungen(); }
+      mailDlg = null; modalZu(); toast("E-Mail gespeichert"); render();
+    }catch(e){ d.sendet = false; d.fehler = fehlerText(e); mailDialog(); }
+  },
+  mailSpaeter: () => { try{ localStorage.setItem("wMailSpaeter", String(Date.now() + 7 * 864e5)); }catch(e){} renderBanner(); },
   anmAbbrechen: () => { const m = anm && anm.imModal; anm = null; if(m) modalZu(); render(); },
   kontoMenue: () => kontoMenue(),
   kontoAktiv: x => { aktivKonto = Number(x); merkeSitzungen(); modalZu(); toast("Aktiv: " + (aktiveSitzung() || {}).name); frischLaden(); },
@@ -762,6 +884,9 @@ Object.assign(A, {
     const spName = k.sportler_id ? (((DB.sportler||[]).find(s => s.id === k.sportler_id) || {}).name || "verknüpft") : "";
     modal('<h3>' + esc(k.name) + '</h3><p class="sub" style="margin-top:-6px">' + esc(rollenText(k)) + ' · ' + kontoStatus(k) + '</p>' +
       feld("Name", "kbName", k.name) +
+      ("email" in k ? feld("E-Mail (optional)", "kbMail", k.email || "", "email", ' autocomplete="off" inputmode="email"') +
+        '<p class="sub" style="margin-top:-6px">' + (k.email && k.email_bestaetigt ? 'Bestätigt. ' : k.email ? 'Noch nicht bestätigt. ' : '') +
+        'Damit kann sich die Person mit einem Code per Mail anmelden; bestätigt ist die Adresse nach der ersten Anmeldung so.</p>' : '') +
       (rolleFest ? '<p class="sub">Die Rollen eines Werkstatt-Managers ändert nur der Gesamt-Admin.</p>' : rollenAuswahl("kb", l, spName)) +
       '<div class="row" style="gap:8px;margin-bottom:12px;flex-wrap:wrap"><button class="btn" data-a="kontCode" data-x="' + k.id + '">' + (k.pin_gesetzt ? "PIN zurücksetzen (neuer Code)" : "Neuer Code") + '</button>' +
       '<button class="btn" data-a="kontAktiv" data-x="' + k.id + '">' + (k.aktiv ? "Deaktivieren" : "Aktivieren") + '</button></div>' +
@@ -782,6 +907,12 @@ Object.assign(A, {
     if(n !== k.name){
       const ok = await kontoRpc("konto_aendern", { p_konto:k.id, p_name:n, p_rolle:null, p_aktiv:null }, () => {});
       if(ok === undefined) return;   // Fehler wurde schon gemeldet
+    }
+    const mail = $("kbMail") ? wert("kbMail").toLowerCase() : null;
+    if(mail !== null && mail !== (k.email || "")){
+      if(mail && !mailGueltig(mail)){ toast("Bitte eine gültige E-Mail-Adresse eingeben.", true); return; }
+      const ok = await kontoRpc("konto_email_setzen", { p_konto:k.id, p_email:mail || null }, () => {});
+      if(ok === undefined) return;
     }
     if(gleich){ modalZu(); toast("Gespeichert"); render(); return; }
     kontoRpc("konto_rollen", { p_konto:k.id, p_rollen:neu, p_sportler:sp ? Number(sp) : null }, res => {

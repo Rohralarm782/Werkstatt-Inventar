@@ -13,6 +13,16 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"22.0.0", datum:"2026-12-09", titel:"Anmelden per E-Mail, Organisationen", punkte:[
+    { art:"neu", fuer:"alle", titel:"Anmelden mit E-Mail-Code",
+      text:"Hinterlege oben rechts unter deinem Namen deine E-Mail-Adresse. Danach kannst du dich mit einem Code per Mail anmelden, und wenn du die PIN vergisst, setzt du sie mit dem Code einfach neu. Name und PIN funktionieren in der Übergangszeit weiter." },
+    { art:"neu", fuer:"manager", titel:"E-Mail im Team eintragen",
+      text:"Unter Mehr › Team kannst du bei jeder Person die E-Mail-Adresse vorab eintragen. Die Person meldet sich dann mit einem Code per Mail an; damit ist die Adresse bestätigt." },
+    { art:"neu", fuer:"rechnen", titel:"Organisation und Änderungsprotokoll",
+      text:"Jeder Standort gehört jetzt zu einer Organisation (z. B. Verein oder Verband). Unter Mehr › Organisation stehen Name, Kürzel, Kontakt und die Organisations-Manager. Unter Mehr › Änderungsprotokoll siehst du, wer wann was geändert hat." },
+    { art:"neu", fuer:"werkstatt", titel:"Zuständiger Mechaniker",
+      text:"Bei jedem Sportler lässt sich unter Einstellungen festlegen, wer für ihn zuständig ist. Am Rad kannst du unter „bearbeiten“ jemand anderen eintragen, wenn es abweicht." }
+  ]},
   { version:"21.14.0", datum:"2026-12-09", titel:"Aufgeräumte Navigation", punkte:[
     { art:"besser", fuer:"werkstatt", titel:"Liste zuerst",
       text:"Material und Räder zeigen oben nur noch Suche, Ort und einen Knopf „Filter“. Filter, Kategorien und Sortierung klappen erst beim Antippen auf. Gewählte Filter stehen als kurze Zeile über der Liste und lassen sich dort zurücksetzen." },

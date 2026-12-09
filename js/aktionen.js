@@ -192,7 +192,7 @@ const A = {
   rt: x => { view.rt = x; view.suche = ""; render(); },
   radAuf: x => { modalZu(); view.tab = "raeder"; view.rad = x; view.sitz = null; view.ticket = null; view.suche = ""; render(); window.scrollTo(0,0); },
   radZu: () => { view.rad = null; view.sitz = null; render(); window.scrollTo(0,0); },
-  geheMehr: x => { if(x === "standorte") standorteCache = undefined; if(x === "vorgaben"){ vorgabenCache = undefined; view.vgMk = null; } if(x === "tags") view.ukKat = null; if(x === "konten" || x === "sportler") kontenCache = undefined; if(x === "benachrichtigungen") pushCache = undefined; view.tab = "mehr"; view.mehr = x; view.suche = ""; render(); window.scrollTo(0,0); },
+  geheMehr: x => { if(x === "standorte") standorteCache = undefined; if(x === "vorgaben"){ vorgabenCache = undefined; view.vgMk = null; } if(x === "tags") view.ukKat = null; if(x === "konten" || x === "sportler") kontenCache = undefined; if(x === "organisation") orgCache = undefined; if(x === "protokoll") protCache = null; if(x === "sportler") wkKonten = undefined; if(x === "benachrichtigungen") pushCache = undefined; view.tab = "mehr"; view.mehr = x; view.suche = ""; render(); window.scrollTo(0,0); },
   mehrZu: () => { view.mehr = null; view.ukKat = null; render(); window.scrollTo(0,0); },
   ticketRad: x => { modalZu(); ticketFuerRad(x); },
   ticketStueck: x => { modalZu(); neuStart(); view.tab = "neu"; view.ticket = null; neuStueckWaehlen(x); window.scrollTo(0,0); },
@@ -493,6 +493,7 @@ const A = {
     if(!DB.raeder.length || "eigentuemer_fahrer" in DB.raeder[0]) d.eigentuemer_fahrer = wert("rEig") === "fahrer";   // ab 21.3.0
     if($("rGr")) d.groesse = wert("rGr") || null;    // altes Feld Größe: nur, solange noch etwas drinsteht
     if($("rOrt")) d.ort = wert("rOrt") || null;      // Lagerort (ab 21.0.0)
+    if($("rZust")) d.zustaendig_konto_id = wert("rZust") ? Number(wert("rZust")) : null;   // ab 22.0.0
     if(!d.bezeichnung){ toast("Bezeichnung fehlt.", true); return; }
     try{ const mk = mkFormWert(); if(mk !== undefined) d.merkmale = mk; }catch(e){ toast(e.message, true); return; }
     if(x){
@@ -1215,3 +1216,34 @@ const C = {
   },
   radFahrer: (v, x) => aktion(() => rpc("rad_zuordnen", { p_rad:x, p_sportler: v ? Number(v) : null }), "Fahrer geändert")
 };
+
+/* Organisation, Änderungsprotokoll, Zuständige (ab 22.0.0; Ansichten in verwaltung.js) */
+Object.assign(C, {
+  /** Zuständiger Mechaniker beim Sportler (ab 22.0.0) */
+  sportlerZust: (v, x) => {
+    const n = v ? Number(v) : null;
+    aktion(() => aendern("sportler", "id=eq." + x, { zustaendig_konto_id:n }), n ? wkName(n) + " ist zuständig" : "Niemand mehr zuständig");
+  }
+});
+Object.assign(A, {
+  orgBearbeiten: () => orgForm(),
+  orgSpeichern: async () => {
+    const n = wert("orgName"), kz = wert("orgKz").toUpperCase().replace(/\s+/g, ""), km = wert("orgKMail").toLowerCase();
+    if(!n){ toast("Name fehlt.", true); return; }
+    if(!/^[A-Z0-9]{2,4}$/.test(kz)){ toast("Kürzel: 2–4 Buchstaben oder Ziffern.", true); return; }
+    if(km && !mailGueltig(km)){ toast("Bitte eine gültige E-Mail-Adresse eingeben.", true); return; }
+    const r = await kontoRpc("org_aendern", { p_name:n, p_kuerzel:kz, p_kontakt_name:wert("orgKName") || null, p_kontakt_mail:km || null }, () => {});
+    if(r === undefined) return;
+    orgCache = undefined; modalZu(); toast("Gespeichert"); render();
+  },
+  orgManager: async x => {
+    const m = (orgCache && orgCache.mitglieder || []).find(y => y.konto_id === Number(x)); if(!m) return;
+    if(m.org_manager && !confirm(m.name + " ist dann kein Organisations-Manager mehr. Die Rollen an den Standorten bleiben. Weiter?")) return;
+    if(!m.org_manager && !confirm(m.name + " bekommt an allen Standorten der Organisation die Rechte eines Werkstatt-Managers. Weiter?")) return;
+    const r = await kontoRpc("org_manager_setzen", { p_konto:m.konto_id, p_ja:!m.org_manager }, () => {});
+    if(r === undefined) return;
+    orgCache = undefined; toast("Gespeichert"); render();
+  },
+  protFilter: x => { view.protFilter = x || ""; render(); },
+  protMehr: () => protLaden(true)
+});

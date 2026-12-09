@@ -5463,6 +5463,256 @@ grant execute on function akt_org(), nutzung_melden(jsonb, text) to anonymous;
 
 
 -- ---------------------------------------------------------------------
+--  9. Anmeldung per E-Mail (Teil B)
+--  Die App meldet sich bei Neon Auth mit E-Mail + Einmalcode an und gibt
+--  den Sitzungs-Schlüssel von Neon Auth hierher. Die Datenbank prüft ihn in
+--  neon_auth.session (höchstens 15 Minuten alt) und beendet die
+--  Neon-Auth-Sitzung gleich wieder; weiter gilt die eigene Sitzung der App.
+--  Name + PIN funktioniert in der Übergangszeit weiter.
+-- ---------------------------------------------------------------------
+create or replace function email_nachweis(p_token text) returns jsonb
+language plpgsql volatile security definer set search_path = public, pg_temp as $$
+declare
+  v_mail  text;
+  v_uid   text;
+begin
+  if coalesce(p_token, '') = '' or to_regclass('neon_auth.session') is null then return null; end if;
+  execute 'select lower(trim(u.email)), u.id::text
+             from neon_auth.session s join neon_auth."user" u on u.id = s."userId"
+            where s.token = $1 and s."expiresAt" > now() and s."createdAt" > now() - interval ''15 minutes'''
+     into v_mail, v_uid using p_token;
+  if v_mail is null then return null; end if;
+  execute 'delete from neon_auth.session where token = $1' using p_token;
+  return jsonb_build_object('email', v_mail, 'auth_user_id', v_uid);
+end $$;
+
+-- Was die App über ein Konto wissen muss (ab 22.0.0 mit E-Mail und Organisationen)
+create or replace function konto_info(p_konto bigint) returns jsonb
+language sql stable security definer set search_path = public, pg_temp as $$
+  select jsonb_build_object(
+           'konto_id', k.id, 'name', k.name, 'gesamt_admin', k.gesamt_admin, 'sportler_id', k.sportler_id,
+           'pin_laenge', pin_laenge(k.id), 'neu_gesehen', k.neu_gesehen,
+           'email', k.email, 'email_bestaetigt', k.email_bestaetigt_am is not null, 'pin_gesetzt', k.pin_hash is not null,
+           'standorte', coalesce((
+             select jsonb_agg(jsonb_build_object('id', st.id, 'name', st.name, 'kuerzel', st.kuerzel,
+                                                 'organisation_id', st.organisation_id, 'organisation', o.name,
+                                                 'rolle', x.rollen[1], 'rollen', to_jsonb(x.rollen)) order by o.name, st.name)
+               from standort st
+               join organisation o on o.id = st.organisation_id
+               cross join lateral (select rollen_von(k.id, st.id) as rollen) x
+              where st.aktiv and cardinality(x.rollen) > 0), '[]'::jsonb))
+    from konto k where k.id = p_konto;
+$$;
+
+-- Anmelden mit E-Mail-Nachweis. Optional gleich eine neue PIN setzen (PIN vergessen).
+create or replace function anmelden_email(p_token text, p_geraet text default 'handy', p_bleiben boolean default true,
+                                          p_pin text default null)
+returns jsonb
+language plpgsql volatile security definer set search_path = public, extensions, pg_temp as $$
+declare
+  v_n  jsonb;
+  k    konto;
+  v_f  text;
+  v_s  jsonb;
+begin
+  if zu_viele_versuche() then
+    return jsonb_build_object('ok', false, 'fehler', 'Zu viele Versuche – bitte in ein paar Minuten noch einmal.');
+  end if;
+  v_n := email_nachweis(p_token);
+  if v_n is null then
+    perform fehlversuch_merken('code');
+    return jsonb_build_object('ok', false, 'fehler', 'Der Code ist abgelaufen – bitte einen neuen anfordern.');
+  end if;
+  select * into k from konto where email = v_n ->> 'email';
+  if k.id is null then
+    return jsonb_build_object('ok', false, 'fehler',
+      'Zu dieser E-Mail gibt es noch kein Konto. Melde dich einmal mit Name und PIN (oder deinem Einladungscode) an und hinterlege sie dann unter deinem Namen oben rechts.');
+  end if;
+  if not k.aktiv or nur_sportler_deaktiviert(k.id) then
+    return jsonb_build_object('ok', false, 'fehler', 'Der Zugang ist deaktiviert – bitte den Werkstatt-Manager fragen.');
+  end if;
+  if coalesce(p_pin, '') <> '' then
+    v_f := pin_fehler(k.id, p_pin);
+    if v_f is not null then return jsonb_build_object('ok', false, 'fehler', v_f); end if;
+    update konto set pin_hash = crypt(p_pin, gen_salt('bf', 8)) where id = k.id;
+    delete from einladung where konto_id = k.id;
+  end if;
+  update konto set email_bestaetigt_am = coalesce(email_bestaetigt_am, now()), auth_user_id = v_n ->> 'auth_user_id'
+   where id = k.id;
+  v_s := sitzung_erzeugen(k.id, p_geraet, p_bleiben);
+  return jsonb_build_object('ok', true) || v_s || jsonb_build_object('konto', konto_info(k.id));
+end $$;
+
+-- Angemeldet: eigene E-Mail hinterlegen bzw. ändern (mit Nachweis)
+create or replace function email_bestaetigen(p_token text) returns jsonb
+language plpgsql volatile security definer set search_path = public, pg_temp as $$
+declare
+  v_k  bigint := ich_id();
+  v_n  jsonb;
+begin
+  if v_k is null then raise exception 'Nicht angemeldet – bitte neu anmelden' using errcode = '28000'; end if;
+  v_n := email_nachweis(p_token);
+  if v_n is null then return jsonb_build_object('ok', false, 'fehler', 'Der Code ist abgelaufen – bitte einen neuen anfordern.'); end if;
+  if exists (select 1 from konto where email = v_n ->> 'email' and id <> v_k) then
+    return jsonb_build_object('ok', false, 'fehler', 'Diese E-Mail gehört schon zu einem anderen Konto.');
+  end if;
+  update konto set email = v_n ->> 'email', email_bestaetigt_am = now(), auth_user_id = v_n ->> 'auth_user_id' where id = v_k;
+  return jsonb_build_object('ok', true, 'email', v_n ->> 'email');
+end $$;
+
+-- Werkstatt-Manager trägt die E-Mail einer Person vorab ein (unbestätigt);
+-- bestätigt ist sie, sobald sich die Person einmal mit Code anmeldet.
+create or replace function konto_email_setzen(p_konto bigint, p_email text) returns void
+language plpgsql volatile security definer set search_path = public, pg_temp as $$
+declare
+  v_m  text := nullif(lower(trim(coalesce(p_email, ''))), '');
+begin
+  perform konto_verwaltbar(p_konto);
+  if v_m is not null and v_m !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'Bitte eine gültige E-Mail-Adresse eingeben'; end if;
+  if v_m is not null and exists (select 1 from konto where email = v_m and id <> p_konto) then
+    raise exception 'Diese E-Mail gehört schon zu einem anderen Konto';
+  end if;
+  update konto set email = v_m,
+                   email_bestaetigt_am = case when email is not distinct from v_m then email_bestaetigt_am end
+   where id = p_konto;
+end $$;
+
+-- Konten-Liste für Werkstatt-Manager (ab 22.0.0 mit E-Mail und Organisations-Manager)
+create or replace function konten_liste() returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  v_st  bigint := recht_manager();
+  v_org bigint := (select organisation_id from standort where id = v_st);
+begin
+  return coalesce((
+    select jsonb_agg(z order by array_position(array['admin', 'manager', 'trainer', 'geschaeftsstelle', 'sportler'], z ->> 'rolle'),
+                                lower(z ->> 'name'))
+      from (
+        select jsonb_build_object('id', k.id, 'name', k.name, 'rolle', x.rollen[1], 'rollen', to_jsonb(x.rollen), 'aktiv', k.aktiv,
+                                  'pin_gesetzt', k.pin_hash is not null, 'einladung_bis', e.gueltig_bis,
+                                  'zuletzt', k.zuletzt, 'sportler_id', k.sportler_id,
+                                  'gesperrt', coalesce(k.gesperrt_bis > now(), false),
+                                  'email', k.email, 'email_bestaetigt', k.email_bestaetigt_am is not null,
+                                  'org_manager', coalesce(m.org_manager, false)) as z
+          from konto k
+          cross join lateral (select rollen_von(k.id, v_st) as rollen) x
+          left join einladung e on e.konto_id = k.id
+          left join mitglied m on m.konto_id = k.id and m.organisation_id = v_org
+         where not k.gesamt_admin and cardinality(x.rollen) > 0
+        union all
+        select jsonb_build_object('id', k.id, 'name', k.name, 'rolle', 'admin', 'rollen', '["admin"]'::jsonb, 'aktiv', k.aktiv,
+                                  'pin_gesetzt', k.pin_hash is not null, 'einladung_bis', e.gueltig_bis,
+                                  'zuletzt', k.zuletzt, 'sportler_id', null, 'gesperrt', coalesce(k.gesperrt_bis > now(), false),
+                                  'email', k.email, 'email_bestaetigt', k.email_bestaetigt_am is not null, 'org_manager', false)
+          from konto k
+          left join einladung e on e.konto_id = k.id
+         where k.gesamt_admin
+      ) x), '[]'::jsonb);
+end $$;
+
+-- ---------------------------------------------------------------------
+-- 10. Organisation, Zuständige (Teil C)
+-- ---------------------------------------------------------------------
+-- Organisations-Manager der gewählten Organisation (oder Gesamt-Admin)
+create or replace function ist_org_manager() returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select ist_admin() or exists (select 1 from mitglied m where m.konto_id = ich_id() and m.organisation_id = akt_org() and m.org_manager);
+$$;
+
+-- Angaben zur eigenen Organisation: Name, Kürzel, Kontakt, Standorte;
+-- Mitglieder nur für Manager.
+create or replace function org_info() returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  v_org bigint := akt_org();
+  v_man boolean;
+begin
+  if ich_id() is null then raise exception 'Nicht angemeldet – bitte neu anmelden' using errcode = '28000'; end if;
+  if v_org is null or not rolle_in('admin', 'manager', 'trainer', 'geschaeftsstelle') then raise exception 'Keine Berechtigung'; end if;
+  v_man := rolle_in('admin', 'manager');
+  return (
+    select jsonb_build_object(
+             'id', o.id, 'name', o.name, 'kuerzel', o.kuerzel, 'kontakt_name', o.kontakt_name, 'kontakt_mail', o.kontakt_mail,
+             'status', o.status, 'angelegt', o.angelegt, 'darf_aendern', ist_org_manager(),
+             'standorte', coalesce((select jsonb_agg(jsonb_build_object('id', st.id, 'name', st.name) order by st.name)
+                                      from standort st where st.organisation_id = o.id and st.aktiv), '[]'::jsonb),
+             'mitglieder', case when v_man then coalesce((
+               select jsonb_agg(jsonb_build_object('konto_id', k.id, 'name', k.name, 'org_manager', m.org_manager, 'heimat', m.heimat,
+                                                   'heimat_standort', hs.name, 'aktiv', k.aktiv,
+                                                   'rollen', coalesce((select jsonb_agg(distinct r.rolle) from konto_rolle r
+                                                                         join standort st on st.id = r.standort_id
+                                                                        where r.konto_id = k.id and st.organisation_id = o.id), '[]'::jsonb))
+                                order by m.org_manager desc, lower(k.name))
+                 from mitglied m join konto k on k.id = m.konto_id
+                 left join standort hs on hs.id = m.heimat_standort_id
+                where m.organisation_id = o.id and not k.gesamt_admin
+                  and exists (select 1 from konto_rolle r join standort st on st.id = r.standort_id
+                               where r.konto_id = k.id and st.organisation_id = o.id and r.rolle <> 'sportler')), '[]'::jsonb) end)
+      from organisation o where o.id = v_org);
+end $$;
+
+-- Name, Kürzel und Kontakt ändern (nur Organisations-Manager)
+create or replace function org_aendern(p_name text, p_kuerzel text, p_kontakt_name text, p_kontakt_mail text) returns void
+language plpgsql volatile security definer set search_path = public, pg_temp as $$
+declare
+  v_org bigint := akt_org();
+  v_kz  text := upper(trim(coalesce(p_kuerzel, '')));
+  v_m   text := nullif(lower(trim(coalesce(p_kontakt_mail, ''))), '');
+begin
+  if ich_id() is null then raise exception 'Nicht angemeldet – bitte neu anmelden' using errcode = '28000'; end if;
+  if v_org is null or not ist_org_manager() then raise exception 'Nur Organisations-Manager können das ändern'; end if;
+  if trim(coalesce(p_name, '')) = '' then raise exception 'Name fehlt'; end if;
+  if v_kz !~ '^[A-Z0-9]{2,4}$' then raise exception 'Kürzel: 2–4 Buchstaben oder Ziffern'; end if;
+  if exists (select 1 from organisation where kuerzel = v_kz and id <> v_org) then raise exception 'Das Kürzel % hat schon eine andere Organisation', v_kz; end if;
+  if exists (select 1 from organisation where lower(name) = lower(trim(p_name)) and id <> v_org) then raise exception 'Den Namen hat schon eine andere Organisation'; end if;
+  if v_m is not null and v_m !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'Bitte eine gültige E-Mail-Adresse eingeben'; end if;
+  update organisation set name = trim(p_name), kuerzel = v_kz, kontakt_name = nullif(trim(coalesce(p_kontakt_name, '')), ''),
+                          kontakt_mail = v_m
+   where id = v_org;
+end $$;
+
+-- Organisations-Manager ernennen oder abgeben (nur Organisations-Manager; der letzte bleibt)
+create or replace function org_manager_setzen(p_konto bigint, p_ja boolean) returns void
+language plpgsql volatile security definer set search_path = public, pg_temp as $$
+declare
+  v_org bigint := akt_org();
+begin
+  if ich_id() is null then raise exception 'Nicht angemeldet – bitte neu anmelden' using errcode = '28000'; end if;
+  if v_org is null or not ist_org_manager() then raise exception 'Nur Organisations-Manager können das ändern'; end if;
+  if not exists (select 1 from mitglied m join konto k on k.id = m.konto_id
+                  where m.konto_id = p_konto and m.organisation_id = v_org and k.aktiv) then
+    raise exception 'Die Person gehört nicht zu dieser Organisation';
+  end if;
+  if p_ja and not exists (select 1 from konto_rolle r join standort st on st.id = r.standort_id
+                           where r.konto_id = p_konto and st.organisation_id = v_org and r.rolle in ('manager', 'trainer', 'geschaeftsstelle')) then
+    raise exception 'Sportler können keine Organisations-Manager werden';
+  end if;
+  if not p_ja and not exists (select 1 from mitglied where organisation_id = v_org and org_manager and konto_id <> p_konto) then
+    raise exception 'Es muss mindestens einen Organisations-Manager geben';
+  end if;
+  update mitglied set org_manager = p_ja where konto_id = p_konto and organisation_id = v_org;
+end $$;
+
+-- Werkstatt-Personen mit ID (für „zuständig“ an Sportler und Rad)
+create or replace function werkstatt_konten() returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  v_st  bigint := akt_standort();
+begin
+  if ich_id() is null then raise exception 'Nicht angemeldet – bitte neu anmelden' using errcode = '28000'; end if;
+  if v_st is null or not rolle_in('admin', 'manager', 'trainer', 'geschaeftsstelle') then raise exception 'Keine Berechtigung'; end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('id', k.id, 'name', k.name) order by lower(k.name))
+      from konto k
+     where k.aktiv and rollen_von(k.id, v_st) && array['manager', 'trainer']), '[]'::jsonb);
+end $$;
+
+revoke execute on function email_nachweis(text), konto_info(bigint) from public, anonymous;
+grant execute on function anmelden_email(text, text, boolean, text), email_bestaetigen(text),
+  konto_email_setzen(bigint, text), konten_liste(), ist_org_manager(), org_info(), org_aendern(text, text, text, text),
+  org_manager_setzen(bigint, boolean), werkstatt_konten() to anonymous;
+
+-- ---------------------------------------------------------------------
 --  Startdaten
 -- ---------------------------------------------------------------------
 -- Vorgaben des Landesverbands (ab 21.0.0)

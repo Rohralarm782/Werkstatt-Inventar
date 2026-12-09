@@ -74,6 +74,7 @@ function naechsterFreitag(){ const tag = heute().getDay(); return plusTage(tag <
 
 let toastTimer = null;
 function toast(msg, fehler){
+  if(fehler) nutzMerken({ f: String(msg || "").replace(/[„"“].*?[“"”]/g, "…").replace(/\d+/g, "#").slice(0, 80) });
   $("toast").innerHTML = '<div class="toast'+(fehler?" fehler":"")+'">'+esc(msg)+'</div>';
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { $("toast").innerHTML = ""; }, fehler ? 5000 : 3000);
@@ -172,6 +173,7 @@ const STANDORT_SPALTEN = "id,name,kuerzel,aktiv,rg_empfaenger,rg_absender,rg_kop
     sie liefert, wer angemeldet ist, und für Werkstatt und Geschäftsstelle alle Daten. */
 async function ladeAlles(){
   const antwort = await rpc("app_daten");
+  nutzVielleichtSenden();   // Datenbank ist gerade wach (ab 22.0.0)
   const ich = antwort && antwort.ich;
   // Wer ist angemeldet, welche Rolle am Standort? (Sitzung abgelaufen → nächste Person oder Anmeldung)
   if(!ich){
@@ -371,6 +373,7 @@ window.addEventListener("offline", () => { if(DB){ offline = true; render(); zei
 
 /* Beim Zurückkehren zur App frisch laden, wenn der Stand älter als eine Minute ist. */
 document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState === "hidden") nutzSenden(true);
   if(document.visibilityState !== "visible" || !DB) return;
   if(!stand || Date.now() - stand.getTime() > 60000) frischLaden();
 });
@@ -784,6 +787,11 @@ function renderBanner(){
          ' · ' + esc(w.termin.koffer) + ': ' + w.fehlt.length + (w.fehlt.length === 1 ? ' fehlt' : ' fehlen') + '</span>' +
          '<button class="btn small" data-a="kofferAuf" data-x="' + esc(w.termin.koffer) + '">öffnen</button></div>';
   });
+  // E-Mail fehlt noch (ab 22.0.0): Erinnerung, „später“ blendet sie 7 Tage aus
+  if(ICH && ICH.konto_id && !ICH.email && "email" in ICH && Number(localStorage.getItem("wMailSpaeter") || 0) < Date.now()){
+    h += '<div class="banner gelb kurz"><span>Bitte E-Mail hinterlegen – damit meldest du dich künftig an.</span>' +
+         '<span><button class="btn small" data-a="mailHinterlegen">jetzt</button> <button class="btn small link" data-a="mailSpaeter">später</button></span></div>';
+  }
   $("banner").innerHTML = h;
 }
 
@@ -889,6 +897,7 @@ function navMerken(altY){
       if(navStapel.length > NAV_MAX) navStapel.shift();
     }
   }
+  if(!navJetzt || navJetzt.k !== k) nutzMerken({});
   navJetzt = { z, k };
   navPruefen();
 }
@@ -958,3 +967,41 @@ if($("modal")) new MutationObserver(navPruefen).observe($("modal"), { childList:
 /* Bei jeder Berührung prüfen: so entsteht der Eintrag mit Nutzeraktion
    und wird von Chrome nicht übersprungen. */
 document.addEventListener("pointerdown", () => { if(Date.now() >= navSchliessen) navPruefen(); }, true);
+
+/* ---------------------------------------------------------------
+   Nutzungsauswertung (ab 22.0.0): welche Ansichten und Knöpfe benutzt
+   werden und welche Fehler auftreten — ohne Eingaben, ohne IDs von
+   Artikeln, Rädern oder Sportlern. Gesammelt wird auf dem Gerät und
+   höchstens alle 5 Minuten oder beim Verlassen geschickt (nutzung_melden);
+   die Datenbank wird dafür nie extra geweckt. Die Kennung der Person
+   bildet die Datenbank pseudonym. Kein Hinweis in „Was ist neu?“.
+----------------------------------------------------------------*/
+let nutzPuffer = [], nutzLetzt = Date.now();
+const nutzSitzung = Math.random().toString(36).slice(2, 12);
+function nutzAnsicht(){
+  if(typeof view !== "object" || !view) return "";
+  let n = view.tab || "";
+  if(n === "mehr" && view.mehr) n += "/" + view.mehr;
+  else if(n === "material" && view.mat) n += "/" + view.mat + (view.artikel ? "/artikel" : "");
+  if(typeof anm === "object" && anm) n = "anmelden/" + (anm.schritt || "");
+  return n.slice(0, 40);
+}
+function nutzMerken(e){
+  try{
+    if(typeof aktiveSitzung !== "function" || !aktiveSitzung() || nutzPuffer.length >= 300) return;
+    nutzPuffer.push(Object.assign({ t:new Date().toISOString(), s:nutzSitzung, v:nutzAnsicht(), q:!!(view && view.suche) }, e));
+  }catch(x){}
+}
+function nutzSenden(beimVerlassen){
+  const s = typeof aktiveSitzung === "function" ? aktiveSitzung() : null;
+  if(!nutzPuffer.length || offline || !s || !jwt) return;
+  const p = nutzPuffer; nutzPuffer = []; nutzLetzt = Date.now();
+  const body = { p_ereignisse:p, p_version:typeof APP_VERSION === "string" ? APP_VERSION : null };
+  if(beimVerlassen){
+    // keepalive: die Anfrage läuft weiter, auch wenn die Seite geschlossen wird
+    try{ fetch(API_URL + "/rpc/nutzung_melden", { method:"POST", keepalive:true, body:JSON.stringify(body),
+      headers:{ "Authorization":"Bearer " + jwt, "Content-Type":"application/json", "X-Sitzung":s.token, "X-Standort":GERAET.standort ? String(GERAET.standort) : "" } }).catch(() => {}); }catch(e){}
+  } else rpc("nutzung_melden", body).catch(() => {});
+}
+// Nur mitschicken, wenn ohnehin gerade Daten geladen werden (Neon nicht extra wecken)
+function nutzVielleichtSenden(){ if(Date.now() - nutzLetzt >= 5 * 60e3) nutzSenden(false); }

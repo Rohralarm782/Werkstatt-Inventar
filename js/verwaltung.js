@@ -50,6 +50,7 @@ function etikettenVerw(){
 
 function sportlerVerw(){
   if(darf("manager") && kontenCache === undefined) ladeKonten();   // für „hat Zugang“ (ab 21.14.2)
+  if(wkKonten === undefined && DB.sportler.length && "zustaendig_konto_id" in DB.sportler[0]) wkKontenLaden().then(render);   // Zuständige (ab 22.0.0)
   let h = '<div class="card"><span class="lbl">Neu anlegen</span><input type="text" id="sName" placeholder="Name, z. B. Anna Muster oder RST Dassow">' +
           '<div class="row" style="gap:8px;margin-top:8px"><button class="btn primary" data-a="sportlerNeu" data-x="sportler">als Sportler</button>' +
           '<button class="btn" data-a="sportlerNeu" data-x="kostentraeger">als Kostenträger</button></div>' +
@@ -75,6 +76,7 @@ function sportlerVerw(){
     const leih = ausgeliehenVon(s.id), info = [];
     if(leih.length) info.push("hat ausgeliehen: " + esc(leihText(leih)));
     if(!s.abrechnen) info.push("wird nicht berechnet");
+    if(s.zustaendig_konto_id && wkName(s.zustaendig_konto_id)) info.push("zuständig: " + esc(wkName(s.zustaendig_konto_id)));
     const z = sportlerZugangStand(s);
     if(z === "hat") info.push("hat Zugang");
     else if(z && z.bis) info.push("Einladung bis " + de(z.bis));
@@ -117,6 +119,8 @@ function sportlerEinstellungen(id){
   if(DB.sportler.length && "art" in DB.sportler[0] && !(kt && s.kuerzel))
     h += zeile(kt ? "Kostenträger" : "Sportler", '<button class="btn small" data-a="sportlerArt"' + x + '>' + (kt ? "ist doch Sportler" : "ist Kostenträger") + '</button>');
   h += zeile(s.aktiv ? "Sichtbar" : "Ausgeblendet", '<button class="btn small" data-a="sportlerAktiv"' + x + '>' + (s.aktiv ? "ausblenden" : "einblenden") + '</button>');
+  // Zuständiger Mechaniker (ab 22.0.0)
+  if(!kt && "zustaendig_konto_id" in s && darf("arbeiten")) h += zeile("Zuständig", zustaendigWahl("sportlerZust", s.id, s.zustaendig_konto_id, "niemand"));
   h += '</div><div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" data-a="modalZu">Schließen</button></div>';
   modal(h);
 }
@@ -317,6 +321,11 @@ function mehrGruppen(){
   ich.push(["datenschutz", "Datenschutz", () => "Welche Daten die App speichert"]);
   personen.push(["sportler", "Sportler &amp; Kostenträger", () => { const k = ktListe().length; return sportlerListe().length + " Sportler · " + k + " Kostenträger" + (darf("manager") ? " · Zugänge, Rad-Nummern" : ""); }]);
   if(darf("manager")) personen.push(["konten", "Team", () => "Konten und Rollen · Personen einladen, PIN zurücksetzen"]);
+  // Organisation und Änderungsprotokoll (ab 22.0.0)
+  if(darf("manager") || rolle() === "geschaeftsstelle"){
+    personen.push(["organisation", "Organisation", () => (orgName() || "Name, Kürzel") + " · Kontakt, Organisations-Manager"]);
+    personen.push(["protokoll", "Änderungsprotokoll", () => "Wer hat wann was geändert"]);
+  }
   abr.push(["rechnungen", "Rechnungen", () => { const n = new Set((DB.offenePosten||[]).map(p => p.sportler_id)).size, o = (DB.rechnungen||[]).filter(r => r.status === "offen").length; return (n ? n + " mit offenen Posten" : "keine offenen Posten") + (o ? " · " + o + " Rechnung" + (o === 1 ? "" : "en") + " unbezahlt" : ""); }]);
   if(darf("rechnen")) abr.push(["briefkopf", "Briefkopf &amp; Bank", () => (STANDORT && STANDORT.iban) ? "für die Rechnungen" : "IBAN noch nicht eingetragen"]);
   werkstatt.push(["artikel", "Artikel", () => "Preise, Mindestbestand, Lieferant, Arbeitszeit"]);
@@ -336,7 +345,7 @@ function mehrView(){
     let h = '<button class="btn small zurueck" data-a="mehrZu">← Mehr</button><h2 class="sec" style="margin-top:0">' + (titel ? titel[1] : "") + '</h2>';
     if(offline) return h + '<div class="leer">Offline — erst wieder mit Netz.</div>';
     const v = view.mehr;
-    return h + (v === "rechnungen" ? rechnungenVerw() : v === "sportler" ? sportlerVerw() : v === "artikel" ? artikelVerw() : v === "tags" ? ukVerw() : v === "konten" ? kontenVerw() : v === "briefkopf" ? briefkopfVerw() : v === "radnummern" ? radNummernVerw() : v === "standorte" ? standorteVerw() : v === "vorgaben" ? vorgabenVerw() : v === "lagerorte" ? lagerorteVerw() : v === "benachrichtigungen" ? pushVerw() : v === "datenschutz" ? datenschutzHtml() :
+    return h + (v === "rechnungen" ? rechnungenVerw() : v === "sportler" ? sportlerVerw() : v === "artikel" ? artikelVerw() : v === "tags" ? ukVerw() : v === "konten" ? kontenVerw() : v === "briefkopf" ? briefkopfVerw() : v === "radnummern" ? radNummernVerw() : v === "standorte" ? standorteVerw() : v === "vorgaben" ? vorgabenVerw() : v === "lagerorte" ? lagerorteVerw() : v === "benachrichtigungen" ? pushVerw() : v === "datenschutz" ? datenschutzHtml() : v === "organisation" ? orgView() : v === "protokoll" ? protokollView() :
                 v === "etiketten" ? etikettenVerw() : v === "termine" ? termineView() : exportVerw());
   }
   let h = "";
@@ -1107,6 +1116,8 @@ function radForm(id){
                           : '<div class="grid2">' + feld("Rahmennummer", "rRahmen", r.rahmennummer) + feld(mkDa() ? "Größe (alt — bitte als Merkmal)" : "Größe", "rGr", r.groesse) + '</div>') +
     mkBox("rad", zielRad(r.typ), r.merkmale) +
     (mkDa() && (!id || "ort" in r) ? '<div class="feld"><span class="lbl">Lagerort</span><select id="rOrt">' + radOrtOptionen(r.ort) + '</select></div>' : '') +
+    // Zuständig am Rad, abweichend vom Sportler (ab 22.0.0)
+    (id && "zustaendig_konto_id" in r ? '<div class="feld"><span class="lbl">Zuständiger Mechaniker (nur wenn anders als beim Sportler)</span>' + zustaendigWahl("", "rZust", r.zustaendig_konto_id, "wie beim Sportler") + '</div>' : '') +
     feld("Notiz", "rNotiz", r.notiz) + auswahl("Status", "rAktiv", [["true","aktiv"],["false","inaktiv"]], String(r.aktiv)) +
     '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button>' +
     (id && darf("arbeiten") ? '<button class="btn small" data-a="nrAendern" data-x="rad|' + esc(id) + '">Nummer ändern</button>' : '') +
@@ -1322,16 +1333,173 @@ function datenschutzHtml(){
   return '<div class="card text">' +
     '<h3>Wer ist verantwortlich?</h3><p>Diese App ist ein privates, nicht-kommerzielles Projekt von ' + esc(w.name) + ', ' + esc(w.anschrift) + ', ' + esc(w.mail) + '. Sie wird von keinem Verein oder Verband betrieben.</p>' +
     '<h3>Welche Daten speichert die App?</h3><ul>' +
-      '<li>Konten: Name, Rolle, Standort und die PIN (nur verschlüsselt, nie im Klartext).</li>' +
+      '<li>Konten: Name, E-Mail-Adresse, Rolle, Organisation, Standort und die PIN (nur verschlüsselt, nie im Klartext).</li>' +
       '<li>Sportler: Name, Gruppe bzw. Disziplin, Kostenträger, zugeordnete Räder und Material, bei Bedarf Sitzpositionen.</li>' +
       '<li>Werkstattarbeit: Tickets, Buchungen, Rechnungen und Fotos, die an Tickets hängen, jeweils mit Zeit und dem Konto, das sie angelegt hat.</li>' +
-      '<li>Benachrichtigungen: Wer sie einschaltet, für den speichert die App eine technische Adresse des Browsers, um Nachrichten zustellen zu können.</li></ul>' +
+      '<li>Benachrichtigungen: Wer sie einschaltet, für den speichert die App eine technische Adresse des Browsers, um Nachrichten zustellen zu können.</li>' +
+      '<li>Änderungsprotokoll: Wer wann was geändert hat (Konto, Rolle, vorher/nachher). Einsehbar für Werkstatt-Manager und Geschäftsstelle der eigenen Organisation.</li>' +
+      '<li>Nutzungsauswertung: welche Ansichten und Knöpfe benutzt werden und ob Fehler auftreten, mit Rolle, Standort und einer pseudonymen Kennung statt des Namens. Keine Eingaben, keine Namen von Sportlern oder Material. Dient nur dazu, die Bedienung zu verbessern.</li></ul>' +
     '<h3>Wozu?</h3><p>Für die Verwaltung von Werkstatt und Lager, die Abrechnung von Material mit Sportlern bzw. Kostenträgern und die Verbesserung der App. Grundlage ist das berechtigte Interesse (Art. 6 Abs. 1 f DSGVO).</p>' +
-    '<h3>Wo liegen die Daten?</h3><p>In einer Datenbank bei Neon (Rechenzentrum Frankfurt). Die App selbst wird über GitHub Pages ausgeliefert; dabei verarbeitet GitHub technisch bedingt die IP-Adresse. Benachrichtigungen laufen über den Push-Dienst des jeweiligen Browsers (z. B. Google, Apple, Mozilla). Es gibt keine Werbung, kein Google Analytics und keine Weitergabe an Dritte.</p>' +
+    '<h3>Wo liegen die Daten?</h3><p>In einer Datenbank bei Neon (Rechenzentrum Frankfurt). Anmelde-Codes per E-Mail verschickt Neon Auth über das E-Mail-Postfach des Betreibers. Die App selbst wird über GitHub Pages ausgeliefert; dabei verarbeitet GitHub technisch bedingt die IP-Adresse. Benachrichtigungen laufen über den Push-Dienst des jeweiligen Browsers (z. B. Google, Apple, Mozilla). Es gibt keine Werbung, kein Google Analytics und keine Weitergabe an Dritte.</p>' +
     '<h3>Auf dem Gerät</h3><p>Die App speichert die Anmeldung und Einstellungen im Browser. Cookies zur Verfolgung gibt es nicht.</p>' +
-    '<h3>Wie lange?</h3><p>Buchungen und Rechnungen, solange es die Aufbewahrungspflichten verlangen (bis zu 10 Jahre). Alles andere, bis es nicht mehr gebraucht wird oder das Konto gelöscht wird.</p>' +
+    '<h3>Wie lange?</h3><p>Buchungen und Rechnungen, solange es die Aufbewahrungspflichten verlangen (bis zu 10 Jahre). Änderungsprotokoll 24 Monate, bei Rädern, Leihen, Rollen und erledigten Tickets 5 Jahre. Nutzungsauswertung 180 Tage. Alles andere, bis es nicht mehr gebraucht wird oder das Konto gelöscht wird.</p>' +
     '<h3>Deine Rechte</h3><p>Du kannst Auskunft, Berichtigung, Löschung oder Einschränkung verlangen und widersprechen. Wende dich dafür an ' + esc(w.mail) + '. Außerdem kannst du dich bei der Datenschutz-Aufsichtsbehörde beschweren.</p>' +
     '</div>';
 }
 /** Als Fenster (Link unten auf der Seite, auch ohne Anmeldung). */
 function datenschutzZeigen(){ modal('<h2 class="sec" style="margin-top:0">Datenschutz</h2>' + datenschutzHtml() + '<button class="btn voll" data-a="modalZu">Schließen</button>'); }
+
+
+/* ===============================================================
+   Zuständige (ab 22.0.0): Mechaniker je Sportler, am Rad abweichend
+   ===============================================================*/
+let wkKonten;   // undefined | "laedt" | [...]
+async function wkKontenLaden(){
+  if(wkKonten === "laedt") return;
+  wkKonten = "laedt";
+  try{ wkKonten = await rpc("werkstatt_konten"); }catch(e){ wkKonten = []; }
+  // offene Auswahlfelder (auch im Fenster) mit den geladenen Namen neu zeichnen
+  document.querySelectorAll("select[data-zw]").forEach(el => {
+    el.outerHTML = zustaendigWahl(el.dataset.c || "", el.dataset.c ? el.dataset.x : el.id, el.value ? Number(el.value) : null, el.dataset.zw);
+  });
+}
+function wkName(id){ return id && Array.isArray(wkKonten) ? ((wkKonten.find(k => k.id === id) || {}).name || "") : ""; }
+/** Auswahl Zuständiger; data-c = Feld-Handler, x = Sportler- bzw. Rad-ID */
+function zustaendigWahl(c, x, wert, leer){
+  if(wkKonten === undefined) wkKontenLaden();
+  const l = Array.isArray(wkKonten) ? wkKonten : [];
+  const attr = c ? 'data-c="' + c + '" data-x="' + x + '"' : 'id="' + x + '"';
+  return '<select ' + attr + ' data-zw="' + esc(leer) + '" aria-label="Zuständig"' + (c ? ' style="width:auto;min-height:38px;padding:0 8px;font-size:14px"' : '') + '>' +
+    '<option value="">' + esc(leer) + '</option>' +
+    l.map(k => '<option value="' + k.id + '"' + (k.id === wert ? " selected" : "") + '>' + esc(k.name) + '</option>').join("") +
+    (wert && !l.some(k => k.id === wert) ? '<option value="' + wert + '" selected>' + (l.length ? "(nicht mehr aktiv)" : "…") + '</option>' : '') + '</select>';
+}
+
+/* ===============================================================
+   Mehr → Organisation (ab 22.0.0)
+   ===============================================================*/
+let orgCache;   // undefined | "laedt" | "fehler" | {...}
+function orgName(){
+  const s = aktiveSitzung(), st = s && (s.standorte || []).find(x => x.id === GERAET.standort);
+  return (st && st.organisation) || (orgCache && orgCache.name) || "";
+}
+async function orgLaden(){
+  if(orgCache === "laedt") return;
+  orgCache = "laedt";
+  try{ orgCache = await rpc("org_info"); }catch(e){ orgCache = "fehler"; toast(e.message, true); }
+  render();
+}
+function orgView(){
+  if(orgCache === undefined){ orgLaden(); return '<div class="leer">Lädt…</div>'; }
+  if(orgCache === "laedt") return '<div class="leer">Lädt…</div>';
+  if(orgCache === "fehler" || !orgCache) return '<div class="leer">Konnte nicht geladen werden. <button class="btn small" data-a="geheMehr" data-x="organisation">nochmal</button></div>';
+  const o = orgCache;
+  let h = '<div class="card"><div class="angaben">' +
+    '<div><span class="sub">Name</span><span>' + esc(o.name) + '</span></div>' +
+    '<div><span class="sub">Kürzel</span><span>' + esc(o.kuerzel) + '</span></div>' +
+    '<div><span class="sub">Kontakt</span><span>' + (o.kontakt_name || o.kontakt_mail ? esc([o.kontakt_name, o.kontakt_mail].filter(Boolean).join(" · ")) : '<span class="sub">noch nicht eingetragen</span>') + '</span></div>' +
+    '<div><span class="sub">Standorte</span><span>' + esc((o.standorte || []).map(x => x.name).join(", ")) + '</span></div></div>' +
+    (o.darf_aendern ? '<button class="btn" style="margin-top:10px" data-a="orgBearbeiten">bearbeiten</button>' : '') + '</div>' +
+    '<p class="sub">Das Kürzel erscheint später nur an Rädern und Material, die ihr an andere Organisationen verleiht (z. B. „BR-01 · ' + esc(o.kuerzel) + '“).</p>';
+  if(Array.isArray(o.mitglieder)){
+    h += '<h2 class="sec">Team · ' + o.mitglieder.length + '</h2><div class="card liste">';
+    o.mitglieder.forEach(m => {
+      h += '<div class="eintrag"><div class="txt"><strong>' + esc(m.name) + '</strong>' + (m.org_manager ? ' <span class="chip ok">Organisations-Manager</span>' : '') +
+           (m.aktiv ? '' : ' <span class="chip grau">deaktiviert</span>') +
+           '<br><span class="sub">' + esc(rollenText({ rollen:m.rollen || [] })) + (m.heimat_standort && (o.standorte || []).length > 1 ? ' · ' + esc(m.heimat_standort) : '') + '</span></div>';
+      if(o.darf_aendern && m.aktiv && (m.rollen || []).some(r => r !== "sportler"))
+        h += '<div class="knoepfe"><button class="btn small" data-a="orgManager" data-x="' + m.konto_id + '">' + (m.org_manager ? "Org-Manager entfernen" : "zum Org-Manager") + '</button></div>';
+      h += '</div>';
+    });
+    h += '</div><p class="sub">Organisations-Manager haben an allen Standorten der Organisation die Rechte eines Werkstatt-Managers und verwalten Name, Kürzel und Kontakt.</p>';
+  }
+  return h;
+}
+function orgForm(){
+  const o = orgCache; if(!o || typeof o !== "object") return;
+  modal('<h3>Organisation</h3>' + feld("Name", "orgName", o.name) +
+    feld("Kürzel (2–4 Buchstaben/Ziffern)", "orgKz", o.kuerzel, "text", ' maxlength="4" autocapitalize="characters" autocomplete="off"') +
+    feld("Kontaktperson", "orgKName", o.kontakt_name || "") + feld("Kontakt-E-Mail", "orgKMail", o.kontakt_mail || "", "email", ' inputmode="email"') +
+    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="orgSpeichern">Speichern</button></div>');
+}
+
+/* ===============================================================
+   Mehr → Änderungsprotokoll (ab 22.0.0; Manager und Geschäftsstelle)
+   ===============================================================*/
+const PROT_TABELLEN = { rad:"Rad", stueck:"Teil", sportler:"Sportler", artikel:"Artikel", zuordnung:"Zuordnung", ticket:"Ticket",
+  rechnung:"Rechnung", buchung:"Buchung", lagerort:"Lagerort", konto:"Konto", konto_rolle:"Rolle", mitglied:"Mitglied",
+  organisation:"Organisation", leihe:"Leihe", leihe_teil:"Leihe", fahrerwechsel:"Fahrerwechsel", partnerschaft:"Partner",
+  uebergabe:"Übergabe", kategorie:"Kategorie", tag:"Tag", termin:"Termin", koffer_soll:"Packliste" };
+const PROT_FILTER = [["", "alles"], ["rad,stueck,zuordnung", "Räder & Teile"], ["artikel,buchung,koffer_soll,lagerort", "Material"],
+  ["ticket", "Tickets"], ["sportler,rechnung", "Sportler & Rechnungen"], ["konto,konto_rolle,mitglied,organisation", "Team"]];
+let protCache = null;   // { filter, liste, mehr, laedt }
+async function protLaden(mehr){
+  const f = view.protFilter || "";
+  if(!protCache || protCache.filter !== f) protCache = { filter:f, liste:[], mehr:true };
+  if(protCache.laedt) return;
+  protCache.laedt = true;
+  try{
+    const vor = mehr && protCache.liste.length ? "&id=lt." + protCache.liste[protCache.liste.length - 1].id : "";
+    const r = await rest("/protokoll?select=id,zeit,konto_name,rolle,tabelle,objekt,aktion,vorher,nachher&order=id.desc&limit=50" +
+                         (f ? "&tabelle=in.(" + f + ")" : "") + vor);
+    protCache.liste = protCache.liste.concat(r || []);
+    protCache.mehr = (r || []).length === 50;
+  }catch(e){ protCache.fehler = e.message; }
+  protCache.laedt = false;
+  render();
+}
+function protObjekt(e){
+  const o = e.objekt || "";
+  if(e.tabelle === "rad"){ const r = (DB.raeder || []).find(x => String(x.id) === o); return r ? r.nummer : o; }
+  if(e.tabelle === "sportler"){ const r = (DB.sportler || []).find(x => String(x.id) === o); return r ? r.name : o; }
+  if(e.tabelle === "ticket") return typeof tnr === "function" && /^\d+$/.test(o) ? tnr(Number(o)) : o;
+  if(e.tabelle === "artikel"){ const a = artikel(o); return a ? a.name : o; }
+  if(/^(konto|konto_rolle|mitglied)$/.test(e.tabelle)) return kontoNameVon(Number(o)) || o;
+  return o;
+}
+function kontoNameVon(id){
+  const l = (Array.isArray(wkKonten) ? wkKonten : []).concat(Array.isArray(kontenCache) ? kontenCache : []);
+  return ((l.find(k => k.id === id) || {}).name) || "";
+}
+function protWert(v, feld){
+  if(feld && /konto_id$/.test(feld) && v) return kontoNameVon(Number(v)) || "Konto " + v;
+  if(feld === "sportler_id" && v) return sportlerName(Number(v)) || v;
+  if(v === null || v === undefined || v === "") return "–";
+  if(typeof v === "boolean") return v ? "ja" : "nein";
+  if(typeof v === "object") return JSON.stringify(v).slice(0, 60);
+  const t = String(v);
+  return /^\d{4}-\d{2}-\d{2}T/.test(t) ? new Date(t).toLocaleString("de-DE", { day:"2-digit", month:"2-digit", year:"2-digit", hour:"2-digit", minute:"2-digit" }) : t.slice(0, 60);
+}
+function protAenderung(e){
+  if(e.aktion === "aendern" && e.nachher){
+    return Object.keys(e.nachher).filter(k => !/_id$|^id$|^uid$|organisation_id|standort_id/.test(k) || k === "sportler_id" || k === "zustaendig_konto_id")
+      .map(k => esc(k.replace(/_konto_id$/, "").replace(/_id$/, "").replace(/_/g, " ")) + ': ' + esc(protWert((e.vorher || {})[k], k)) + ' → ' + esc(protWert(e.nachher[k], k))).join("<br>");
+  }
+  const d = e.nachher || e.vorher || {};
+  const t = d.name || d.bezeichnung || d.titel || d.nummer || d.code || (d.menge !== undefined ? "Menge " + d.menge + (d.code ? " " + d.code : "") : "");
+  return t ? esc(String(t).slice(0, 80)) : "";
+}
+function protokollView(){
+  const f = view.protFilter || "";
+  if(wkKonten === undefined && darf("arbeiten")) wkKontenLaden().then(render);
+  if(kontenCache === undefined && darf("manager")) ladeKonten();
+  if(!protCache || protCache.filter !== f){ protLaden(false); return protFilterHtml() + '<div class="leer">Lädt…</div>'; }
+  let h = protFilterHtml();
+  if(protCache.fehler) return h + '<div class="fehlerbox">' + esc(protCache.fehler) + '</div>';
+  if(!protCache.liste.length) return h + '<div class="leer">' + (protCache.laedt ? "Lädt…" : "Noch keine Einträge.") + '</div>';
+  h += '<div class="card liste">';
+  protCache.liste.forEach(e => {
+    const was = { anlegen:"angelegt", aendern:"geändert", loeschen:"gelöscht" }[e.aktion] || e.aktion;
+    h += '<div class="eintrag"><div class="txt"><strong>' + esc(PROT_TABELLEN[e.tabelle] || e.tabelle) + ' ' + esc(protObjekt(e)) + '</strong> <span class="sub">' + was + '</span>' +
+         '<br><span class="sub">' + protWert(e.zeit) + ' · ' + esc(e.konto_name || "System") + (e.rolle ? ' (' + esc(ROLLEN_TEXT[e.rolle] || e.rolle) + ')' : '') + '</span>' +
+         (protAenderung(e) ? '<br><span class="sub" style="font-size:12px">' + protAenderung(e) + '</span>' : '') + '</div></div>';
+  });
+  h += '</div>';
+  if(protCache.mehr) h += '<button class="btn voll" data-a="protMehr"' + (protCache.laedt ? ' disabled' : '') + '>ältere laden</button>';
+  return h + '<p class="sub">Alltag (z. B. Buchungen) bleibt 24 Monate, Räder, Leihen, Rollen und erledigte Tickets 5 Jahre, Rechnungen 10 Jahre.</p>';
+}
+function protFilterHtml(){
+  return '<div class="row wrapr" style="gap:6px;margin-bottom:10px">' + PROT_FILTER.map(([k, t]) =>
+    '<button class="btn small' + ((view.protFilter || "") === k ? " primary" : "") + '" data-a="protFilter" data-x="' + k + '">' + t + '</button>').join("") + '</div>';
+}
+

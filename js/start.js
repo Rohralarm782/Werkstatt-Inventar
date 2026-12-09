@@ -10,6 +10,7 @@ document.addEventListener("click", ev => {
   const el = ev.target.closest("[data-a]");
   if(!el || el.disabled) return;
   if(!aktionErlaubt(el.dataset.a)){ toast("Dafür fehlt die Berechtigung.", true); return; }
+  nutzMerken({ a:el.dataset.a });   // nur der Name des Knopfs, nie data-x (ab 22.0.0)
   const f = A[el.dataset.a];
   if(f) f(el.dataset.x, el, ev);
 });
