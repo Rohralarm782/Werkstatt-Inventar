@@ -192,7 +192,7 @@ const A = {
   rt: x => { view.rt = x; view.suche = ""; render(); },
   radAuf: x => { modalZu(); view.tab = "raeder"; view.rad = x; view.sitz = null; view.ticket = null; view.suche = ""; render(); window.scrollTo(0,0); },
   radZu: () => { view.rad = null; view.sitz = null; render(); window.scrollTo(0,0); },
-  geheMehr: x => { if(x === "standorte") standorteCache = undefined; if(x === "vorgaben"){ vorgabenCache = undefined; view.vgMk = null; } if(x === "tags") view.ukKat = null; if(x === "konten") kontenCache = undefined; if(x === "benachrichtigungen") pushCache = undefined; view.tab = "mehr"; view.mehr = x; view.suche = ""; render(); window.scrollTo(0,0); },
+  geheMehr: x => { if(x === "standorte") standorteCache = undefined; if(x === "vorgaben"){ vorgabenCache = undefined; view.vgMk = null; } if(x === "tags") view.ukKat = null; if(x === "konten" || x === "sportler") kontenCache = undefined; if(x === "benachrichtigungen") pushCache = undefined; view.tab = "mehr"; view.mehr = x; view.suche = ""; render(); window.scrollTo(0,0); },
   mehrZu: () => { view.mehr = null; view.ukKat = null; render(); window.scrollTo(0,0); },
   ticketRad: x => { modalZu(); ticketFuerRad(x); },
   ticketStueck: x => { modalZu(); neuStart(); view.tab = "neu"; view.ticket = null; neuStueckWaehlen(x); window.scrollTo(0,0); },
@@ -474,6 +474,7 @@ const A = {
     if(zuKT && !confirm(s.name + " ist dann Kostenträger: fährt kein Rad, kein Zugang. Umstellen?")) return;
     aktion(() => aendern("sportler", "id=eq." + x, { art: zuKT ? "kostentraeger" : "sportler" }), s.name + (zuKT ? " ist jetzt Kostenträger" : " ist jetzt Sportler"));
   },
+  sportlerEinst: x => sportlerEinstellungen(x),
   ktKuerzel: x => ktKuerzelForm(x),
   ktKuerzelOk: x => {
     const v = wert("ktKz").toUpperCase().replace(/\s+/g, "");

@@ -1,8 +1,8 @@
 # Version
 
-**21.14.1** — 09.12.2026
+**21.14.2** — 09.12.2026
 
-Koffer-Warnung vor Rennen nur noch für das nächste Rennen je Koffer.
+Sportler & Kostenträger: Einstellungen je Eintrag in einem Fenster, Sportler mit Zugang zeigen „hat Zugang“.
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -24,6 +24,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 21.14.2 | 09.12.2026 | Sportler & Kostenträger: Abrechnen, Ausblenden, Sportler/Kostenträger, Zugang (und Nummern) unter „Einstellungen“ je Eintrag; Sportler mit Konto zeigen „hat Zugang“ bzw. „Einladung bis …“; neuer Code nur bewusst über kleinen Link mit Warnung |
 | 21.14.1 | 09.12.2026 | Koffer-Warnung oben nur für das nächste Rennen je Koffer (vorher eine Zeile je Rennen) |
 | 21.14.0 | 09.12.2026 | Navigation „Liste zuerst“: Artikel-Seite, Suche + Filter-Knopf, Räder nach Typ gruppiert (Filter auf dem Gerät gemerkt), Etiketten-Assistent mit verständlichen Namen, Mehr in Gruppen (Ich, Personen, Abrechnung, Werkstatt einrichten, Sonstiges), Datenschutz-Seite, Verbandsbezüge entfernt; keine Migration |
 | 21.13.4 | 09.12.2026 | Testumgebung unter /test/ (Branch `test`, Neon-Branch „test“): eigene Datenbank, eigener Browser-Speicher, kein Push, orange TEST-Markierung; Veröffentlichen baut Live und Test zusammen |

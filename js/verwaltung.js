@@ -49,6 +49,7 @@ function etikettenVerw(){
 
 
 function sportlerVerw(){
+  if(darf("manager") && kontenCache === undefined) ladeKonten();   // für „hat Zugang“ (ab 21.14.2)
   let h = '<div class="card"><span class="lbl">Neu anlegen</span><input type="text" id="sName" placeholder="Name, z. B. Anna Muster oder RST Dassow">' +
           '<div class="row" style="gap:8px;margin-top:8px"><button class="btn primary" data-a="sportlerNeu" data-x="sportler">als Sportler</button>' +
           '<button class="btn" data-a="sportlerNeu" data-x="kostentraeger">als Kostenträger</button></div>' +
@@ -59,34 +60,67 @@ function sportlerVerw(){
   if(!kt.length) h += '<div class="sub">Noch keine. Vorhandene Einträge wie Vereine unten bei den Sportlern mit „→ Kostenträger“ umstellen.</div>';
   kt.forEach(s => {
     const n = (DB.raeder||[]).filter(r => r.eigentuemer_id === s.id).length;
-    h += '<div class="eintrag"><div class="txt"><strong>' + esc(s.name) + '</strong>' + (s.aktiv ? "" : ' <span class="chip grau">inaktiv</span>') +
-         
-         '<br><span class="sub">' + (n ? n + (n === 1 ? " Rad" : " Räder") : "keine Räder") +
-         (s.kuerzel ? ' · eigene Nummern ' + esc(s.kuerzel + "-" + radKuerzelVon(radTypNamen()[0] || "Bahn") + "-…") : '') + '</span>' +
-         (s.kuerzel ? '' : '<br><button class="btn small link" style="padding:0" data-a="sportlerArt" data-x="' + s.id + '">ist doch Sportler</button>') + '</div>';
-    h += '<div class="knoepfe"><button class="btn small" data-a="sportlerAbr" data-x="' + s.id + '">' + (s.abrechnen ? "wird berechnet" : "nicht abrechnen") + '</button>';
-    if(darf("manager")) h += '<button class="btn small" data-a="ktKuerzel" data-x="' + s.id + '">Nummern</button>';
-    h += '<button class="btn small" data-a="sportlerAktiv" data-x="' + s.id + '">' + (s.aktiv ? "ausblenden" : "einblenden") + '</button>';
-    h += '</div></div>';
+    const info = [n ? n + (n === 1 ? " Rad" : " Räder") : "keine Räder"];
+    if(s.kuerzel) info.push("eigene Nummern " + esc(s.kuerzel + "-" + radKuerzelVon(radTypNamen()[0] || "Bahn") + "-…"));
+    if(!s.abrechnen) info.push("wird nicht berechnet");
+    h += '<div class="eintrag"><div class="txt"><strong>' + esc(s.name) + '</strong>' + (s.aktiv ? "" : ' <span class="chip grau">ausgeblendet</span>') +
+         '<br><span class="sub">' + info.join(" · ") + '</span></div>';
+    h += '<div class="knoepfe"><button class="btn small" data-a="sportlerEinst" data-x="' + s.id + '">Einstellungen</button></div></div>';
   });
   h += '</div>';
 
   h += '<h2 class="sec">Sportler · ' + sp.length + '</h2><div class="card liste">';
   if(!sp.length) h += '<div class="sub">Noch niemand angelegt.</div>';
   sp.forEach(s => {
-    const leih = ausgeliehenVon(s.id);
-    h += '<div class="eintrag"><div class="txt"><strong>' + esc(s.name) + '</strong>' + (s.aktiv ? "" : ' <span class="chip grau">inaktiv</span>') +
-         (leih.length ? '<br><span class="sub">hat ausgeliehen: ' + esc(leihText(leih)) + '</span>' : '') +
-         (DB.sportler.length && "art" in DB.sportler[0] ? '<br><button class="btn small link" style="padding:0" data-a="sportlerArt" data-x="' + s.id + '">ist Kostenträger (Verein, Verband …)</button>' : '') + '</div>';
-    h += '<div class="knoepfe"><button class="btn small" data-a="sportlerAbr" data-x="' + s.id + '">' + (s.abrechnen ? "wird berechnet" : "nicht abrechnen") + '</button>';
-    h += '<button class="btn small" data-a="sportlerAktiv" data-x="' + s.id + '">' + (s.aktiv ? "ausblenden" : "einblenden") + '</button>';
+    const leih = ausgeliehenVon(s.id), info = [];
+    if(leih.length) info.push("hat ausgeliehen: " + esc(leihText(leih)));
+    if(!s.abrechnen) info.push("wird nicht berechnet");
+    const z = sportlerZugangStand(s);
+    if(z === "hat") info.push("hat Zugang");
+    else if(z && z.bis) info.push("Einladung bis " + de(z.bis));
+    h += '<div class="eintrag"><div class="txt"><strong>' + esc(s.name) + '</strong>' + (s.aktiv ? "" : ' <span class="chip grau">ausgeblendet</span>') +
+         (info.length ? '<br><span class="sub">' + info.join(" · ") + '</span>' : '') + '</div>';
+    h += '<div class="knoepfe">';
     // UCI-Größenkategorie, nur zur Info (ab 21.8.0)
     if("uci_kategorie" in s) h += '<select data-c="sportlerUci" data-x="' + s.id + '" aria-label="UCI-Kategorie von ' + esc(s.name) + '" style="width:auto;min-height:38px;padding:0 8px;font-size:14px">' +
       ['<option value="">UCI –</option>'].concat([1, 2, 3].map(k => '<option value="' + k + '"' + (s.uci_kategorie === k ? " selected" : "") + '>UCI Kat. ' + k + '</option>')).join("") + '</select>';
-    if(darf("manager") && s.abrechnen && s.aktiv) h += '<button class="btn small" data-a="sportlerZugang" data-x="' + s.id + '">Zugang</button>';
-    h += '</div></div>';
+    h += '<button class="btn small" data-a="sportlerEinst" data-x="' + s.id + '">Einstellungen</button></div></div>';
   });
   return h + '</div>';
+}
+/** Zugangs-Stand eines Sportlers (ab 21.14.2): "hat" = Konto mit PIN, {bis} = Einladung offen,
+ *  "kein" = noch kein Konto, null = Konten nicht geladen oder keine Berechtigung. */
+function sportlerZugangStand(s){
+  if(!darf("manager") || !Array.isArray(kontenCache)) return null;
+  const k = kontenCache.find(x => x.sportler_id === s.id);
+  if(k && k.aktiv && k.pin_gesetzt) return "hat";
+  if(k && k.aktiv && k.einladung_bis) return { bis:k.einladung_bis };
+  return "kein";
+}
+/** Einstellungen je Sportler/Kostenträger in einem Fenster (ab 21.14.2). */
+function sportlerEinstellungen(id){
+  const s = (DB.sportler||[]).find(x => x.id === Number(id)); if(!s) return;
+  const kt = istKT(s), x = ' data-x="' + s.id + '"';
+  const zeile = (titel, text, knopf) => '<div class="eintrag"><div class="txt"><strong>' + titel + '</strong><br><span class="sub">' + text + '</span></div><div class="knoepfe">' + knopf + '</div></div>';
+  let h = '<h3>' + esc(s.name) + '</h3><div class="liste">';
+  h += zeile("Abrechnung", s.abrechnen ? "Ausgaben werden berechnet." : "Wird nicht berechnet.",
+    '<button class="btn small" data-a="sportlerAbr"' + x + '>' + (s.abrechnen ? "nicht berechnen" : "berechnen") + '</button>');
+  if(kt && darf("manager")) h += zeile("Rad-Nummern", s.kuerzel ? "Eigene Nummernreihe " + esc(s.kuerzel) + "-…" : "Normale Nummern der Werkstatt.",
+    '<button class="btn small" data-a="ktKuerzel"' + x + '>ändern</button>');
+  if(!kt && darf("manager") && s.abrechnen && s.aktiv){
+    const z = sportlerZugangStand(s);
+    if(z === "hat") h += zeile("Zugang", "Hat einen Zugang. Neuer Code nur, wenn die PIN vergessen wurde.", '<button class="btn small" data-a="sportlerZugang"' + x + '>neuer Code</button>');
+    else if(z && z.bis) h += zeile("Zugang", "Einladung offen bis " + de(z.bis) + ".", '<button class="btn small" data-a="sportlerZugang"' + x + '>neuer Code</button>');
+    else if(z === "kein") h += zeile("Zugang", "Noch kein Zugang zur App.", '<button class="btn small" data-a="sportlerZugang"' + x + '>Zugang</button>');
+    else h += zeile("Zugang", "Wird geladen …", '');
+  }
+  if(DB.sportler.length && "art" in DB.sportler[0] && !(kt && s.kuerzel))
+    h += zeile(kt ? "Ist Kostenträger" : "Ist Sportler", kt ? "Zahlt, fährt aber selbst nicht." : "Fährt Räder und kann einen Zugang bekommen.",
+      '<button class="btn small" data-a="sportlerArt"' + x + '>' + (kt ? "ist doch Sportler" : "ist Kostenträger") + '</button>');
+  h += zeile(s.aktiv ? "Sichtbar" : "Ausgeblendet", s.aktiv ? "Erscheint in den Auswahllisten." : "Erscheint nicht mehr in den Auswahllisten.",
+    '<button class="btn small" data-a="sportlerAktiv"' + x + '>' + (s.aktiv ? "ausblenden" : "einblenden") + '</button>');
+  h += '</div><div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" data-a="modalZu">Schließen</button></div>';
+  modal(h);
 }
 /** Kürzel für die Rad-Nummern eines Kostenträgers (Werkstatt-Manager). */
 function ktKuerzelForm(id){
