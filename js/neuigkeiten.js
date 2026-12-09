@@ -13,6 +13,14 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"22.2.0", datum:"2026-12-09", titel:"Fotos an Rädern, Übergaben", punkte:[
+    { art:"neu", fuer:"werkstatt", titel:"Fotos an Rad und Teil",
+      text:"Auf der Rad-Seite gibt es eine Karte „Fotos“ mit bis zu 3 Bildern, z. B. Rahmennummer oder Zustand. Bei Einzelstücken findest du sie unter „Fotos & Übergaben“." },
+    { art:"neu", fuer:"werkstatt", titel:"Übergabe festhalten",
+      text:"Stellst du ein Rad auf „beim Sportler“, fragt die App, ob du die Übergabe festhalten willst: Zustand, Notiz, mitgegebene Teile und bis zu 6 Fotos. Bei der Rücknahme siehst du die letzte Ausgabe zum Vergleich. Gespeicherte Protokolle lassen sich nur noch ergänzen." },
+    { art:"neu", fuer:"sportler", titel:"Fotos deines Rads",
+      text:"Hat die Werkstatt Fotos von deinem Rad gemacht, siehst du sie bei deinem Rad." }
+  ]},
   { version:"22.1.0", datum:"2026-12-09", titel:"Links für Sportler, Glocke", punkte:[
     { art:"neu", fuer:"manager", titel:"Sportler per Link einladen",
       text:"Unter Sportler › Einstellungen › „Link schicken“ bekommt jeder Sportler einen persönlichen Link. Damit richtet er den Zugang mit seiner E-Mail selbst ein. Wer schon Name und PIN hat, bekommt so seine E-Mail dazu („Link zum Umstieg“)." },

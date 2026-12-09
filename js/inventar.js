@@ -289,7 +289,8 @@ function stueckKarte(s, gesperrt, zusatz){
   (DB.raeder||[]).filter(x => x.aktiv || x.id === s.rad_id).forEach(x => h += '<option value="rad:' + esc(x.id) + '"' + (s.rad_id === x.id ? " selected" : "") + '>an ' + esc(radAnzeige(x)) + '</option>');
   h += '</select><select data-c="stueckZustand" data-x="' + esc(s.nummer) + '"' + gesperrt + '>';
   ["frei","zu prüfen","defekt"].forEach(z => h += '<option value="' + esc(z) + '"' + (s.zustand === z ? " selected" : "") + '>' + esc(zustandText(z)) + '</option>');
-  h += '</select></div><button class="btn small" style="margin-top:8px" data-a="stueckBearbeiten" data-x="' + esc(s.nummer) + '"' + gesperrt + '>Details bearbeiten</button></div>';
+  h += '</select></div><button class="btn small" style="margin-top:8px" data-a="stueckBearbeiten" data-x="' + esc(s.nummer) + '"' + gesperrt + '>Details bearbeiten</button>' +
+       ' <button class="btn small" style="margin-top:8px" data-a="stueckMedien" data-x="' + esc(s.nummer) + '">Fotos &amp; Übergaben</button></div>';   // ab 22.2.0
   return h;
 }
 function serienKarte(gruppe, offen, zusatz){

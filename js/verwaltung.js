@@ -264,6 +264,7 @@ function radSeite(id){
     h += '<h2 class="sec">Offene Tickets</h2>' + tk.map(t => ticketKarte(t, !t.fahrbereit)).join("");
   }
   h += spRadKarte(r);   // Sitzposition (ab 21.8.0)
+  h += mKarte("rad", id) + uebKarte("rad", id);   // Fotos und Übergaben (ab 22.2.0, js/fotos.js)
 
   const teile = stueckAm(id);
   h += '<div class="card"><span class="lbl">Teile am Rad</span>';

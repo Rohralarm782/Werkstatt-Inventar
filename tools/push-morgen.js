@@ -16,6 +16,10 @@
    wenn ihr Ticket erledigt oder verfallen ist (push_fahrer_faellig). Die
    Morgen-Nachricht der Werkstatt nennt „zu bestätigen“.
 
+   Ab 22.2.0 außerdem: gelöschte und abgelaufene Fotos im Foto-Speicher
+   entfernen (medien_loeschliste/medien_entfernt; die Lösch-Links signiert
+   die Datenbank, der Lauf braucht keine eigenen Speicher-Zugangsdaten).
+
    Umgebung:
      NEON_DATABASE_URL   Verbindung zur Neon-Datenbank (GitHub-Secret)
      VAPID_PRIVATE_KEY   privater Push-Schlüssel (GitHub-Secret)
@@ -238,6 +242,26 @@ async function main(){
         const n = (await db.query("select tickets_verfallen($1) as n", [TROCKEN])).rows[0].n;
         if(n) console.log((TROCKEN ? "Würden verfallen: " : "Verfallen (nicht bestätigt): ") + n);
       }catch(x){ fehler++; console.log("✗ Verfall: " + x.message); }
+    }
+
+    // Ab 22.2.0: gelöschte bzw. abgelaufene Fotos auch im Foto-Speicher entfernen.
+    // Die Datenbank markiert sie und gibt kurzlebige Lösch-Links aus. Nicht im Test.
+    if(!TEST_NAME && !TROCKEN){
+      try{
+        const l = (await db.query("select * from medien_loeschliste(200)")).rows, weg = [];
+        for(const m of l){
+          let ok = true;
+          for(const u of [m.bild, m.vorschau]){
+            const r = await fetch(u, { method:"DELETE" });
+            if(!r.ok && r.status !== 404){ ok = false; console.log("✗ Foto " + m.id + ": HTTP " + r.status); }
+          }
+          if(ok) weg.push(m.id);
+        }
+        if(weg.length) console.log("Fotos entfernt: " + (await db.query("select medien_entfernt($1::bigint[]) as n", [weg])).rows[0].n);
+      }catch(x){
+        if(/medien_loeschliste.*does not exist/.test(x.message)) console.log("Fotos: Migration 22.2.0 noch nicht ausgeführt");
+        else { fehler++; console.log("✗ Fotos aufräumen: " + x.message); }
+      }
     }
 
     const tokens = {};

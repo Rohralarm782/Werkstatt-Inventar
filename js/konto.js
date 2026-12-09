@@ -80,7 +80,7 @@ const IMMER_OK = ["linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSport
   "stManagerNeu","stManagerNeuOk","stManagerCode","stManagerAktiv",
   "briefkopfSpeichern","logoWeg","spProblem","spProblemOk","spFotosOk","spTicket","spZurueck","pushEin","pushAus","modalZu","modalHintergrund","neuigkeiten","neuGelesen","navVerwerfen","datenschutz"];
 const LESEN_OK = ["protFilter","protMehr","tab","filter","verlaufArt","verlaufMehr","verlaufNeu","verlaufTicket","verlaufRad","mat","matFilter","kofferAuf","kofferZu","rt","radAuf","radZu","spAuf","spZu","spModus",
-  "geheMehr","mehrZu","teilZeigen","oeffnen","zurueck","scan","drucken","artikelMenue","export","rechnungZeigen","rechnungDrucken","postenZeigen","fotoZeigen",
+  "geheMehr","mehrZu","teilZeigen","oeffnen","zurueck","scan","drucken","artikelMenue","export","rechnungZeigen","rechnungDrucken","postenZeigen","fotoZeigen","mZeigen","mZurueck","uebZeigen","uebVergleich","stueckMedien",
   "bestellZu","bestellKopieren","bestellWarenkorb","bestellWarenkorbOk","buchungenArtikel","serieEtiketten","stueckEtikett","artikelEtikett","radEtikett","radEtikettenAlle","etDrucken","etSammeln","etZurueck","etBilder","etTeilen","sortWahl",
   "vorlagenVerwalten","vorlageForm","vorlageSpeichern","vorlageLoeschen","vorlageTest","dlEntfernen","dlLeeren","dlDrucken","dlAlle","dlKeine","dlAuswahl","zurDruckliste",
   "zeigAus","katFilter","ukFilter","gtFilter","gtOffen","katKlapp","katAlle","serieAuf","ukKatAuf","ukKatZu","fehlerZeigen","fehlerVerwerfen","invFilter",
@@ -645,7 +645,7 @@ function sportlerView(){
     h += t.length < SPORTLER_TICKETS_JE_ZIEL
       ? '<button class="btn voll' + (t.length ? '' : ' rot') + '" style="margin-top:10px" data-a="spProblem" data-x="' + esc(r.id) + '">' + (t.length ? 'Weiteres Problem melden' : 'Problem melden') + '</button>'
       : '<p class="sub" style="margin:8px 0 0">' + t.length + ' Tickets sind offen — weitere bitte direkt mit der Werkstatt besprechen.</p>';
-    h += spSportlerKarte(r) + '</div>';
+    h += spSportlerKarte(r) + mVorschau("rad", r.id) + '</div>';   // Fotos des Rads (ab 22.2.0)
   });
   // Zugeordnetes Material (ab 21.5.0; ab 21.11.0 auch Teile an den eigenen Rädern), z. B. Laufräder in der Laufradtasche
   const ich = ICH && ICH.sportler_id, fest = ich ? (DB.stueck || []).filter(x => stueckSportlerId(x) === ich && x.ort !== "ausgemustert") : [];
