@@ -828,6 +828,19 @@ function renderBanner(){
          ' · ' + esc(w.termin.koffer) + ': ' + w.fehlt.length + (w.fehlt.length === 1 ? ' fehlt' : ' fehlen') + '</span>' +
          '<button class="btn small" data-a="kofferAuf" data-x="' + esc(w.termin.koffer) + '">öffnen</button></div>';
   });
+  // Probebetrieb / nur lesen (ab 22.4.0)
+  const meinSt = ICH && (ICH.standorte || []).find(x => x.id === GERAET.standort);
+  if(meinSt && meinSt.nur_lesen){
+    h += '<div class="banner rot">' + (meinSt.org_status === "gesperrt" ? 'Diese Werkstatt ist gesperrt' : 'Diese Werkstatt ist noch nicht freigegeben') +
+         ' – ihr könnt alles ansehen, aber nichts ändern. Fragen an den Betreiber: siehe <button class="btn small link" data-a="impressum" style="padding:0">Impressum</button>.</div>';
+  } else if(meinSt && meinSt.probe_bis && darf("manager")){
+    const tage = Math.ceil((new Date(meinSt.probe_bis) - Date.now()) / 864e5);
+    if(tage <= 7) h += '<div class="banner gelb kurz"><span>Probebetrieb noch ' + Math.max(tage, 0) + (tage === 1 ? ' Tag' : ' Tage') + '. Der Betreiber gibt eure Werkstatt in der Zeit frei.</span></div>';
+  }
+  if(ICH && ICH.orgs_eilig && darf("admin")){
+    h += '<div class="banner gelb kurz"><span>' + ICH.orgs_eilig + (ICH.orgs_eilig === 1 ? ' neue Werkstatt wartet' : ' neue Werkstätten warten') + ' auf Freigabe.</span>' +
+         '<button class="btn small" data-a="geheMehr" data-x="werkstaetten">ansehen</button></div>';
+  }
   // E-Mail fehlt noch (ab 22.0.0): Erinnerung, „später“ blendet sie 7 Tage aus
   if(ICH && ICH.konto_id && !ICH.email && "email" in ICH && Number(localStorage.getItem("wMailSpaeter") || 0) < Date.now()){
     h += '<div class="banner gelb kurz"><span>Bitte E-Mail hinterlegen – damit meldest du dich künftig an.</span>' +

@@ -73,7 +73,7 @@ function sitzungUebernehmen(r){
 /* ---------- Rollen in der Oberfläche ----------
    Die Datenbank prüft jede Änderung selbst. Die App blendet nur aus,
    was die Rolle nicht darf, damit niemand ins Leere tippt. */
-const IMMER_OK = ["partnerVerbinden","linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSportler","anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmTaste","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
+const IMMER_OK = ["orgStatus","regStart","regMailOk","regCodeOk","regZurueck","impressum","partnerVerbinden","linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSportler","anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmTaste","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
   "kontoMenue","kontoAktiv","kontoAustragen","kontoAlleAus","personEintragen","standortWechseln","standortWahl","pinAendern","pinAendernOk","abmelden",
   "geraetEinstellen","geraetModus","werWahl","werWahlAbbrechen","codeKopieren","codeTeilen",
   "kontNeu","kontNeuOk","kontBearbeiten","kontSpeichern","kontCode","kontAktiv","sportlerZugang","standortNeu","standortNeuOk","standortHin",
@@ -176,7 +176,7 @@ function anmeldungHtml(){
          '<p class="sub" style="margin:8px 0 0">Der Standort wird dann automatisch gewählt.</p></div>';
     h += '<div class="card"><span class="lbl">Neu hier?</span><button class="btn voll" data-a="anmCode">Einladungscode eingeben</button>' +
          '<p class="sub" style="margin:8px 0 0">Mit dem Code wird der Standort automatisch gewählt.</p>';
-    return h + '</div>' + (a.imModal || a.wechseln ? '<button class="btn voll" data-a="anmAbbrechen">Abbrechen</button>' : '');
+    return h + '</div>' + (a.imModal || a.wechseln ? '<button class="btn voll" data-a="anmAbbrechen">Abbrechen</button>' : regLink());
   }
   if(a.schritt === "wer"){
     h += '<div class="card"><span class="lbl">Wer meldet sich an?</span>';
@@ -191,6 +191,7 @@ function anmeldungHtml(){
     h += '</div><p class="sub" style="text-align:center">Standort ' + st + ' · ' + (GERAET.modus === "werkstatt" ? "Werkstatt-Laptop" : "persönliches Gerät") +
          ' · <button class="btn small link" data-a="anmGeraet">Gerät einstellen</button></p>';
     if(a.imModal) h += '<button class="btn voll" data-a="anmAbbrechen">Abbrechen</button>';
+    else h += regLink();
     return h;
   }
   if(a.schritt === "name"){
@@ -244,6 +245,27 @@ function anmeldungHtml(){
     }
     return h + '</div>';
   }
+  // Neue Werkstatt anmelden (ab 22.4.0)
+  if(a.schritt === "reg"){
+    const r = a.reg || {};
+    return h + '<div class="card"><p class="sub" style="margin-top:0">Für Vereine, Teams und Werkstätten, die die App selbst nutzen wollen. ' +
+      'Ihr könnt sofort loslegen. Nach 30 Tagen schaut der Betreiber kurz drauf und gibt die Werkstatt frei; bis dahin ist alles voll nutzbar.</p>' +
+      feld("Name der Werkstatt bzw. des Vereins", "regOrg", r.org || "", "text", ' maxlength="80" autocomplete="organization"') +
+      feld("Kürzel (2–4 Zeichen)", "regKz", r.kz || "", "text", ' maxlength="4" autocapitalize="characters" style="text-transform:uppercase" placeholder="z. B. RSV"') +
+      '<p class="sub" style="margin-top:-4px">Steht nur an Rädern, die ihr verleiht oder leiht (z. B. „BR-01 · RSV“).</p>' +
+      feld("Dein Vor- und Nachname (Kontaktperson)", "regName", r.name || "", "text", ' maxlength="60" autocomplete="name"') +
+      feld("Deine E-Mail-Adresse", "regMail", a.mail || "", "email", ' autocomplete="email" inputmode="email"') +
+      '<p class="sub" style="margin-top:-4px">Damit meldest du dich künftig an. Wir schicken dir gleich einen Code. Mit dem Anmelden gelten ' +
+      '<button class="btn small link" data-a="datenschutz" style="padding:0">Datenschutz</button> und <button class="btn small link" data-a="impressum" style="padding:0">Impressum</button>.</p>' +
+      '<div class="row" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="regMailOk"' + (a.sendet ? ' disabled' : '') + '>Code schicken</button></div></div>';
+  }
+  if(a.schritt === "regcode"){
+    return h + '<div class="card"><p class="sub" style="margin-top:0">Code an <strong style="color:var(--ink)">' + esc(a.mail) + '</strong> geschickt. Schau auch im Spam-Ordner nach.</p>' +
+      feld("Code aus der E-Mail", "regCode", "", "text", ' inputmode="numeric" autocomplete="one-time-code" maxlength="8"') +
+      (GERAET.modus !== "werkstatt" ? '<label class="row" style="gap:8px;font-size:14px;margin-bottom:10px"><input type="checkbox" id="anmBleiben" checked style="width:20px;height:20px"> Auf diesem Gerät angemeldet bleiben</label>' : '') +
+      '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-a="regZurueck">Zurück</button><button class="btn small link" data-a="regMailOk">Code neu schicken</button><span class="sp"></span>' +
+      '<button class="btn primary" data-a="regCodeOk"' + (a.sendet ? ' disabled' : '') + '>Werkstatt anlegen</button></div></div>';
+  }
   // Anmelden per E-Mail-Code (ab 22.0.0)
   if(a.schritt === "mail"){
     return h + '<div class="card"><span class="lbl">Deine E-Mail-Adresse</span><div class="feld"><input type="email" id="anmMailFeld" autocomplete="email" inputmode="email" value="' + esc(a.mail || "") + '" placeholder="name@beispiel.de"></div>' +
@@ -261,6 +283,10 @@ function anmeldungHtml(){
       '<button class="btn primary" data-a="anmMailCodeOk"' + (a.sendet ? ' disabled' : '') + '>Anmelden</button></div></div>';
   }
   return h;
+}
+/** Kleiner Link unter der Anmeldung (ab 22.4.0) */
+function regLink(){
+  return '<p class="sub" style="text-align:center;margin-top:14px"><button class="btn small link" data-a="regStart">Neue Werkstatt anmelden</button></p>';
 }
 
 /* ---------- E-Mail-Code über Neon Auth (ab 22.0.0) ----------
@@ -312,7 +338,7 @@ function mailDialog(){
 }
 function anmeldungZeigen(){
   if(!anm) anm = { schritt: GERAET.standort ? "wer" : "standort", imModal:false, pin:"", bleiben:true };
-  const titel = anm.schritt === "standort" ? "Standort wählen" : anm.schritt === "code" || anm.schritt === "codepin" ? "Einladung" : anm.schritt === "mail" || anm.schritt === "mailcode" ? "Anmelden mit E-Mail" : anm.schritt === "link" || anm.schritt === "linkcode" ? "Einladung" : "Anmelden";
+  const titel = anm.schritt === "standort" ? "Standort wählen" : anm.schritt === "code" || anm.schritt === "codepin" ? "Einladung" : anm.schritt === "mail" || anm.schritt === "mailcode" ? "Anmelden mit E-Mail" : anm.schritt === "link" || anm.schritt === "linkcode" ? "Einladung" : anm.schritt === "reg" || anm.schritt === "regcode" ? "Neue Werkstatt anmelden" : "Anmelden";
   if(anm.imModal){
     modal('<h3>' + (anm.schritt === "wer" ? "Person eintragen" : titel) + '</h3>' + anmeldungHtml());
   } else {
@@ -321,7 +347,7 @@ function anmeldungZeigen(){
     app.innerHTML = '<h2 class="sec" style="margin-top:4px">' + titel + '</h2>' + anmeldungHtml();
     zeigeStand();
   }
-  const f = $("anmNameFeld") || $("anmCodeFeld") || $("anmMailFeld") || $("anmMailCode") || $("lkName") || $("lkMail") || $("lkCode") || $("anmPin1"); if(f) setTimeout(() => f.focus(), 30);
+  const f = $("anmNameFeld") || $("anmCodeFeld") || $("anmMailFeld") || $("anmMailCode") || $("lkName") || $("lkMail") || $("lkCode") || $("regOrg") || $("regCode") || $("anmPin1"); if(f) setTimeout(() => f.focus(), 30);
   if((anm.schritt === "standort" && !anm.standorte) || (anm.schritt === "wer" && !anm.liste) || (anm.schritt === "link" && !anm.linkInfo)) if(!anm.laedtFehler) anmLaden();
 }
 function anmFertig(r){
@@ -423,6 +449,8 @@ document.addEventListener("keydown", ev => {
   if(ev.target.id === "anmCodeFeld"){ ev.preventDefault(); A.anmCodeOk(); }
   if(ev.target.id === "anmPin2" && anm.schritt === "codepin"){ ev.preventDefault(); A.anmCodePinOk(); }
   if(ev.target.id === "anmMailFeld"){ ev.preventDefault(); A.anmMailOk(); }
+  if(ev.target.id === "regMail"){ ev.preventDefault(); A.regMailOk(); }
+  if(ev.target.id === "regCode"){ ev.preventDefault(); A.regCodeOk(); }
   if(ev.target.id === "lkMail"){ ev.preventDefault(); A.linkMailOk(); }
   if(ev.target.id === "lkCode"){ ev.preventDefault(); A.linkCodeOk(); }
   if(ev.target.id === "anmMailCode" || (ev.target.id === "anmPin2" && anm.schritt === "mailcode")){ ev.preventDefault(); A.anmMailCodeOk(); }
@@ -571,6 +599,38 @@ function standorteVerw(){
   });
   h += '<p class="sub">Die Standorte sind getrennt: Du siehst hier nur Name, Kürzel und die Werkstatt-Manager. In die Daten eines Standorts kommst du nur, wenn du dort selbst eine Rolle hast. ' +
        'Jeder Code beginnt mit dem Kürzel des Standorts (SN-B-101) — so landet ein Etikett nie im falschen Lager.</p>';
+  return h;
+}
+/* ---------- Werkstätten (Gesamt-Admin, ab 22.4.0) ----------
+   Alle Organisationen mit Status. Neue Werkstätten melden sich selbst an
+   (Probebetrieb). Nach 30 Tagen ohne Freigabe nur lesen; gelöscht wird nichts. */
+let orgsCache;   // undefined | "laedt" | "fehler" | [...]
+async function ladeOrgs(){
+  if(orgsCache === "laedt") return;
+  orgsCache = "laedt";
+  try{ orgsCache = await rpc("orgs_verwaltung"); }catch(e){ orgsCache = "fehler"; toast(e.message, true); }
+  render();
+}
+const ORG_STATUS = { probe:"Probebetrieb", aktiv:"freigegeben", gesperrt:"gesperrt" };
+function orgsVerw(){
+  if(orgsCache === undefined){ ladeOrgs(); return '<div class="leer">Lädt…</div>'; }
+  if(orgsCache === "laedt") return '<div class="leer">Lädt…</div>';
+  if(orgsCache === "fehler") return '<div class="leer">Konnte nicht geladen werden. <button class="btn small" data-a="geheMehr" data-x="werkstaetten">nochmal</button></div>';
+  let h = '<p class="sub" style="margin-top:0">Neue Werkstätten melden sich auf der Anmeldeseite selbst an und haben 30 Tage vollen Zugriff. ' +
+          'Ohne Freigabe können sie danach nur noch lesen. Gelöscht wird nichts. Du siehst hier nur Eckdaten, nicht ihre Daten.</p>';
+  orgsCache.forEach(o => {
+    const tage = Math.floor((Date.now() - new Date(o.angelegt)) / 864e5);
+    const chip = o.status === "aktiv" ? '<span class="chip ok">freigegeben</span>' : o.status === "gesperrt" ? '<span class="chip alarm">gesperrt</span>' :
+                 o.nur_lesen ? '<span class="chip alarm">nur lesen</span>' : '<span class="chip warn">Probe · Tag ' + (tage + 1) + '/30</span>';
+    h += '<div class="card"><div class="row" style="gap:8px"><span class="big" style="flex:1">' + esc(o.name) + '</span><span class="chip grau">' + esc(o.kuerzel) + '</span>' + chip + '</div>' +
+         '<p class="sub" style="margin:6px 0 0">' + esc([o.kontakt_name, o.kontakt_mail].filter(Boolean).join(" · ") || "kein Kontakt eingetragen") + '</p>' +
+         '<p class="sub" style="margin:2px 0 0">' + esc((o.standorte || []).join(", ")) + ' · ' + o.konten + ' Konten · ' + o.raeder + ' Räder · ' + o.tickets_30 + ' Tickets in 30 Tagen' +
+         ' · angemeldet ' + de(o.angelegt) + (o.zuletzt ? ' · zuletzt aktiv ' + de(o.zuletzt) : '') + '</p><div class="row wrapr" style="gap:8px;margin-top:8px">' +
+         (o.status !== "aktiv" ? '<button class="btn small primary" data-a="orgStatus" data-x="' + o.id + '|aktiv">Freigeben</button>' : '') +
+         (o.status !== "gesperrt" ? '<button class="btn small" data-a="orgStatus" data-x="' + o.id + '|gesperrt">Sperren (nur lesen)</button>' : '') +
+         (o.status === "gesperrt" ? '<button class="btn small" data-a="orgStatus" data-x="' + o.id + '|probe">Neuer Probebetrieb (30 Tage)</button>' : '') +
+         (o.kontakt_mail ? '<a class="btn small" href="mailto:' + esc(o.kontakt_mail) + '">E-Mail</a>' : '') + '</div></div>';
+  });
   return h;
 }
 function stManager(id){ for(const st of (Array.isArray(standorteCache) ? standorteCache : [])){ const k = st.manager.find(x => x.id === id); if(k) return k; } return null; }
@@ -844,6 +904,52 @@ Object.assign(A, {
     anmeldungZeigen();
   },
   anmGeraet: () => geraetDialog(),
+  // Neue Werkstatt anmelden (ab 22.4.0)
+  orgStatus: async x => {
+    const [id, st] = x.split("|"), o = (Array.isArray(orgsCache) ? orgsCache : []).find(y => y.id === Number(id));
+    const frage = st === "aktiv" ? "freigeben? Sie hat dann dauerhaft vollen Zugriff." : st === "gesperrt" ? "sperren? Sie kann dann nur noch lesen, gelöscht wird nichts." : "neu in den Probebetrieb setzen? Sie hat dann wieder 30 Tage vollen Zugriff.";
+    if(!confirm((o ? o.name : "Werkstatt") + " " + frage)) return;
+    sperren(true);
+    try{ await rpc("org_status_setzen", { p_org:Number(id), p_status:st }); toast(ORG_STATUS[st] ? "Status: " + ORG_STATUS[st] : "Gespeichert"); orgsCache = undefined; frischLaden(); }
+    catch(e){ toast(e.message, true); }
+    finally{ sperren(false); }
+  },
+  regStart: () => { if(!anm) return; Object.assign(anm, { schritt:"reg", fehler:"", sendet:false, reg:anm.reg || {} }); anmeldungZeigen(); },
+  regZurueck: () => { if(!anm) return; Object.assign(anm, { schritt:"reg", fehler:"" }); anmeldungZeigen(); },
+  regMailOk: async () => {
+    if(!anm || anm.sendet) return;
+    if(anm.schritt === "reg"){
+      anm.reg = { org:wert("regOrg").replace(/\s+/g, " "), kz:wert("regKz").toUpperCase(), name:wert("regName").replace(/\s+/g, " ") };
+      anm.mail = wert("regMail").toLowerCase();
+    }
+    const r = anm.reg, f = !r.org ? "Bitte den Namen der Werkstatt bzw. des Vereins eingeben." :
+      !/^[A-Z0-9]{2,4}$/.test(r.kz) ? "Kürzel: 2–4 Buchstaben oder Ziffern, z. B. RSV." :
+      !/\S+\s+\S+/.test(r.name) ? "Bitte Vor- und Nachnamen eingeben." :
+      !mailGueltig(anm.mail || "") ? "Bitte eine gültige E-Mail-Adresse eingeben." : "";
+    if(f){ anm.fehler = f; anmeldungZeigen(); return; }
+    anm.sendet = true;
+    try{ await mailCodeSchicken(anm.mail); Object.assign(anm, { schritt:"regcode", fehler:"", sendet:false }); anmeldungZeigen(); toast("Code geschickt"); }
+    catch(e){ anm.sendet = false; anm.fehler = fehlerText(e); anmeldungZeigen(); }
+  },
+  regCodeOk: async () => {
+    if(!anm || anm.sendet) return;
+    const c = wert("regCode").replace(/\s+/g, ""), b = $("anmBleiben"), r = anm.reg;
+    if(!/^[0-9]{4,8}$/.test(c)){ anm.fehler = "Bitte den Code aus der E-Mail eingeben."; anmeldungZeigen(); return; }
+    anm.sendet = true;
+    try{
+      const t = await mailCodeEinloesen(anm.mail, c);
+      const x = await rpc("werkstatt_registrieren", { p_auth:t, p_org:r.org, p_kuerzel:r.kz, p_name:r.name, p_geraet:GERAET.modus, p_bleiben:b ? b.checked : true });
+      anm.sendet = false;
+      if(!x || !x.ok){ anm.fehler = (x && x.fehler) || "Hat nicht geklappt."; Object.assign(anm, { schritt:"reg" }); anmeldungZeigen(); return; }
+      GERAET.standort = x.standort_id; GERAET.standortName = x.standort; merkeGeraet();
+      anmFertig(x);
+      setTimeout(() => modal('<h3>Willkommen, ' + esc(r.org) + '!</h3><p>Eure Werkstatt ist angelegt und du bist Werkstatt-Manager. So geht es weiter:</p><ul class="text">' +
+        '<li>Unter <strong>Räder &amp; Teile</strong> eure Räder anlegen, unter <strong>Material</strong> Artikel und Lagerorte.</li>' +
+        '<li>Unter <strong>Mehr › Personen</strong> Sportler und Mechaniker einladen (am einfachsten über den Gruppen-Link).</li>' +
+        '<li>Mit anderen Werkstätten verbindet ihr euch unter Mehr › Partner-Werkstätten.</li></ul>' +
+        '<p class="sub">Probebetrieb: 30 Tage voller Zugriff. In der Zeit gibt der Betreiber die Werkstatt frei.</p><button class="btn primary voll" data-a="modalZu">Los geht’s</button>'), 600);
+    }catch(e){ anm.sendet = false; anm.fehler = fehlerText(e); anmeldungZeigen(); }
+  },
   anmMail: () => { Object.assign(anm, { schritt:"mail", fehler:"", sendet:false }); anmeldungZeigen(); },
   anmMailOk: async () => {
     if(!anm || anm.sendet) return;

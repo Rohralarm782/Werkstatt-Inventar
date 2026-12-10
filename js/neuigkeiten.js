@@ -13,6 +13,12 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"22.4.0", datum:"2026-12-10", titel:"Neue Werkstätten, Impressum", punkte:[
+    { art:"neu", fuer:"alle", titel:"Neue Werkstatt anmelden",
+      text:"Andere Vereine und Teams können sich auf der Anmeldeseite unter „Neue Werkstatt anmelden“ selbst anmelden: Name, Kürzel, Kontaktperson und E-Mail-Code. Sie können sofort loslegen und sind danach als Partner für das Verleihen erreichbar." },
+    { art:"neu", fuer:"alle", titel:"Impressum",
+      text:"Unten auf jeder Seite und unter Mehr › Ich steht jetzt das Impressum neben dem Datenschutz." }
+  ]},
   { version:"22.3.0", datum:"2026-12-10", titel:"Partner-Werkstätten, Räder verleihen", punkte:[
     { art:"neu", fuer:"manager", titel:"Partner-Werkstatt verbinden",
       text:"Öffnet der Werkstatt-Manager einer anderen Werkstatt euren Gruppen-Link (oder du deren Link), erscheint „Als Partner verbinden“. Alle Partner stehen unter Mehr › Partner-Werkstätten." },

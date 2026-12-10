@@ -342,6 +342,7 @@ function mehrGruppen(){
   // Morgen-Benachrichtigungen (ab 20.2.0, js/push.js): Werkstatt-Manager und Trainer/Mechaniker
   if(darf("arbeiten")) ich.push(["benachrichtigungen", "Benachrichtigungen", pushMehrText]);
   ich.push(["datenschutz", "Datenschutz", () => "Welche Daten die App speichert"]);
+  ich.push(["impressum", "Impressum", () => "Wer die App betreibt"]);
   personen.push(["sportler", "Sportler &amp; Kostenträger", () => { const k = ktListe().length; return sportlerListe().length + " Sportler · " + k + " Kostenträger" + (darf("manager") ? " · Zugänge, Rad-Nummern" : ""); }]);
   if(darf("manager")) personen.push(["konten", "Team", () => "Konten und Rollen · Personen einladen, PIN zurücksetzen"]);
   if(darf("arbeiten") || rolle() === "geschaeftsstelle") personen.push(["partner", "Partner-Werkstätten", () => (Array.isArray(partnerCache) ? partnerCache.length + " Partner · " : "") + "Räder leihen und verleihen"]);   // ab 22.3.0
@@ -359,6 +360,7 @@ function mehrGruppen(){
   werkstatt.push(["termine", "Rennen &amp; Termine", () => { const t = (DB.termine||[])[0]; return t ? t.name + " · " + deLang(t.datum) : "Koffer-Warnung vor Rennen"; }]);
   sonst.push(["etiketten", "Etiketten &amp; Druckliste", () => { const n = drucklisteAnzahl(); return n ? "Druckliste · " + n + " Etikett" + (n === 1 ? "" : "en") : "QR-Codes für Räder, Teile, Regale"; }]);
   sonst.push(["export", "Export", () => "CSV für Excel und Sicherung"]);
+  if(darf("admin")) admin.push(["werkstaetten", "Werkstätten", () => ICH.orgs_offen ? ICH.orgs_offen + " im Probebetrieb · Freigabe" : "Alle Organisationen, Freigabe neuer Werkstätten"]);
   if(darf("admin")) admin.push(["standorte", "Standorte", () => "Übersicht, Werkstatt-Manager einladen"]);
   if(darf("admin")) admin.push(["vorgaben", "Vorgaben für alle Standorte", () => "Radtypen, Kategorien, Tag-Gruppen, Merkmale"]);
   return [["Ich", ich], ["Personen", personen], ["Abrechnung", abr], ["Werkstatt einrichten", werkstatt], ["Sonstiges", sonst], ["Gesamt-Admin", admin]].filter(x => x[1].length);
@@ -369,7 +371,7 @@ function mehrView(){
     let h = '<button class="btn small zurueck" data-a="mehrZu">← Mehr</button><h2 class="sec" style="margin-top:0">' + (titel ? titel[1] : "") + '</h2>';
     if(offline) return h + '<div class="leer">Offline — erst wieder mit Netz.</div>';
     const v = view.mehr;
-    return h + (v === "rechnungen" ? rechnungenVerw() : v === "sportler" ? sportlerVerw() : v === "artikel" ? artikelVerw() : v === "tags" ? ukVerw() : v === "konten" ? kontenVerw() : v === "briefkopf" ? briefkopfVerw() : v === "radnummern" ? radNummernVerw() : v === "standorte" ? standorteVerw() : v === "vorgaben" ? vorgabenVerw() : v === "lagerorte" ? lagerorteVerw() : v === "benachrichtigungen" ? pushVerw() : v === "datenschutz" ? datenschutzHtml() : v === "organisation" ? orgView() : v === "protokoll" ? protokollView() : v === "partner" ? partnerView() :
+    return h + (v === "rechnungen" ? rechnungenVerw() : v === "sportler" ? sportlerVerw() : v === "artikel" ? artikelVerw() : v === "tags" ? ukVerw() : v === "konten" ? kontenVerw() : v === "briefkopf" ? briefkopfVerw() : v === "radnummern" ? radNummernVerw() : v === "standorte" ? standorteVerw() : v === "werkstaetten" ? orgsVerw() : v === "vorgaben" ? vorgabenVerw() : v === "lagerorte" ? lagerorteVerw() : v === "benachrichtigungen" ? pushVerw() : v === "datenschutz" ? datenschutzHtml() : v === "impressum" ? impressumHtml() : v === "organisation" ? orgView() : v === "protokoll" ? protokollView() : v === "partner" ? partnerView() :
                 v === "etiketten" ? etikettenVerw() : v === "termine" ? termineView() : exportVerw());
   }
   let h = "";
@@ -1370,6 +1372,18 @@ function datenschutzHtml(){
     '<h3>Deine Rechte</h3><p>Du kannst Auskunft, Berichtigung, Löschung oder Einschränkung verlangen und widersprechen. Wende dich dafür an ' + esc(w.mail) + '. Außerdem kannst du dich bei der Datenschutz-Aufsichtsbehörde beschweren.</p>' +
     '</div>';
 }
+/* Impressum (ab 22.4.0): Angaben nach § 5 DDG. Vor dem Gang auf main in
+   DATENSCHUTZ_WER (oben) Name, Anschrift und E-Mail eintragen. */
+function impressumHtml(){
+  const w = DATENSCHUTZ_WER;
+  return '<div class="card text">' +
+    '<h3>Angaben zum Betreiber</h3><p>' + esc(w.name) + '<br>' + esc(w.anschrift) + '</p>' +
+    '<h3>Kontakt</h3><p>E-Mail: ' + esc(w.mail) + '</p>' +
+    '<h3>Hinweis</h3><p>Die Werkstatt-App ist ein privates, nicht-kommerzielles Projekt. Sie wird von keinem Verein oder Verband betrieben. ' +
+    'Für die Inhalte, die Werkstätten und ihre Mitglieder in der App eintragen, sind diese selbst verantwortlich.</p>' +
+    '</div>';
+}
+function impressumZeigen(){ modal('<h2 class="sec" style="margin-top:0">Impressum</h2>' + impressumHtml() + '<button class="btn voll" data-a="modalZu">Schließen</button>'); }
 /** Als Fenster (Link unten auf der Seite, auch ohne Anmeldung). */
 function datenschutzZeigen(){ modal('<h2 class="sec" style="margin-top:0">Datenschutz</h2>' + datenschutzHtml() + '<button class="btn voll" data-a="modalZu">Schließen</button>'); }
 

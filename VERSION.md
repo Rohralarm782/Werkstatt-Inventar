@@ -1,8 +1,8 @@
 # Version
 
-**22.3.0** — 10.12.2026
+**22.4.0** — 10.12.2026
 
-Partner-Werkstätten und Räder verleihen: Partner über den Gruppen-Link verbinden, Räder (auch mehrere) anbieten, annehmen, geliehene Räder mit Tickets, Fahrerwechsel anfragen, Rückgabe melden und bestätigen, Kostenträger mit eigener Werkstatt als Partner verbinden (Testumgebung).
+Neue Werkstätten melden sich selbst an (Probebetrieb 30 Tage, danach nur lesen bis zur Freigabe), Übersicht und Freigabe für den Gesamt-Admin, Impressum (Testumgebung).
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -24,6 +24,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.4.0 | 10.12.2026 | „Neue Werkstatt anmelden“ auf der Anmeldeseite (Name, Kürzel, Kontaktperson, E-Mail-Code) → eigene Organisation im Probebetrieb; nach 30 Tagen ohne Freigabe nur lesen (Schreibsperre in der Datenbank); Mehr › Werkstätten für den Gesamt-Admin; Impressum; Migration nur Funktionen/Trigger |
 | 22.3.0 | 10.12.2026 | Partner-Werkstätten (Verbinden per Gruppen-Link, Mehr › Partner-Werkstätten), Räder verleihen mit Annahme, geliehene Räder mit Eigentümer-Kürzel, Tickets am Leihrad sieht der Eigentümer, Fahrerwechsel-Anfrage, Rückgabe melden/bestätigen, Übergabeprotokoll zur Leihe, Kostenträger → Partner; Migration nur Funktionen/Policy |
 | 22.2.2 | 10.12.2026 | Handy: Koffer-Packliste eine Zeile je Artikel, Soll/Menge/Entfernen im Fenster, nichts ragt mehr aus dem Bildschirm; Lager-Liste kompakter (Tags als Text, Bestand und „bestellen“ in einer Zeile); keine Migration |
 | 22.2.1 | 10.12.2026 | Ticket zeigt bestellte Teile als „bestellt · kommt ca. …“ statt „Bestellen“; Puffer mit restlicher Lieferzeit ab Bestelltag; keine Migration |
