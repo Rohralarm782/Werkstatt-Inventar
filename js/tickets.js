@@ -169,7 +169,12 @@ function ticketKarte(t, steht){
   if(steht) h += '<span class="chip alarm">' + (t.rad_id ? 'Rad steht' : 'steht') + '</span>';
   if(!alle.length) h += '<span class="chip grau">keine Schritte</span>';
   else if(fertig) h += '<span class="chip blau">' + fertig + ' von ' + alle.length + ' erledigt</span>';
-  if(f.length) h += '<span class="chip warn">' + (b > 0 ? 'Bestellen · ' + werktageText(b) : 'Fehlt · ' + f.length) + '</span>';
+  const zb = zuBestellen(t);
+  if(zb.length) h += '<span class="chip warn">' + (b > 0 ? 'Bestellen · ' + werktageText(b) : 'Fehlt · ' + zb.length) + '</span>';
+  else if(f.length){
+    const lt = f.map(lieferTag).filter(Boolean).sort().pop();
+    h += '<span class="chip blau">Bestellt' + (lt && tageBis(lt) > 0 ? ' · kommt ca. ' + de(lt) : '') + '</span>';
+  }
   else if(mat.length) h += '<span class="chip ok">Reserviert · ' + mat.length + '</span>';
   const sch = schaetzung(pos);
   if(sch) h += '<span class="chip grau">≈ ' + dauerText(sch.min) + (fertig ? ' offen' : '') + '</span>';
@@ -239,7 +244,7 @@ function detailView(id){
     h += '<p style="margin:0"><strong style="color:var(--sprint)">Nächstmöglich</strong> — steht ganz oben in seiner Gruppe.</p>';
   } else if(t.soll_fertig){
     h += zeile("Soll fertig " + de(t.soll_fertig), tageBis(t.soll_fertig) + " T");
-    h += zeile("− Beschaffung fehlender Teile" + (bw ? " (" + werktageText(bw) + ")" : ""), b + " T");
+    h += zeile(!zuBestellen(t).length && fehlend(t).length ? "− Lieferung bestellter Teile" : "− Beschaffung fehlender Teile" + (bw ? " (" + werktageText(bw) + ")" : ""), b + " T");
     h += '<div class="row trenn"><strong>Puffer</strong><span class="sp"></span><span class="big" style="color:' + p.farbe + '">' + p.txt.replace(" T"," Tage") + '</span></div>';
   } else {
     h += '<p class="sub" style="margin:0">Kein Termin — läuft am Ende der Liste mit.</p>';
@@ -320,9 +325,16 @@ function tsListe(t){
       (g.length > 1 ? '<button class="btn small" data-a="tsNimm" data-x="' + esc(g.map(s => s.nummer).join(",")) + '">alle</button>' : '') + '</span></div>';
   }).join("");
 }
+/** Hinweis an einem fehlenden Teil: noch zu bestellen (mit Lieferzeit) oder schon bestellt (ab 22.2.1). */
+function fehltText(code, lz, bestellt){
+  if(!bestellt) return '<span style="color:var(--warn)">fehlt' + (lz ? ', Lieferzeit ' + werktageText(lz) : '') + '</span>';
+  const o = offeneBestellung(code), lt = lieferTag(code);
+  return '<span style="color:#1B4CA1">bestellt' + (o && o.am ? ' am ' + de(o.am) : '') +
+         (lt && lz ? (tageBis(lt) > 0 ? ', kommt ca. ' + de(lt) : ', sollte schon da sein') : '') + '</span>';
+}
 /** Karte „Arbeitsschritte“: Material oder Text, einzeln abhaken. */
 function schritteKarte(t, gesperrt, zuBest){
-  const alle = schritte(t.id), fertig = alle.filter(schrittFertig), fehltCodes = fehlend(t);
+  const alle = schritte(t.id), fertig = alle.filter(schrittFertig), fehltCodes = fehlend(t), bestelltCodes = bestelltFehlend(t);
   let h = '<div class="card"><div class="row"><span class="lbl" style="margin:0;flex:1">Arbeitsschritte · Material aus ' + esc(t.arbeitsort) + '</span>' +
           (alle.length ? '<strong style="font-size:14px">' + fertig.length + ' von ' + alle.length + '</strong>' : '') + '</div>';
   if(alle.length) h += '<div class="fortschritt"><div style="width:' + Math.round(100 * fertig.length / alle.length) + '%"></div></div>';
@@ -341,7 +353,7 @@ function schritteKarte(t, gesperrt, zuBest){
       const fehlt = p.code && fehltCodes.indexOf(p.code) >= 0, lz = a ? num(a.lieferzeit_tage) : 0;
       h += '<button class="haken" data-a="schrittAb" data-x="' + p.id + '" aria-label="' + esc(schrittName(p)) + ' abhaken"' + (zuBest ? ' disabled title="Erst bestätigen"' : gesperrt) + '></button>';
       h += '<div class="txt"><div class="name">' + esc(schrittName(p)) + '</div><div class="sub">' + info +
-           (fehlt ? ' · <span style="color:var(--warn)">fehlt' + (lz ? ', Lieferzeit ' + werktageText(lz) : '') + '</span>' : (p.code && !istLeistung(p.code) ? ' · vorhanden' : '')) + '</div></div>';
+           (fehlt ? ' · ' + fehltText(p.code, lz, bestelltCodes.indexOf(p.code) >= 0) : (p.code && !istLeistung(p.code) ? ' · vorhanden' : '')) + '</div></div>';
       if(p.code && !istLeistung(p.code)) h += '<input type="number" class="menge" min="0" step="any" inputmode="decimal" value="' + num(p.menge) + '" data-c="posMenge" data-x="' + p.id + '" aria-label="Menge ' + esc(schrittName(p)) + ' — 0 gibt frei"' + gesperrt + ' style="width:62px;min-height:38px;padding:4px 6px;text-align:right">';
       h += '<button class="btn small" data-a="posWeg" data-x="' + p.id + '" aria-label="' + esc(schrittName(p)) + ' entfernen"' + gesperrt + '>✕</button>';
     }

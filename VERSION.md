@@ -1,8 +1,8 @@
 # Version
 
-**22.2.0** — 09.12.2026
+**22.2.1** — 10.12.2026
 
-Fotos an Rädern und Einzelstücken, Übergabeprotokolle (Testumgebung).
+Ticket: Teile, die in der Bestellliste als bestellt markiert sind, erscheinen im Ticket als „bestellt“ statt „Bestellen“; der Puffer rechnet mit der restlichen Lieferzeit ab dem Bestelltag (Testumgebung).
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -24,6 +24,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.2.1 | 10.12.2026 | Ticket zeigt bestellte Teile als „bestellt · kommt ca. …“ statt „Bestellen“; Puffer mit restlicher Lieferzeit ab Bestelltag; keine Migration |
 | 22.2.0 | 09.12.2026 | Fotos an Rädern und Einzelstücken (bis 3, im Foto-Speicher Neon Object Storage), Übergabeprotokolle bei Ausgabe/Rücknahme mit Zustand, Notiz, mitgegebenen Teilen und bis 6 Fotos; Aufräumen im Morgenlauf; Migration nur Funktionen |
 | 22.1.0 | 09.12.2026 | Persönlicher Link je Sportler (Zugang mit E-Mail einrichten, Umstieg alter Konten), Gruppen-Link je Standort (Sportler tragen sich selbst ein), Glocke oben mit Hinweisen; Migration nur Funktionen |
 | 22.0.0 | 09.12.2026 | Organisationen mit Standorten und Organisations-Managern, Konten mit E-Mail (Anmelden und PIN vergessen per Code über Neon Auth, Name + PIN weiter möglich), Änderungsprotokoll, zuständiger Mechaniker an Sportler und Rad, Nutzungsauswertung, neue Tabellen für 22.1–22.4; Migration |

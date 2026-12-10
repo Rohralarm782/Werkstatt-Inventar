@@ -644,13 +644,52 @@ function werktageInTagen(n, ab){
   }
   return tage;
 }
-/** Längste Lieferzeit der fehlenden Teile in Werktagen (0, wenn nichts fehlt oder keine Lieferzeit eingetragen ist). */
-function beschaffungWerktage(t){
-  return fehlend(t).reduce((max, c) => Math.max(max, num((artikel(c) || {}).lieferzeit_tage)), 0);
+/* Bestellte Teile im Ticket (ab 22.2.1): Offene Bestellungen aus der Bestellliste decken die
+   Fehlmengen der Tickets, älteste Tickets zuerst. Ein gedecktes Teil fehlt weiter (es ist ja noch
+   nicht da), muss aber nicht mehr bestellt werden; der Puffer rechnet dann mit der restlichen
+   Lieferzeit ab dem Bestelltag statt mit der vollen Lieferzeit ab heute. */
+/** Offene Bestellungen eines Artikels: Summe und letzter Bestelltag (null, wenn nichts bestellt ist). */
+function offeneBestellung(code){
+  const o = (DB.bestellungen||[]).filter(b => b.code === code);
+  if(!o.length) return null;
+  return { menge:o.reduce((m, b) => m + num(b.menge), 0), am:o.map(b => String(b.bestellt_am || "").slice(0, 10)).sort().pop() };
 }
-/** Dieselbe Lieferzeit in Kalendertagen ab heute — damit rechnet der Puffer. */
+/** Wie viel von code fehlt diesem Ticket am Arbeitsort? */
+function fehlMenge(t, code){
+  const bedarf = positionen(t.id).filter(p => p.code === code).reduce((m, p) => m + num(p.menge), 0);
+  return Math.max(0, bedarf - greifbar(code, t.arbeitsort, t.id));
+}
+/** Fehlende Codes dieses Tickets, die schon durch offene Bestellungen gedeckt sind. */
+function bestelltFehlend(t){
+  return fehlend(t).filter(c => {
+    const o = offeneBestellung(c); if(!o) return false;
+    const vorher = (DB.tickets||[]).filter(x => x.id < t.id).reduce((m, x) => m + fehlMenge(x, c), 0);
+    return o.menge >= vorher + fehlMenge(t, c) - 1e-9;
+  });
+}
+/** Fehlende Codes, die noch bestellt (oder besorgt) werden müssen. */
+function zuBestellen(t){
+  const b = bestelltFehlend(t);
+  return fehlend(t).filter(c => b.indexOf(c) < 0);
+}
+/** Voraussichtlicher Liefertag eines bestellten Teils (YYYY-MM-DD): Bestelltag + Lieferzeit in Werktagen. */
+function lieferTag(code){
+  const o = offeneBestellung(code); if(!o || !o.am) return null;
+  const ab = new Date(o.am + "T00:00:00"); if(isNaN(ab)) return null;
+  ab.setDate(ab.getDate() + werktageInTagen(num((artikel(code) || {}).lieferzeit_tage), ab));
+  return ab.getFullYear() + "-" + String(ab.getMonth() + 1).padStart(2, "0") + "-" + String(ab.getDate()).padStart(2, "0");
+}
+/** Längste Lieferzeit der noch zu bestellenden Teile in Werktagen (0, wenn nichts fehlt, alles bestellt ist oder keine Lieferzeit eingetragen ist). */
+function beschaffungWerktage(t){
+  return zuBestellen(t).reduce((max, c) => Math.max(max, num((artikel(c) || {}).lieferzeit_tage)), 0);
+}
+/** Kalendertage bis die bestellten Teile da sein sollten (0, wenn überfällig oder nichts bestellt). */
+function lieferungTage(t){
+  return bestelltFehlend(t).reduce((max, c) => Math.max(max, num(tageBis(lieferTag(c)))), 0);
+}
+/** Beschaffung in Kalendertagen ab heute — damit rechnet der Puffer. */
 function beschaffung(t){
-  return werktageInTagen(beschaffungWerktage(t));
+  return Math.max(werktageInTagen(beschaffungWerktage(t)), lieferungTage(t));
 }
 /** Schätzung der noch offenen Schritte (null ohne Zeitangaben). */
 function ticketSchaetzung(t){ return typeof schaetzung === "function" ? schaetzung(positionen(t.id)) : null; }

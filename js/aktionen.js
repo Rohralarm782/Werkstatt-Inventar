@@ -32,7 +32,8 @@ function reservieren(code){
            const tt = ticket(t.id);
            const menge = tt ? positionen(tt.id).filter(p => p.code === code).reduce((s, p) => s + num(p.menge), 0) : 1;
            return name + (menge > 1 ? " — jetzt " + zahl(menge) + "×" : "") +
-                  (tt && fehlend(tt).indexOf(code) >= 0 ? " — fehlt, muss besorgt werden" : " reserviert");
+                  (tt && zuBestellen(tt).indexOf(code) >= 0 ? " — fehlt, muss besorgt werden" :
+                   tt && fehlend(tt).indexOf(code) >= 0 ? " — fehlt, ist bestellt" : " reserviert");
          });
 }
 function tAendern(felder, meldung){
