@@ -343,6 +343,7 @@ function mehrGruppen(){
   if(darf("arbeiten")) ich.push(["benachrichtigungen", "Benachrichtigungen", pushMehrText]);
   ich.push(["datenschutz", "Datenschutz", () => "Welche Daten die App speichert"]);
   ich.push(["impressum", "Impressum", () => "Wer die App betreibt"]);
+  if(darf("manager")) ich.push(["spenden", "App unterstützen", () => "Spende für Datenbank und Betrieb"]);
   personen.push(["sportler", "Sportler &amp; Kostenträger", () => { const k = ktListe().length; return sportlerListe().length + " Sportler · " + k + " Kostenträger" + (darf("manager") ? " · Zugänge, Rad-Nummern" : ""); }]);
   if(darf("manager")) personen.push(["konten", "Team", () => "Konten und Rollen · Personen einladen, PIN zurücksetzen"]);
   if(darf("arbeiten") || rolle() === "geschaeftsstelle") personen.push(["partner", "Partner-Werkstätten", () => (Array.isArray(partnerCache) ? partnerCache.length + " Partner · " : "") + "Räder leihen und verleihen"]);   // ab 22.3.0
@@ -361,6 +362,7 @@ function mehrGruppen(){
   sonst.push(["etiketten", "Etiketten &amp; Druckliste", () => { const n = drucklisteAnzahl(); return n ? "Druckliste · " + n + " Etikett" + (n === 1 ? "" : "en") : "QR-Codes für Räder, Teile, Regale"; }]);
   sonst.push(["export", "Export", () => "CSV für Excel und Sicherung"]);
   if(darf("admin")) admin.push(["werkstaetten", "Werkstätten", () => ICH.orgs_offen ? ICH.orgs_offen + " im Probebetrieb · Freigabe" : "Alle Organisationen, Freigabe neuer Werkstätten"]);
+  if(darf("admin")) admin.push(["verbrauch", "Rechenzeit &amp; Speicher", () => "Auslastung des Datenbank-Tarifs, Anteil je Werkstatt"]);
   if(darf("admin")) admin.push(["standorte", "Standorte", () => "Übersicht, Werkstatt-Manager einladen"]);
   if(darf("admin")) admin.push(["vorgaben", "Vorgaben für alle Standorte", () => "Radtypen, Kategorien, Tag-Gruppen, Merkmale"]);
   return [["Ich", ich], ["Personen", personen], ["Abrechnung", abr], ["Werkstatt einrichten", werkstatt], ["Sonstiges", sonst], ["Gesamt-Admin", admin]].filter(x => x[1].length);
@@ -371,7 +373,7 @@ function mehrView(){
     let h = '<button class="btn small zurueck" data-a="mehrZu">← Mehr</button><h2 class="sec" style="margin-top:0">' + (titel ? titel[1] : "") + '</h2>';
     if(offline) return h + '<div class="leer">Offline — erst wieder mit Netz.</div>';
     const v = view.mehr;
-    return h + (v === "rechnungen" ? rechnungenVerw() : v === "sportler" ? sportlerVerw() : v === "artikel" ? artikelVerw() : v === "tags" ? ukVerw() : v === "konten" ? kontenVerw() : v === "briefkopf" ? briefkopfVerw() : v === "radnummern" ? radNummernVerw() : v === "standorte" ? standorteVerw() : v === "werkstaetten" ? orgsVerw() : v === "vorgaben" ? vorgabenVerw() : v === "lagerorte" ? lagerorteVerw() : v === "benachrichtigungen" ? pushVerw() : v === "datenschutz" ? datenschutzHtml() : v === "impressum" ? impressumHtml() : v === "organisation" ? orgView() : v === "protokoll" ? protokollView() : v === "partner" ? partnerView() :
+    return h + (v === "rechnungen" ? rechnungenVerw() : v === "sportler" ? sportlerVerw() : v === "artikel" ? artikelVerw() : v === "tags" ? ukVerw() : v === "konten" ? kontenVerw() : v === "briefkopf" ? briefkopfVerw() : v === "radnummern" ? radNummernVerw() : v === "standorte" ? standorteVerw() : v === "werkstaetten" ? orgsVerw() : v === "vorgaben" ? vorgabenVerw() : v === "lagerorte" ? lagerorteVerw() : v === "benachrichtigungen" ? pushVerw() : v === "datenschutz" ? datenschutzHtml() : v === "impressum" ? impressumHtml() : v === "spenden" ? spendenHtml() : v === "verbrauch" ? verbrauchView() : v === "organisation" ? orgView() : v === "protokoll" ? protokollView() : v === "partner" ? partnerView() :
                 v === "etiketten" ? etikettenVerw() : v === "termine" ? termineView() : exportVerw());
   }
   let h = "";
@@ -1382,6 +1384,56 @@ function impressumHtml(){
     '<h3>Hinweis</h3><p>Die Werkstatt-App ist ein privates, nicht-kommerzielles Projekt. Sie wird von keinem Verein oder Verband betrieben. ' +
     'Für die Inhalte, die Werkstätten und ihre Mitglieder in der App eintragen, sind diese selbst verantwortlich.</p>' +
     '</div>';
+}
+/* ===============================================================
+   Rechenzeit und Spenden (ab 22.5.0)
+   Der Morgenlauf trägt einmal am Tag den Verbrauch des Neon-Projekts ein.
+   Gesamt-Admin: Auslastung und grober Anteil je Werkstatt. Werkstatt-Manager:
+   ab 60 % der Monats-Rechenzeit (Stand oder Hochrechnung) ein Spendenhinweis.
+   ===============================================================*/
+const SPENDEN_URL = "https://www.paypal.com/donate/?business=Hauke.Schwarm%40gmx.de&currency_code=EUR&item_name=Werkstatt-App";
+function spendenHtml(){
+  return '<div class="card text"><p style="margin-top:0">Die Werkstatt-App ist ein privates, nicht-kommerzielles Projekt. Sie läuft auf einem kostenlosen Datenbank-Tarif, ' +
+    'der nur eine bestimmte Rechenzeit im Monat enthält. Je mehr Werkstätten mitmachen, desto eher reicht das nicht mehr, und ein bezahlter Tarif wird nötig.</p>' +
+    '<p>Wenn euch die App hilft, freut sich der Betreiber über eine kleine Spende — einmalig, freiwillig, ohne Gegenleistung. Eine Spendenquittung gibt es nicht.</p>' +
+    '<a class="btn primary voll" href="' + SPENDEN_URL + '" target="_blank" rel="noopener">Mit PayPal spenden</a></div>';
+}
+let verbrauchCache;   // undefined | "laedt" | "fehler" | {...}
+async function ladeVerbrauch(){
+  if(verbrauchCache === "laedt") return;
+  verbrauchCache = "laedt";
+  try{ verbrauchCache = await rpc("verbrauch"); }catch(e){ verbrauchCache = "fehler"; toast(e.message, true); }
+  render();
+}
+function verbrauchBalken(lbl, wert, max, einheit, extra){
+  const p = max ? Math.min(100, Math.round(wert / max * 100)) : 0;
+  const farbe = p >= 80 ? "var(--sprint)" : p >= 60 ? "var(--warn)" : "var(--ok)";
+  return '<div style="margin:10px 0"><div class="row" style="gap:8px"><strong style="flex:1">' + lbl + '</strong><span>' + String(wert).replace(".", ",") + ' / ' + max + ' ' + einheit + ' · ' + p + ' %</span></div>' +
+         '<div class="fortschritt"><div style="width:' + p + '%;background:' + farbe + '"></div></div>' + (extra ? '<span class="sub">' + extra + '</span>' : '') + '</div>';
+}
+function verbrauchView(){
+  if(verbrauchCache === undefined){ ladeVerbrauch(); return '<div class="leer">Lädt…</div>'; }
+  if(verbrauchCache === "laedt") return '<div class="leer">Lädt…</div>';
+  if(verbrauchCache === "fehler") return '<div class="leer">Konnte nicht geladen werden. <button class="btn small" data-a="geheMehr" data-x="verbrauch">nochmal</button></div>';
+  const v = verbrauchCache;
+  let h = '';
+  if(!v.gemessen){
+    h += '<div class="card"><p style="margin-top:0">Noch keine Messung. Der Morgenlauf trägt den Verbrauch einmal am Tag ein, sobald das GitHub-Secret <strong>NEON_API_KEY</strong> eingerichtet ist ' +
+         '(und erst nach dem Gang auf main, weil der Morgenlauf nur dort läuft).</p></div>';
+  } else {
+    h += '<div class="card"><span class="lbl">Monat ' + deLang(v.periode_start) + ' – ' + deLang(new Date(new Date(v.periode_ende) - 864e5).toISOString().slice(0, 10)) + '</span>' +
+         verbrauchBalken("Rechenzeit", v.cu_h, v.limit_cu_h, "CU-h", v.hochrechnung != null ? "Hochrechnung bis Monatsende: etwa " + v.hochrechnung + " %" + (v.hochrechnung >= 60 ? " — Werkstatt-Manager sehen den Spendenhinweis" : "") : "Hochrechnung ab dem 7. Tag des Monats") +
+         verbrauchBalken("Datenbank", v.db_mb, v.db_limit_mb, "MB") +
+         verbrauchBalken("Datenübertragung", v.transfer_gb, v.transfer_limit_gb, "GB") +
+         '<p class="sub" style="margin:6px 0 0">Datenbank wach: ' + String(v.aktiv_h).replace(".", ",") + ' h · gemessen ' + de(v.gemessen) + ' · Grenzen des kostenlosen Neon-Tarifs</p></div>';
+  }
+  const o = (v.orgs || []).filter(x => x.tickets + x.buchungen > 0);
+  h += '<h3 class="sec">Aktivität je Werkstatt (30 Tage)</h3><div class="card">';
+  if(!o.length) h += '<div class="sub">Keine Tickets oder Buchungen in den letzten 30 Tagen.</div>';
+  o.forEach(x => h += '<div class="row" style="gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1"><strong>' + esc(x.name) + '</strong> <span class="sub">' + esc(x.kuerzel) + '</span></span>' +
+                      '<span class="sub">' + x.tickets + ' Tickets · ' + x.buchungen + ' Buchungen</span><span class="chip grau">' + x.anteil + ' %</span></div>');
+  h += '</div><p class="sub">Grober Anhaltspunkt, wer wie viel Last erzeugt: Tickets und Buchungen, nicht die echte Rechenzeit je Werkstatt.</p>';
+  return h;
 }
 function impressumZeigen(){ modal('<h2 class="sec" style="margin-top:0">Impressum</h2>' + impressumHtml() + '<button class="btn voll" data-a="modalZu">Schließen</button>'); }
 /** Als Fenster (Link unten auf der Seite, auch ohne Anmeldung). */

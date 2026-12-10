@@ -67,6 +67,7 @@ jobs:
         env:
           NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
           PUSH_TEST_NAME: ${{ github.event.inputs.test_an }}
           PUSH_TROCKEN: ${{ github.event.inputs.nur_anzeigen == 'true' && '1' || '' }}
         run: node tools/push-morgen.js

@@ -73,7 +73,7 @@ function sitzungUebernehmen(r){
 /* ---------- Rollen in der Oberfläche ----------
    Die Datenbank prüft jede Änderung selbst. Die App blendet nur aus,
    was die Rolle nicht darf, damit niemand ins Leere tippt. */
-const IMMER_OK = ["orgStatus","regStart","regMailOk","regCodeOk","regZurueck","impressum","partnerVerbinden","linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSportler","anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmTaste","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
+const IMMER_OK = ["spendeSpaeter","orgStatus","regStart","regMailOk","regCodeOk","regZurueck","impressum","partnerVerbinden","linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSportler","anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmTaste","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
   "kontoMenue","kontoAktiv","kontoAustragen","kontoAlleAus","personEintragen","standortWechseln","standortWahl","pinAendern","pinAendernOk","abmelden",
   "geraetEinstellen","geraetModus","werWahl","werWahlAbbrechen","codeKopieren","codeTeilen",
   "kontNeu","kontNeuOk","kontBearbeiten","kontSpeichern","kontCode","kontAktiv","sportlerZugang","standortNeu","standortNeuOk","standortHin",

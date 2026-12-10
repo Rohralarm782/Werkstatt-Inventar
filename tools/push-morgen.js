@@ -20,8 +20,16 @@
    entfernen (medien_loeschliste/medien_entfernt; die Lösch-Links signiert
    die Datenbank, der Lauf braucht keine eigenen Speicher-Zugangsdaten).
 
+   Ab 22.5.0 außerdem einmal am Tag: Verbrauch des Neon-Projekts (Rechenzeit,
+   Datenübertragung) über die Neon-API holen und in die Datenbank eintragen
+   (verbrauch_eintragen). Daraus zeigt die App dem Gesamt-Admin die Auslastung
+   und Werkstatt-Managern ab 60 % einen Spendenhinweis.
+
    Umgebung:
      NEON_DATABASE_URL   Verbindung zur Neon-Datenbank (GitHub-Secret)
+     NEON_API_KEY        Neon-API-Schlüssel nur zum Lesen des Verbrauchs (GitHub-Secret, ab 22.5.0;
+                         fehlt er, wird der Schritt übersprungen)
+     NEON_PROJECT_ID     Neon-Projekt (Standard: crimson-rice-77131931)
      VAPID_PRIVATE_KEY   privater Push-Schlüssel (GitHub-Secret)
      TZ=Europe/Berlin    (setzt der Workflow) — „heute“ wie in der App
    Zum Testen:
@@ -261,6 +269,26 @@ async function main(){
       }catch(x){
         if(/medien_loeschliste.*does not exist/.test(x.message)) console.log("Fotos: Migration 22.2.0 noch nicht ausgeführt");
         else { fehler++; console.log("✗ Fotos aufräumen: " + x.message); }
+      }
+    }
+
+    // Ab 22.5.0: Verbrauch des Neon-Projekts einmal am Tag eintragen. Nicht im Test.
+    if(!TEST_NAME && !TROCKEN && process.env.NEON_API_KEY){
+      try{
+        if((await db.query("select verbrauch_faellig() as f")).rows[0].f){
+          const pid = process.env.NEON_PROJECT_ID || "crimson-rice-77131931";
+          const r = await fetch("https://console.neon.tech/api/v2/projects/" + encodeURIComponent(pid),
+                                { headers:{ Authorization:"Bearer " + process.env.NEON_API_KEY.trim(), Accept:"application/json" } });
+          if(!r.ok) throw new Error("Neon-API HTTP " + r.status);
+          const p = (await r.json()).project || {};
+          const v = { compute_s:p.compute_time_seconds, active_s:p.active_time_seconds, transfer_bytes:p.data_transfer_bytes,
+                      periode_start:p.consumption_period_start, periode_ende:p.consumption_period_end, limit_cu_h:100 };
+          await db.query("select verbrauch_eintragen($1::jsonb)", [JSON.stringify(v)]);
+          console.log("Verbrauch: " + (Number(v.compute_s || 0) / 3600).toFixed(1) + " CU-h seit " + String(v.periode_start || "?").slice(0, 10));
+        }
+      }catch(x){
+        if(/verbrauch_faellig.*does not exist/.test(x.message)) console.log("Verbrauch: Migration 22.5.0 noch nicht ausgeführt");
+        else { fehler++; console.log("✗ Verbrauch: " + x.message); }
       }
     }
 

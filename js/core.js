@@ -837,6 +837,11 @@ function renderBanner(){
     const tage = Math.ceil((new Date(meinSt.probe_bis) - Date.now()) / 864e5);
     if(tage <= 7) h += '<div class="banner gelb kurz"><span>Probebetrieb noch ' + Math.max(tage, 0) + (tage === 1 ? ' Tag' : ' Tage') + '. Der Betreiber gibt eure Werkstatt in der Zeit frei.</span></div>';
   }
+  // Spendenhinweis (ab 22.5.0): Monats-Rechenzeit ab 60 %, nur Werkstatt-Manager, „später“ = 30 Tage Ruhe
+  if(ICH && ICH.spenden_hinweis && darf("manager") && !ICH.gesamt_admin && Number(localStorage.getItem("wSpendeSpaeter") || 0) < Date.now()){
+    h += '<div class="banner gelb kurz"><span>Die App läuft auf einem kostenlosen Tarif, der diesen Monat knapp wird. Hilft sie euch? Eine kleine Spende hält sie am Laufen.</span>' +
+         '<span><button class="btn small" data-a="geheMehr" data-x="spenden">mehr</button> <button class="btn small link" data-a="spendeSpaeter">später</button></span></div>';
+  }
   if(ICH && ICH.orgs_eilig && darf("admin")){
     h += '<div class="banner gelb kurz"><span>' + ICH.orgs_eilig + (ICH.orgs_eilig === 1 ? ' neue Werkstatt wartet' : ' neue Werkstätten warten') + ' auf Freigabe.</span>' +
          '<button class="btn small" data-a="geheMehr" data-x="werkstaetten">ansehen</button></div>';
