@@ -373,6 +373,7 @@ const A = {
   },
   grWahlOk: x => { const z = grWahlZiel; if(!z) return; const gr = z.l[Number(x)]; grWahlZiel = null; modalZu(); if(gr != null) z.cb(gr); },
   kofferMenge: x => { const [c, o] = x.split("|"); formKofferMenge(c, o); },
+  kofferSollSpeichern: x => { const e = $("fSoll"); if(e && String(e.value).trim() !== "") C.kofferSoll(e.value, x); },   // Soll im Fenster (ab 22.2.2)
   kofferMengeRein: x => {
     const [c, o] = x.split("|"), m = zahlOderNull("fMenge"), gr = hatGroessen(c) ? wert("fGr") : "";
     if(!m || m <= 0){ toast("Menge fehlt.", true); return; }
@@ -1203,7 +1204,7 @@ const C = {
     const [c, o] = x.split("|"), s = Number(String(v).replace(",", "."));
     if(isNaN(s) || s < 0) return;
     if(s === 0){ A.kofferWeg(x); return; }
-    aktion(() => aendern("koffer_soll", "code=eq." + encodeURIComponent(c) + "&ort=eq." + encodeURIComponent(o), { soll:s }));
+    aktion(() => aendern("koffer_soll", "code=eq." + encodeURIComponent(c) + "&ort=eq." + encodeURIComponent(o), { soll:s }), "Soll gespeichert");
   },
   kofferNeu: (v, x) => { if(v) aktion(() => neuIn("koffer_soll", { code:v, ort:x, soll:1 }), "Zur Packliste hinzugefügt"); },
   stueckOrt: (v, x) => {

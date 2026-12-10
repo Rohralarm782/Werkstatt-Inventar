@@ -78,38 +78,46 @@ function lagerView(){
 
 /** Merkmale eines Artikels als kleine Zeile (ab 21.0.0) */
 function mkZeile(a){ const t = a ? mkText(a, zielVon("artikel", a)) : ""; return t ? '<br><span class="sub" style="font-size:12px">' + esc(t) + '</span>' : ''; }
-/** Eine Zeile der Lager-Liste */
+/** Tags als eine schlichte Textzeile statt Kästchen (Lager-Liste, ab 22.2.2) */
+function tagText(ids){ const n = ids.map(id => (tagNachId(id) || {}).name).filter(Boolean); return n.length ? ' · ' + esc(n.join(" · ")) : ""; }
+/** Eine Zeile der Lager-Liste (ab 22.2.2 schlanker: Nummer und Tags in einer kleinen Zeile,
+    Bestand mit frei und „bestellen“ in einer Zeile, Verteilung neben dem Balken) */
 function lagerZeile(b, zuBestellen, gesperrt, imOrt, zusatz){
   let h = "";
   const leistung = b.art === "Pauschale";
   const vt = verteilung(b);
   const knapp = !leistung && (num(b.frei) <= 0 || zuBestellen[b.code]);
-  h += '<div class="eintrag"><button class="lzeile" data-a="artikelMenue" data-x="' + esc(b.code) + '"><strong>' + esc(b.name) + '</strong> <span class="sub">' + esc(b.code) + '</span>' + tagChips(alleTagsVon("artikel", b.code)) + mkZeile(artikel(b.code)) + '<br>';
-  if(leistung) h += '<span class="sub">Leistung · ' + eur(b.preis) + '</span>';
+  const klein = t => '<span class="lz-klein">' + t + '</span>';
+  h += '<div class="eintrag lz"><button class="lzeile" data-a="artikelMenue" data-x="' + esc(b.code) + '"><strong class="lz-name">' + esc(b.name) + '</strong>' +
+       klein(esc(b.code) + tagText(alleTagsVon("artikel", b.code)));
+  const mk = artikel(b.code) ? mkText(artikel(b.code), zielVon("artikel", artikel(b.code))) : "";
+  if(mk) h += klein(esc(mk));
+  if(leistung) h += '<span class="sub lz-zeile">Leistung · ' + eur(b.preis) + '</span>';
   else {
-    h += '<span class="sub">' + (imOrt ? '<strong style="color:var(--ink)">' + zahl(amOrt(b, imOrt)) + ' ' + esc(b.einheit) + ' in ' + esc(imOrt) + '</strong> · ' + zahl(b.gesamt) + ' gesamt'
-                                       : '<strong style="color:var(--ink)">' + zahl(b.gesamt) + ' ' + esc(b.einheit) + ' im Lager</strong>');
-    h += ' · <strong style="color:' + (knapp ? "var(--sprint)" : "var(--ok)") + '">' + zahl(b.frei) + ' frei</strong>';
-    if(num(b.reserviert)) h += ' · ' + zahl(b.reserviert) + ' reserviert';
-    h += '</span>';
-    // Verteilung, sobald nicht alles in der Werkstatt liegt
+    const off = (DB.bestellungen||[]).filter(o => o.code === b.code);
+    // Teile nicht mitten im Wort umbrechen, nur zwischen den Angaben
+    const teile = [imOrt ? '<strong style="color:var(--ink)">' + zahl(amOrt(b, imOrt)) + ' ' + esc(b.einheit) + ' in ' + esc(imOrt) + '</strong>' : '<strong style="color:var(--ink)">' + zahl(b.gesamt) + ' ' + esc(b.einheit) + '</strong>'];
+    if(imOrt) teile.push(zahl(b.gesamt) + ' gesamt');
+    teile.push('<strong style="color:' + (knapp ? "var(--sprint)" : "var(--ok)") + '">' + zahl(b.frei) + ' frei</strong>');
+    if(num(b.reserviert)) teile.push(zahl(b.reserviert) + ' reserviert');
+    if(off.length) teile.push('<span style="color:var(--warn)">bestellt ' + off.map(o => zahl(o.menge) + ' am ' + de(o.bestellt_am)).join(", ") + '</span>');
+    else if(zuBestellen[b.code]) teile.push('<span style="color:var(--warn)">' + zahl(zuBestellen[b.code]) + ' bestellen</span>');
+    h += '<span class="sub lz-zeile">' + teile.map(t => '<span class="nw">' + t + '</span>').join(' · ') + '</span>';
+    // Verteilung, sobald nicht alles in der Werkstatt liegt: Balken und Orte in einer Zeile
     if(vt.length > 1 || (vt.length === 1 && vt[0][0] !== HAUPT)){
-      h += '<br><span class="sub" style="font-size:12px">' + esc(vt.map(x => x[0] + " " + zahl(x[1])).join(" · ")) + '</span>' + aufteilungsBalken(b, knapp, zuBestellen[b.code]);
+      h += '<span class="lz-vert">' + aufteilungsBalken(b, knapp, zuBestellen[b.code]) + '<span class="lz-klein">' + esc(vt.map(x => x[0] + " " + zahl(x[1])).join(" · ")) + '</span></span>';
     }
-    if(hatGroessen(b.code) && verliehen(b.code)) h += '<br><span class="sub" style="font-size:12px">' + zahl(verliehen(b.code)) + ' verliehen</span>';
+    if(hatGroessen(b.code) && verliehen(b.code)) h += klein(zahl(verliehen(b.code)) + ' verliehen');
     // Werkstattmaterial mit Größen (ab 21.4.0): Bestand je Größe, unter Mindestbestand rot
     if(hatGroessen(b.code) && !istKleidung(b.code)){
       const a = artikel(b.code);
-      h += '<br><span class="sub" style="font-size:12px">' + grImLager(b.code).map(([g, n]) => {
+      h += klein(grImLager(b.code).map(([g, n]) => {
         const knappGr = g && n < mindestGr(a, g);
         return '<span style="' + (knappGr ? 'color:var(--sprint);font-weight:700' : '') + '">' + esc(grName(g)) + ' ' + zahl(n) + '</span>';
-      }).join(" · ") + '</span>';
+      }).join(" · "));
     }
-    const off = (DB.bestellungen||[]).filter(o => o.code === b.code);
-    if(off.length) h += '<br><span class="sub" style="color:var(--warn)">bestellt ' + off.map(o => zahl(o.menge) + ' am ' + de(o.bestellt_am)).join(", ") + '</span>';
-    else if(zuBestellen[b.code]) h += '<br><span class="sub" style="color:var(--warn)">zu bestellen: ' + zahl(zuBestellen[b.code]) + ' ' + esc(b.einheit) + '</span>';
   }
-  if(zusatz) h += '<br><span class="sub" style="font-size:12px">' + esc(zusatz) + '</span>';
+  if(zusatz) h += klein(esc(zusatz));
   if(!leistung && istWMat(b.code))
     return h + '</button><div class="knoepfe"><button class="btn small" data-a="wEntnahme" data-x="' + esc(b.code) + '" aria-label="Eins entnehmen: ' + esc(b.name) + '"' + gesperrt + ' style="min-width:46px;font-size:20px">−</button></div></div>';
   h += '</button><div class="knoepfe"><button class="btn small" data-a="formAusgabe" data-x="' + esc(b.code) + '"' + gesperrt + '>' + (leistung ? "Buchen" : istKleidung(b.code) ? "Ausleihen" : "Ausgeben") + '</button>';
@@ -482,25 +490,26 @@ function kofferDetail(ort){
   }
   h += '<div class="card">';
   if(zeilen.length){
-    h += '<div class="tabwrap"><table class="ktab"><thead><tr><th>Artikel</th><th>Soll</th><th>Ist</th><th>fehlt</th><th></th></tr></thead><tbody>';
+    // Packliste (ab 22.2.2): eine schlanke Zeile je Artikel — Name mit Stand, rechts −/+;
+    // Antippen des Namens öffnet das Fenster für Soll, Menge und Entfernen.
+    h += '<div class="kliste">';
     zeilen.forEach(k => {
       // Artikel mit Größen (ab 21.4.0): was im Koffer je Größe liegt
       const grK = hatGroessen(k.code) ? groessenSpalten(k.code, ort).filter(g => amOrtGr(k.code, ort, g) !== 0).map(g => grName(g) + " " + zahl(amOrtGr(k.code, ort, g))) : [];
-      h += '<tr class="' + (num(k.fehlt) > 0 ? "low" : "") + '"><td>' + esc(k.name) + (grK.length ? '<br><span class="sub" style="font-size:12px">' + esc(grK.join(" · ")) + '</span>' : '') + '</td>';
-      h += '<td><input type="number" min="0" step="any" value="' + num(k.soll) + '" data-c="kofferSoll" data-x="' + esc(k.code) + '|' + ort + '" style="width:64px;min-height:36px;padding:4px 6px"' + gesperrt + '></td>';
-      const ein = (artikel(k.code) || {}).einheit || "";
-      h += '<td class="mono"><strong>' + zahl(k.ist) + '</strong>' + (ein && ein !== "Stück" ? ' <span class="sub">' + esc(ein) + '</span>' : '') + '</td>';
-      h += '<td class="mono" style="color:' + (num(k.fehlt) > 0 ? "var(--sprint)" : "var(--ink-2)") + '">' + (num(k.fehlt) > 0 ? zahl(k.fehlt) : "–") + '</td>';
-      h += '<td class="akt" style="white-space:nowrap"><button class="btn small" data-a="kofferRein" data-x="' + esc(k.code) + '|' + ort + '"' + gesperrt + '>+1</button> ' +
-           '<button class="btn small" data-a="kofferRaus" data-x="' + esc(k.code) + '|' + ort + '"' + gesperrt + '>−1</button> ' +
-           '<button class="btn small" data-a="kofferMenge" data-x="' + esc(k.code) + '|' + ort + '"' + gesperrt + '>Menge…</button> ' +
-           '<button class="btn small" data-a="kofferWeg" data-x="' + esc(k.code) + '|' + ort + '" title="aus der Packliste entfernen" aria-label="' + esc(k.name) + ' aus der Packliste entfernen"' + gesperrt + '>✕</button></td></tr>';
+      const ein = (artikel(k.code) || {}).einheit || "", fehlt = num(k.fehlt) > 0, x = esc(k.code) + '|' + esc(ort);
+      h += '<div class="kzeile' + (fehlt ? ' low' : '') + '">' +
+           '<button class="kname" data-a="kofferMenge" data-x="' + x + '"' + gesperrt + '><span class="titel">' + esc(k.name) + '</span>' +
+           '<span class="sub">' + (fehlt ? '<span class="kfehlt">fehlt ' + zahl(k.fehlt) + '</span> · ' : '') + 'Soll ' + zahl(k.soll) + (ein && ein !== "Stück" ? ' ' + esc(ein) : '') +
+           (grK.length ? ' · ' + esc(grK.join(" · ")) : '') + '</span></button>' +
+           '<div class="kstep"><button class="btn small" data-a="kofferRaus" data-x="' + x + '" aria-label="1 aus dem Koffer zurück in die Werkstatt"' + gesperrt + '>−</button>' +
+           '<span class="kist mono' + (fehlt ? '' : ' ok') + '"><strong>' + zahl(k.ist) + '</strong>/' + zahl(k.soll) + '</span>' +
+           '<button class="btn small" data-a="kofferRein" data-x="' + x + '" aria-label="1 aus der Werkstatt in den Koffer"' + gesperrt + '>+</button></div></div>';
     });
-    h += '</tbody></table></div>';
+    h += '</div>';
     const offen = zeilen.filter(k => num(k.fehlt) > 0).length;
-    if(offen) h += '<div class="row trenn" style="gap:8px"><button class="btn primary" data-a="kofferAuffuellen" data-x="' + ort + '" style="flex:1"' + gesperrt + '>Alles Fehlende einpacken (' + offen + (offen === 1 ? ' Position' : ' Positionen') + ')</button></div>';
+    if(offen) h += '<button class="btn primary voll umbruch kauf" data-a="kofferAuffuellen" data-x="' + ort + '"' + gesperrt + '>Alles Fehlende einpacken (' + offen + (offen === 1 ? ' Position' : ' Positionen') + ')</button>';
   } else h += '<p class="sub" style="margin:0 0 6px">Noch keine Packliste.</p>';
-  h += '<div class="row trenn" style="gap:8px"><select data-c="kofferNeu" data-x="' + ort + '" style="flex:1"' + gesperrt + '><option value="">Artikel zur Packliste…</option>';
+  h += '<div class="trenn"><select data-c="kofferNeu" data-x="' + ort + '"' + gesperrt + '><option value="">+ Artikel zur Packliste…</option>';
   (DB.artikel||[]).filter(a => a.aktiv && a.art !== "Pauschale" && !istKleidung(a.code) && !zeilen.some(z => z.code === a.code)).forEach(a => h += '<option value="' + esc(a.code) + '">' + esc(a.name) + '</option>');
   h += '</select></div></div>';
   const st = (DB.stueck||[]).filter(s => s.ort === ort);
@@ -509,26 +518,31 @@ function kofferDetail(ort){
     st.forEach(s => h += '<div class="sub" style="color:var(--ink)">' + esc(s.nummer) + ' · ' + esc(s.typ) + '</div>');
     h += '</div>';
   }
-  h += '<p class="sub">✕ nimmt einen Artikel aus der Packliste (geht, wenn nichts mehr davon im Koffer liegt). +1, −1 und „Menge…“ buchen zwischen Werkstatt und Koffer um, „Alles Fehlende einpacken“ füllt jede Position bis zum Soll auf (soweit in der Werkstatt frei; Artikel mit Größen einzeln mit +1 oder „Menge…“, dort die Größe wählen). Der Lagerbestand bleibt gleich, nur „frei“ ändert sich.</p>';
+  h += '<p class="sub">Artikel antippen: Soll ändern, eine Menge umbuchen oder aus der Packliste nehmen. − und + buchen ein Stück zwischen Werkstatt und Koffer, „Alles Fehlende einpacken“ füllt bis zum Soll auf (Artikel mit Größen einzeln). Der Lagerbestand bleibt gleich, nur „frei“ ändert sich.</p>';
   const n = (DB.termine||[]).length;
-  h += '<button class="btn small link" data-a="geheMehr" data-x="termine">Rennen &amp; Termine' + (n ? ' · ' + n : '') + ' — warnt 10 Tage vorher, wenn im Koffer etwas fehlt</button>';
+  h += '<button class="btn small link umbruch" data-a="geheMehr" data-x="termine">Rennen &amp; Termine' + (n ? ' · ' + n : '') + ' — warnt 10 Tage vorher, wenn im Koffer etwas fehlt</button>';
   return h;
 }
 
-/** Beliebige Menge zwischen Werkstatt und Koffer umbuchen; Vorschlag = was fehlt. */
+/** Fenster zu einer Packlisten-Zeile: beliebige Menge zwischen Werkstatt und Koffer umbuchen
+    (Vorschlag = was fehlt); ab 22.2.2 auch Soll ändern und aus der Packliste nehmen. */
 function formKofferMenge(code, ort){
   const a = artikel(code) || { name:code, einheit:"" }, b = bestand(code);
   const k = (DB.koffer||[]).find(z => z.code === code && z.ort === ort) || {};
-  const fehlt = num(k.fehlt);
-  modal('<h3>' + esc(a.name) + ' · ' + esc(ort) + '</h3>' +
-    '<p class="sub" style="margin-top:-6px">Im Koffer ' + zahl(k.ist) + ' von ' + zahl(k.soll) + ' ' + esc(a.einheit) +
+  const fehlt = num(k.fehlt), x = esc(code) + '|' + esc(ort);
+  modal('<h3>' + esc(a.name) + '</h3>' +
+    '<p class="sub" style="margin-top:-6px">' + esc(ort) + ' · im Koffer ' + zahl(k.ist) + ' von ' + zahl(k.soll) + ' ' + esc(a.einheit) +
       ' · in der Werkstatt frei ' + zahl(b ? Math.max(greifbar(code, HAUPT, null), 0) : 0) + ' ' + esc(a.einheit) + '</p>' +
     (hatGroessen(code) ? '<div class="feld"><span class="lbl">Größe</span><select id="fGr"><option value="">— Größe wählen —</option>' +
        groessen(code).map(g => '<option value="' + esc(g) + '">' + esc(g) + ' · Werkstatt ' + zahl(amOrtGr(code, HAUPT, g)) + ' · Koffer ' + zahl(amOrtGr(code, ort, g)) + '</option>').join("") + '</select></div>' : '') +
-    '<div class="feld"><span class="lbl">Menge (' + esc(a.einheit) + ')</span><input type="number" id="fMenge" min="0" step="any" inputmode="decimal" value="' + (fehlt > 0 ? fehlt : '') + '"></div>' +
-    '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
-    '<button class="btn" data-a="kofferMengeRaus" data-x="' + esc(code) + '|' + esc(ort) + '">Zurück in Werkstatt</button>' +
-    '<button class="btn primary" data-a="kofferMengeRein" data-x="' + esc(code) + '|' + esc(ort) + '">In den Koffer</button></div>');
+    '<div class="feld"><span class="lbl">Menge umbuchen (' + esc(a.einheit) + ')</span><input type="number" id="fMenge" min="0" step="any" inputmode="decimal" value="' + (fehlt > 0 ? fehlt : '') + '"></div>' +
+    '<div class="knopfpaar"><button class="btn umbruch" data-a="kofferMengeRaus" data-x="' + x + '">Zurück in Werkstatt</button>' +
+    '<button class="btn primary umbruch" data-a="kofferMengeRein" data-x="' + x + '">In den Koffer</button></div>' +
+    '<div class="feld trenn" style="margin-top:14px"><span class="lbl">Soll in der Packliste (' + esc(a.einheit) + ')</span>' +
+    '<div class="row" style="gap:8px"><input type="number" id="fSoll" min="0" step="any" inputmode="decimal" value="' + num(k.soll) + '" style="flex:1;min-width:0">' +
+    '<button class="btn" data-a="kofferSollSpeichern" data-x="' + x + '">Speichern</button></div></div>' +
+    '<div class="row wrapr" style="gap:8px"><button class="btn small link" data-a="kofferWeg" data-x="' + x + '">Aus der Packliste nehmen</button><span class="sp"></span>' +
+    '<button class="btn" data-a="modalZu">Abbrechen</button></div>');
   setTimeout(() => { const e = $("fMenge"); if(e){ e.focus(); e.select(); } }, 50);
 }
 function kofferUmbuchen(code, von, nach, menge, meldung, gr){

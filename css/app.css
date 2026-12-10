@@ -270,17 +270,37 @@
   td{padding:9px 5px;border-bottom:1px solid var(--line);font-size:14px;text-align:right}
   tr.low td{background:#FFF7F8}
   .tabwrap{overflow-x:auto}
-  /* Koffer-Packliste auf schmalen Handys (ab 21.5.0): Knöpfe in eine eigene Zeile unter dem Artikel */
-  @media (max-width:560px){
-    table.ktab, table.ktab thead, table.ktab tbody{display:block}
-    table.ktab tr{display:grid;grid-template-columns:minmax(0,1fr) 70px 62px 44px;column-gap:4px;align-items:center;border-bottom:1px solid var(--line)}
-    table.ktab tr.low{background:#FFF7F8}
-    table.ktab th, table.ktab td{border-bottom:none;min-width:0}
-    table.ktab th{overflow:hidden;letter-spacing:.04em;padding-left:2px;padding-right:2px}
-    table.ktab th:last-child{display:none}
-    table.ktab td:first-child{overflow-wrap:anywhere}
-    table.ktab td.akt{grid-column:1/-1;padding-top:0;text-align:right}
-  }
+  /* Koffer-Packliste (ab 22.2.2): eine schlanke Zeile je Artikel, rechts −/Ist/+ */
+  .kliste{margin:-4px 0 0}
+  .kzeile{display:flex;align-items:center;gap:8px;padding:6px 6px;margin:0 -6px;border-bottom:1px solid var(--line);border-radius:8px}
+  .kzeile:last-child{border-bottom:none}
+  .kzeile.low{background:#FFF7F8}
+  .kname{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;background:none;border:none;padding:4px 0;text-align:left;cursor:pointer;color:var(--ink);font:inherit}
+  .kname .titel{font-weight:600;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+  .kname .sub{font-size:12px;line-height:1.3}
+  .kname .kfehlt{color:var(--sprint);font-weight:600}
+  .kstep{flex:0 0 auto;display:flex;align-items:center;gap:4px}
+  .kstep .btn{min-width:40px;min-height:40px;padding:0;font-size:20px;line-height:1}
+  .kist{min-width:44px;text-align:center;font-size:14px;color:var(--ink-2);white-space:nowrap}
+  .kist strong{color:var(--sprint);font-size:16px}
+  .kist.ok strong{color:var(--ok)}
+  .btn.kauf{margin-top:10px}
+  /* Lager-Liste schlanker (ab 22.2.2): kleine Zeilen statt Kästchen, Balken neben der Verteilung */
+  .liste .eintrag.lz{padding:8px 0;flex-wrap:nowrap}
+  .lz .lzeile{display:flex;flex-direction:column;gap:1px}
+  .lz .lz-name{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+  .lz .lz-klein{display:block;font-size:12px;line-height:1.3;color:var(--ink-2)}
+  .lz .lz-zeile{display:block;line-height:1.35;margin-top:2px}
+  .lz .lz-vert{display:flex;align-items:center;gap:8px;margin-top:2px}
+  .lz .lz-vert .vbar{flex:0 0 64px;margin-top:0}
+  .lz .lz-vert .lz-klein{flex:1;min-width:0}
+  .lz .knoepfe{gap:4px}
+  .lz .nw{white-space:nowrap}
+  .lz .knoepfe .btn{padding:0 10px}
+  /* Knöpfe mit langem Text dürfen umbrechen, statt die Seite zu verbreitern (ab 22.2.2) */
+  .btn.umbruch{white-space:normal;text-align:center;line-height:1.25;padding-top:8px;padding-bottom:8px;height:auto}
+  .btn.link.umbruch{text-align:left}
+  .knopfpaar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .sub.fest{color:var(--ink)}
   /* Lager → Orte (Werkstatt, Koffer als Unterbereiche) */
   .orte .zeile-btn{padding:10px 0 10px 28px}
