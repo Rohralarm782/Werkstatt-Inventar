@@ -115,6 +115,7 @@ function sportlerEinstellungen(id){
     '<button class="btn small" data-a="sportlerAbr"' + x + '>' + (s.abrechnen ? "nicht berechnen" : "berechnen") + '</button>');
   if(kt && darf("manager")) h += zeile(s.kuerzel ? "Eigene Nummern " + esc(s.kuerzel) + "-…" : "Normale Rad-Nummern",
     '<button class="btn small" data-a="ktKuerzel"' + x + '>Nummern</button>');
+  if(kt && darf("manager") && "leihe" in ((DB.raeder || [])[0] || {})) h += zeile("Selbst Werkstatt in der App?", '<button class="btn small" data-a="ktPartner"' + x + '>mit Partner verbinden</button>');   // ab 22.3.0
   if(!kt && darf("manager") && s.abrechnen && s.aktiv){
     const z = sportlerZugangStand(s);
     // ab 22.1.0: persönlicher Link statt Code; Konten ohne E-Mail bekommen damit ihre E-Mail (Umstieg)
@@ -162,10 +163,11 @@ function radGrZu(){ try{ const l = JSON.parse(localStorage.getItem("wRadGrZu") |
 function radZeile(r, sArt){
   const tk = (DB.tickets||[]).filter(t => t.rad_id === r.id), steht = tk.some(t => !t.fahrbereit);
   const info = [r.typ, mkText(r, zielRad(r.typ)), r.ort].filter(Boolean).join(" · ");
-  return '<button class="zeile-btn" data-a="radAuf" data-x="' + esc(r.id) + '"><span class="txt"><span class="titel">' + esc(r.fahrer || "ohne Fahrer") +
-         ' <span class="sub" style="font-weight:400">' + esc(r.id) + ' · ' + esc(r.bezeichnung) + '</span></span>' + (info ? '<span class="sub" style="font-size:13px">' + esc(info) + '</span>' : '') + '<span class="chips" style="margin-top:4px">' +
+  return '<button class="zeile-btn" data-a="radAuf" data-x="' + esc(r.id) + '"><span class="txt"><span class="titel">' + esc(r.fahrer || (r.leihe && r.leihe.fahrer) || "ohne Fahrer") +
+         ' <span class="sub" style="font-weight:400">' + esc(r.id) + (r.leihe && r.leihe.richtung === "geliehen" ? ' · ' + esc(r.leihe.partner) : '') + ' · ' + esc(r.bezeichnung) + '</span></span>' + (info ? '<span class="sub" style="font-size:13px">' + esc(info) + '</span>' : '') + '<span class="chips" style="margin-top:4px">' +
          (!r.aktiv ? '<span class="chip grau">inaktiv</span>' : steht ? '<span class="chip alarm">steht</span>' : '<span class="chip ok">fährt</span>') +
          (tk.length ? '<span class="chip warn">' + tk.length + ' Ticket' + (tk.length === 1 ? '' : 's') + '</span>' : '') +
+         (r.leihe && r.leihe.richtung === "verliehen" ? '<span class="chip warn">' + (r.leihe.status === "angeboten" ? "angeboten an " : "verliehen an ") + esc(r.leihe.partner) + '</span>' : '') +
          (stueckAm(r.id).length ? '<span class="chip grau">' + stueckAm(r.id).length + (stueckAm(r.id).length === 1 ? ' Teil' : ' Teile') + '</span>' : '') +
          (sArt === "geaendert" && geaendertText(r) ? '<span class="sub" style="font-size:12px;align-self:center">' + esc(geaendertText(r)) + '</span>' : '') + '</span></span>' + SVG_PFEIL + '</button>';
 }
@@ -179,6 +181,7 @@ function raederView(){
   let h = '<div class="seg" style="margin-bottom:12px">' + segBtn("rt", "raeder", "Räder · " + (DB.raeder||[]).filter(r => r.aktiv).length, view.rt) +
           segBtn("rt", "teile", "Einzelstücke · " + nTeile, view.rt) + '</div>';
   if(view.rt === "teile") return h + inventarView();
+  h += leihEntscheidungen();   // Leihangebote, gemeldete Rückgaben, Fahrerwechsel (ab 22.3.0)
   const gesperrt = offline ? " disabled" : "";
   const q = view.suche.toLowerCase();
   const sArt = sortArt("rad"), zeit = r => geaendertZeit(r);
@@ -211,8 +214,8 @@ function raederView(){
     // Gruppen nach Radtyp in der Reihenfolge der Radtypen; inaktive Räder als eigene Gruppe am Ende.
     // Bei einer Suche sind alle Gruppen offen.
     const zu = q ? [] : radGrZu(), gr = {}, reihe = [];
-    liste.forEach(r => { const k = r.aktiv ? (r.typ || "ohne Typ") : "inaktiv"; if(!gr[k]){ gr[k] = []; reihe.push(k); } gr[k].push(r); });
-    const rang = k => { if(k === "inaktiv") return 1e6; const i = radTypenAlle().map(t => t.name).indexOf(k); return i < 0 ? 1e5 : i; };
+    liste.forEach(r => { const k = !r.aktiv ? "inaktiv" : r.leihe && r.leihe.richtung === "geliehen" ? "Geliehen" : (r.typ || "ohne Typ"); if(!gr[k]){ gr[k] = []; reihe.push(k); } gr[k].push(r); });
+    const rang = k => { if(k === "inaktiv") return 1e6; if(k === "Geliehen") return 9e5; const i = radTypenAlle().map(t => t.name).indexOf(k); return i < 0 ? 1e5 : i; };
     reihe.sort((a, b) => rang(a) - rang(b) || a.localeCompare(b, "de"));
     reihe.forEach(k => {
       const offen = zu.indexOf(k) < 0, n = gr[k].length;
@@ -243,7 +246,8 @@ async function ladeVerlauf(id){
   if(view.tab === "raeder" && view.rad === id) render();
 }
 function radSeite(id){
-  const r = rad(id), gesperrt = offline ? " disabled" : "";
+  const r = rad(id), geliehen = !!(r.leihe && r.leihe.richtung === "geliehen");   // geliehenes Rad (ab 22.3.0): nur lesen
+  const gesperrt = offline || geliehen ? " disabled" : "";
   const tk = sortiert((DB.tickets||[]).filter(t => t.rad_id === id)), steht = tk.some(t => !t.fahrbereit);
   let h = '<button class="btn small zurueck" data-a="radZu">← Räder &amp; Teile</button>';
   h += '<div class="card"><div class="row wrapr"><span class="big" style="font-size:26px">' + esc(r.bezeichnung) + '</span><span class="sp"></span>' +
@@ -251,22 +255,27 @@ function radSeite(id){
   h += '<p class="sub" style="margin:2px 0 ' + (mkText(r, zielRad(r.typ)) ? '4px' : '10px') + '">' + esc([r.id, r.typ, r.marke, r.groesse ? "Größe " + r.groesse : "", r.rahmennummer ? "Rahmen " + r.rahmennummer : "", r.eigentuemer_fahrer ? "gehört dem Fahrer" : r.eigentuemer_id ? "gehört " + sportlerName(r.eigentuemer_id) : ""].filter(Boolean).join(" · ")) + '</p>';
   if(mkText(r, zielRad(r.typ))) h += '<p style="margin:0 0 10px">' + mkListe(r, zielRad(r.typ)).map(x => '<span class="chip grau" title="' + esc(x.m.name) + '">' + esc(x.m.typ === "janein" ? x.m.name + (x.v ? "" : ": nein") : x.text) + '</span>').join(" ") + '</p>';
   if(r.notiz && String(r.notiz).trim()) h += '<p style="margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere"><span class="lbl" style="display:inline;margin:0 6px 0 0">Notiz</span>' + esc(String(r.notiz).trim()) + '</p>';
-  h += '<div class="row" style="gap:8px"><span class="lbl" style="margin:0">Fahrer</span><select data-c="radFahrer" data-x="' + esc(r.id) + '" style="flex:1"' + gesperrt + '><option value="">— kein Fahrer —</option>';
-  (DB.sportler||[]).filter(s => (s.aktiv && !istKT(s)) || s.id === r.fahrer_id).forEach(s => h += '<option value="' + s.id + '"' + (r.fahrer_id === s.id ? " selected" : "") + '>' + esc(s.name) + (s.aktiv ? "" : " (ausgeblendet)") + '</option>');
-  h += '</select></div>';
-  if(r.fahrer_seit) h += '<p class="sub" style="margin:4px 0 0">fährt es seit ' + deLang(r.fahrer_seit) + '</p>';
-  if("ort" in r) h += '<div class="row" style="gap:8px;margin-top:8px"><span class="lbl" style="margin:0">Lagerort</span><select data-c="radOrt" data-x="' + esc(r.id) + '" style="flex:1"' + gesperrt + '>' + radOrtOptionen(r.ort) + '</select></div>';
+  if(geliehen) h += '<p style="margin:0 0 4px"><span class="lbl" style="display:inline;margin:0 6px 0 0">Fahrer</span>' + esc(r.leihe.fahrer || "kein Fahrer") + '</p>';
+  else {
+    h += '<div class="row" style="gap:8px"><span class="lbl" style="margin:0">Fahrer</span><select data-c="radFahrer" data-x="' + esc(r.id) + '" style="flex:1"' + gesperrt + '><option value="">— kein Fahrer —</option>';
+    (DB.sportler||[]).filter(s => (s.aktiv && !istKT(s)) || s.id === r.fahrer_id).forEach(s => h += '<option value="' + s.id + '"' + (r.fahrer_id === s.id ? " selected" : "") + '>' + esc(s.name) + (s.aktiv ? "" : " (ausgeblendet)") + '</option>');
+    h += '</select></div>';
+  }
+  if(r.fahrer_seit && !geliehen) h += '<p class="sub" style="margin:4px 0 0">fährt es seit ' + deLang(r.fahrer_seit) + '</p>';
+  if("ort" in r && !geliehen) h += '<div class="row" style="gap:8px;margin-top:8px"><span class="lbl" style="margin:0">Lagerort</span><select data-c="radOrt" data-x="' + esc(r.id) + '" style="flex:1"' + gesperrt + '>' + radOrtOptionen(r.ort) + '</select></div>';
   h += '<button class="btn rot voll" style="margin-top:12px" data-a="ticketRad" data-x="' + esc(r.id) + '">Problem melden · neues Ticket</button>';
-  h += '<div class="row wrapr" style="gap:8px;margin-top:8px"><button class="btn small" data-a="radBearbeiten" data-x="' + esc(r.id) + '"' + gesperrt + '>bearbeiten</button>' +
-       '<button class="btn small" data-a="radEtikett" data-x="' + esc(r.id) + '">QR-Etikett</button></div></div>';
+  if(!geliehen) h += '<div class="row wrapr" style="gap:8px;margin-top:8px"><button class="btn small" data-a="radBearbeiten" data-x="' + esc(r.id) + '"' + gesperrt + '>bearbeiten</button>' +
+       '<button class="btn small" data-a="radEtikett" data-x="' + esc(r.id) + '">QR-Etikett</button></div>';
+  h += '</div>' + leihKarte(r);   // Leihe bzw. „Verleihen …“ (ab 22.3.0, js/partner.js)
 
   if(tk.length){
     h += '<h2 class="sec">Offene Tickets</h2>' + tk.map(t => ticketKarte(t, !t.fahrbereit)).join("");
   }
-  h += spRadKarte(r);   // Sitzposition (ab 21.8.0)
+  if(!geliehen) h += spRadKarte(r);   // Sitzposition (ab 21.8.0)
   h += mKarte("rad", id) + uebKarte("rad", id);   // Fotos und Übergaben (ab 22.2.0, js/fotos.js)
 
   const teile = stueckAm(id);
+  if(geliehen) return h + verlaufKarte(id);
   h += '<div class="card"><span class="lbl">Teile am Rad</span>';
   if(!teile.length) h += '<p class="sub" style="margin:0 0 8px">Keine nummerierten Teile am Rad.</p>';
   else {
@@ -281,6 +290,11 @@ function radSeite(id){
   }
   h += '<button class="btn small" style="margin-top:8px" data-a="teilTausch" data-x=""' + gesperrt + '>+ Teil anbauen</button></div>';
 
+  return h + verlaufKarte(id);
+}
+/** Verlauf · erledigte Tickets eines Rads (ab 22.3.0 eigene Funktion) */
+function verlaufKarte(id){
+  let h = '';
   const v = verlaufCache[id];
   if(v === undefined && !offline) setTimeout(() => ladeVerlauf(id), 0);
   h += '<div class="card"><span class="lbl">Verlauf · erledigte Tickets</span>';
@@ -330,6 +344,7 @@ function mehrGruppen(){
   ich.push(["datenschutz", "Datenschutz", () => "Welche Daten die App speichert"]);
   personen.push(["sportler", "Sportler &amp; Kostenträger", () => { const k = ktListe().length; return sportlerListe().length + " Sportler · " + k + " Kostenträger" + (darf("manager") ? " · Zugänge, Rad-Nummern" : ""); }]);
   if(darf("manager")) personen.push(["konten", "Team", () => "Konten und Rollen · Personen einladen, PIN zurücksetzen"]);
+  if(darf("arbeiten") || rolle() === "geschaeftsstelle") personen.push(["partner", "Partner-Werkstätten", () => (Array.isArray(partnerCache) ? partnerCache.length + " Partner · " : "") + "Räder leihen und verleihen"]);   // ab 22.3.0
   // Organisation und Änderungsprotokoll (ab 22.0.0)
   if(darf("manager") || rolle() === "geschaeftsstelle"){
     personen.push(["organisation", "Organisation", () => (orgName() || "Name, Kürzel") + " · Kontakt, Organisations-Manager"]);
@@ -354,7 +369,7 @@ function mehrView(){
     let h = '<button class="btn small zurueck" data-a="mehrZu">← Mehr</button><h2 class="sec" style="margin-top:0">' + (titel ? titel[1] : "") + '</h2>';
     if(offline) return h + '<div class="leer">Offline — erst wieder mit Netz.</div>';
     const v = view.mehr;
-    return h + (v === "rechnungen" ? rechnungenVerw() : v === "sportler" ? sportlerVerw() : v === "artikel" ? artikelVerw() : v === "tags" ? ukVerw() : v === "konten" ? kontenVerw() : v === "briefkopf" ? briefkopfVerw() : v === "radnummern" ? radNummernVerw() : v === "standorte" ? standorteVerw() : v === "vorgaben" ? vorgabenVerw() : v === "lagerorte" ? lagerorteVerw() : v === "benachrichtigungen" ? pushVerw() : v === "datenschutz" ? datenschutzHtml() : v === "organisation" ? orgView() : v === "protokoll" ? protokollView() :
+    return h + (v === "rechnungen" ? rechnungenVerw() : v === "sportler" ? sportlerVerw() : v === "artikel" ? artikelVerw() : v === "tags" ? ukVerw() : v === "konten" ? kontenVerw() : v === "briefkopf" ? briefkopfVerw() : v === "radnummern" ? radNummernVerw() : v === "standorte" ? standorteVerw() : v === "vorgaben" ? vorgabenVerw() : v === "lagerorte" ? lagerorteVerw() : v === "benachrichtigungen" ? pushVerw() : v === "datenschutz" ? datenschutzHtml() : v === "organisation" ? orgView() : v === "protokoll" ? protokollView() : v === "partner" ? partnerView() :
                 v === "etiketten" ? etikettenVerw() : v === "termine" ? termineView() : exportVerw());
   }
   let h = "";

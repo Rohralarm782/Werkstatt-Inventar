@@ -73,20 +73,20 @@ function sitzungUebernehmen(r){
 /* ---------- Rollen in der Oberfläche ----------
    Die Datenbank prüft jede Änderung selbst. Die App blendet nur aus,
    was die Rolle nicht darf, damit niemand ins Leere tippt. */
-const IMMER_OK = ["linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSportler","anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmTaste","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
+const IMMER_OK = ["partnerVerbinden","linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSportler","anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmTaste","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
   "kontoMenue","kontoAktiv","kontoAustragen","kontoAlleAus","personEintragen","standortWechseln","standortWahl","pinAendern","pinAendernOk","abmelden",
   "geraetEinstellen","geraetModus","werWahl","werWahlAbbrechen","codeKopieren","codeTeilen",
   "kontNeu","kontNeuOk","kontBearbeiten","kontSpeichern","kontCode","kontAktiv","sportlerZugang","standortNeu","standortNeuOk","standortHin",
   "stManagerNeu","stManagerNeuOk","stManagerCode","stManagerAktiv",
   "briefkopfSpeichern","logoWeg","spProblem","spProblemOk","spFotosOk","spTicket","spZurueck","pushEin","pushAus","modalZu","modalHintergrund","neuigkeiten","neuGelesen","navVerwerfen","datenschutz"];
-const LESEN_OK = ["protFilter","protMehr","tab","filter","verlaufArt","verlaufMehr","verlaufNeu","verlaufTicket","verlaufRad","mat","matFilter","kofferAuf","kofferZu","rt","radAuf","radZu","spAuf","spZu","spModus",
+const LESEN_OK = ["partnerAuf","protFilter","protMehr","tab","filter","verlaufArt","verlaufMehr","verlaufNeu","verlaufTicket","verlaufRad","mat","matFilter","kofferAuf","kofferZu","rt","radAuf","radZu","spAuf","spZu","spModus",
   "geheMehr","mehrZu","teilZeigen","oeffnen","zurueck","scan","drucken","artikelMenue","export","rechnungZeigen","rechnungDrucken","postenZeigen","fotoZeigen","mZeigen","mZurueck","uebZeigen","uebVergleich","stueckMedien",
   "bestellZu","bestellKopieren","bestellWarenkorb","bestellWarenkorbOk","buchungenArtikel","serieEtiketten","stueckEtikett","artikelEtikett","radEtikett","radEtikettenAlle","etDrucken","etSammeln","etZurueck","etBilder","etTeilen","sortWahl",
   "vorlagenVerwalten","vorlageForm","vorlageSpeichern","vorlageLoeschen","vorlageTest","dlEntfernen","dlLeeren","dlDrucken","dlAlle","dlKeine","dlAuswahl","zurDruckliste",
   "zeigAus","katFilter","ukFilter","gtFilter","gtOffen","katKlapp","katAlle","serieAuf","ukKatAuf","ukKatZu","fehlerZeigen","fehlerVerwerfen","invFilter",
   "artikelZu","lFilterAuf","lFilterWeg","rFilterAuf","rFilterWeg","radGrKlapp","radFilterTyp","radFilterOrt","etArt","etArtAendern"];
 const RECHNEN_NUR = ["rechnungErstellen","rechnungStatus","rStorno","rStornoOk"];
-const MANAGER_NUR = ["sportlerLink","gruppenLink","terminWeg","fotoLoeschen","ukHoch","ukUmbenennen","ukNameSpeichern","ukLoeschen","katUmbenennen","katNameSpeichern",
+const MANAGER_NUR = ["leihAnnehmen","leihAnnehmenOk","leihAblehnen","rueckgabeMelden","rueckgabeBestaetigen","fwJa","fwNein","partnerBeenden","ktPartner","ktPartnerOk","sportlerLink","gruppenLink","terminWeg","fotoLoeschen","ukHoch","ukUmbenennen","ukNameSpeichern","ukLoeschen","katUmbenennen","katNameSpeichern",
   "stueckLoeschen","serieLoeschen","artikelLoeschen","radNrSpeichern","ktKuerzel","ktKuerzelOk"];
 const LESEN_C_OK = ["suche","uzTag","etVorlage","etMitCode","logoDatei","lOrtWahl"];
 function aktionErlaubt(a){
@@ -225,6 +225,11 @@ function anmeldungHtml(){
     h += '<div class="card"><h3 style="margin:0 0 6px">' + (L.art === "persoenlich" ? 'Hallo ' + esc(L.name) + '!' : 'Willkommen!') + '</h3>' +
          '<p class="sub" style="margin-top:0">' + esc(L.organisation) + (L.standort && L.standort !== L.organisation ? ' · ' + esc(L.standort) : '') +
          ' lädt dich in die Werkstatt-App ein. Dort siehst du deine Räder und Material, meldest Probleme und siehst deine Rechnungen.</p>';
+    // Werkstatt-Manager einer anderen Organisation: als Partner verbinden (ab 22.3.0)
+    if(a.schritt === "link" && L.art === "gruppe" && sitzungen().length)
+      h += '<div class="card" style="background:#F6F4F0"><strong>Du bist Werkstatt-Manager einer anderen Werkstatt?</strong>' +
+           '<p class="sub" style="margin:4px 0 8px">Dann verbinde deine Werkstatt mit ' + esc(L.organisation) + ' als Partner. Danach könnt ihr euch Räder leihen.</p>' +
+           '<button class="btn voll" data-a="partnerVerbinden">Als Partner verbinden</button></div>';
     if(a.schritt === "link"){
       if(L.art === "gruppe") h += feld("Dein Vor- und Nachname", "lkName", a.name || "", "text", ' autocomplete="name"');
       h += feld("Deine E-Mail-Adresse", "lkMail", a.mail || "", "email", ' autocomplete="email" inputmode="email"') +
@@ -383,9 +388,15 @@ function glockeZeigen(){
     h += '<div class="liste">';
     glockeListe.forEach(x => {
       const wann = new Date(x.zeit).toLocaleString("de-DE", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" });
+      // ab 22.3.0 auch Partner und Leihen
+      const was = x.art === "partner" ? "ist jetzt Partner-Werkstatt"
+                : x.art === "leihe_angenommen" ? "hat " + (x.anzahl === 1 ? "das Rad" : x.anzahl + " Räder") + " angenommen"
+                : x.art === "leihe_zurueck" ? "hat die Rückgabe bestätigt"
+                : x.art === "leihe_bald" ? (x.richtung === "verliehen" ? "soll das Rad bis " : "erwartet das Rad zurück bis ") + deLang(x.datum) + (x.richtung === "verliehen" ? " zurückgeben" : "")
+                : x.link === "gruppe" ? (x.neu ? "hat sich über den Gruppen-Link neu eingetragen" : "hat sich über den Gruppen-Link eingetragen") : "hat den Zugang eingerichtet";
       h += '<div class="eintrag"><div class="txt"><strong>' + esc(x.name) + '</strong>' + (String(x.zeit) > gesehen ? ' <span class="chip warn">neu</span>' : '') +
-           '<br><span class="sub">' + (x.link === "gruppe" ? (x.neu ? "hat sich über den Gruppen-Link neu eingetragen" : "hat sich über den Gruppen-Link eingetragen") : "hat den Zugang eingerichtet") + ' · ' + wann + '</span></div>' +
-           (x.neu && darf("manager") ? '<div class="knoepfe"><button class="btn small" data-a="glockeSportler" data-x="' + x.sportler_id + '">ansehen</button></div>' : '') + '</div>';
+           '<br><span class="sub">' + esc(was) + ' · ' + wann + '</span></div>' +
+           (x.art === "beitritt" && x.neu && darf("manager") ? '<div class="knoepfe"><button class="btn small" data-a="glockeSportler" data-x="' + x.sportler_id + '">ansehen</button></div>' : '') + '</div>';
     });
     h += '</div>';
   }

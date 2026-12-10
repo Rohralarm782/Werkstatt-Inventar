@@ -553,10 +553,11 @@ function radName(id){ const r = rad(id); return r ? r.bezeichnung : id; }
     Ohne Fahrer: „Avenger 01/Bahn (ohne Fahrer)“. */
 function radAnzeige(r){
   if(!r) return "";
-  const rad = r.bezeichnung + (r.typ ? "/" + r.typ : "");
-  if(!r.fahrer) return rad + " (ohne Fahrer)";
-  const teile = String(r.fahrer).trim().split(/\s+/), vn = teile[0];
-  const gleich = (DB.raeder||[]).some(x => x.fahrer && x.fahrer !== r.fahrer && String(x.fahrer).trim().split(/\s+/)[0] === vn);
+  const rad = r.bezeichnung + (r.typ ? "/" + r.typ : "") + (r.leihe && r.leihe.richtung === "geliehen" ? " · " + r.leihe.partner : "");   // geliehen: Kürzel des Eigentümers (ab 22.3.0)
+  const fahrer = r.fahrer || (r.leihe && r.leihe.fahrer);
+  if(!fahrer) return rad + " (ohne Fahrer)";
+  const teile = String(fahrer).trim().split(/\s+/), vn = teile[0];
+  const gleich = (DB.raeder||[]).some(x => x.fahrer && x.fahrer !== fahrer && String(x.fahrer).trim().split(/\s+/)[0] === vn);
   return (gleich && teile.length > 1 ? vn + " " + teile[teile.length - 1].charAt(0) + "." : vn) + " · " + rad;
 }
 /** Zustand eines Einzelstücks zur Anzeige: In der Datenbank heißt „heil“ weiter 'frei' (ab 21.13.3). */

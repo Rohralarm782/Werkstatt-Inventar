@@ -61,7 +61,8 @@ function mKarte(ziel, id){
   if(m === "fehler") return h + '<p class="sub" style="margin:0">Fotos konnten nicht geladen werden.</p></div>';
   if(!m.bereit) return h + '<p class="sub" style="margin:0">Der Foto-Speicher ist hier noch nicht eingerichtet.</p></div>';
   h += n ? mBilder(fotos, ziel, id) : '<p class="sub" style="margin:0 0 8px">Noch keine Fotos.</p>';
-  if(darf("arbeiten")){
+  const fremd = ziel === "rad" && rad(id) && rad(id).leihe && rad(id).leihe.richtung === "geliehen";   // geliehen: nur ansehen (ab 22.3.0)
+  if(darf("arbeiten") && !fremd){
     if(n >= max) h += '<p class="sub" style="margin:8px 0 0">Höchstens ' + max + ' Fotos — für ein neues erst eins löschen.</p>';
     else h += '<label class="btn small" style="margin-top:8px">+ Foto<input type="file" accept="image/*" multiple hidden data-c="mFoto" data-x="' + esc(ziel + "|" + id) + '"></label>';
   }
@@ -92,7 +93,8 @@ function uebKarte(ziel, id){
       (u.fotos && u.fotos.length ? ' <span class="sub">· ' + u.fotos.length + (u.fotos.length === 1 ? ' Foto' : ' Fotos') + '</span>' : '') + '</button>');
     h += '</div>';
   }
-  if(darf("arbeiten") && !offline)
+  const fremd = ziel === "rad" && rad(id) && rad(id).leihe && rad(id).leihe.richtung === "geliehen";
+  if(darf("arbeiten") && !offline && !fremd)
     h += '<div class="row wrapr" style="gap:8px;margin-top:8px"><button class="btn small" data-a="uebNeu" data-x="' + esc("ausgabe|" + ziel + "|" + id) + '">Ausgabe festhalten</button>' +
          '<button class="btn small" data-a="uebNeu" data-x="' + esc("rueckgabe|" + ziel + "|" + id) + '">Rücknahme festhalten</button></div>';
   return h + '</div>';
@@ -156,8 +158,10 @@ function uebFotosVon(extra){
 
 /* ---------- Formular „Übergabe festhalten“ ---------- */
 function uebForm(art, ziel, id){
-  uebEntwurf = { art, ziel, id, dateien:[] };
-  const sp = mZielSportler(ziel, id);
+  uebEntwurf = { art, ziel, id, dateien:[], leihe:uebLeihe };   // leihe: Übergabe an einen Partner (ab 22.3.0, js/partner.js)
+  uebLeihe = null;
+  const lr = uebEntwurf.leihe && ziel === "rad" && rad(id) ? rad(id).leihe : null;
+  const sp = lr ? lr.partner_name : mZielSportler(ziel, id);
   let h = '<h3>' + (art === "ausgabe" ? "Ausgabe" + (sp ? " an " + esc(sp) : "") : "Rücknahme" + (sp ? " von " + esc(sp) : "")) + '</h3>' +
           '<p class="sub" style="margin-top:-6px">' + esc(mZielText(ziel, id)) + '</p>';
   // Bei der Rücknahme: letzte Ausgabe zum Vergleich daneben
@@ -276,7 +280,7 @@ Object.assign(A, {
     try{
       sperren(true);
       uid = await rpc("uebergabe_anlegen", { p_art:e.art, p_rad:e.ziel === "rad" ? e.id : null, p_stueck:e.ziel === "stueck" ? e.id : null,
-                                             p_zustand:zust, p_notiz:notiz, p_teile:teile });
+                                             p_zustand:zust, p_notiz:notiz, p_teile:teile, p_leihe:e.leihe || null });
       if(!uid) throw new Error("Übergabe wurde nicht gespeichert – bitte noch einmal.");
     }catch(err){ toast(err.message, true); return; }
     finally{ sperren(false); }

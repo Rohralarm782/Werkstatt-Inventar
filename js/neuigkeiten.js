@@ -13,6 +13,18 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"22.3.0", datum:"2026-12-10", titel:"Partner-Werkstätten, Räder verleihen", punkte:[
+    { art:"neu", fuer:"manager", titel:"Partner-Werkstatt verbinden",
+      text:"Öffnet der Werkstatt-Manager einer anderen Werkstatt euren Gruppen-Link (oder du deren Link), erscheint „Als Partner verbinden“. Alle Partner stehen unter Mehr › Partner-Werkstätten." },
+    { art:"neu", fuer:"werkstatt", titel:"Räder verleihen",
+      text:"Auf der Rad-Seite unter „Verleihen …“ bietest du einem Partner ein oder mehrere Räder an, auf Wunsch mit Rückgabedatum. Der Fahrer geht mit. Danach kannst du die Übergabe mit Fotos festhalten." },
+    { art:"neu", fuer:"werkstatt", titel:"Geliehene Räder",
+      text:"Nimmt eure Werkstatt ein Angebot an, stehen die Räder unter „Geliehen“ mit dem Kürzel des Eigentümers. Tickets legt ihr wie gewohnt an, Fahrer und Daten pflegt der Eigentümer. Rückgabe meldet ein Werkstatt-Manager, der Eigentümer bestätigt den Empfang." },
+    { art:"neu", fuer:"manager", titel:"Entscheidungen oben in der Räder-Liste",
+      text:"Leihangebote, gemeldete Rückgaben und Fahrerwechsel-Anfragen stehen oben in der Räder-Liste. Reine Hinweise kommen in die Glocke." },
+    { art:"neu", fuer:"manager", titel:"Kostenträger mit eigener Werkstatt",
+      text:"Ist ein Kostenträger selbst als Werkstatt in der App, verbindest du ihn in seinen Einstellungen mit „mit Partner verbinden“. Seine Räder gehören dann ihm und stehen bei euch als geliehen." }
+  ]},
   { version:"22.2.0", datum:"2026-12-09", titel:"Fotos an Rädern, Übergaben", punkte:[
     { art:"neu", fuer:"werkstatt", titel:"Fotos an Rad und Teil",
       text:"Auf der Rad-Seite gibt es eine Karte „Fotos“ mit bis zu 3 Bildern, z. B. Rahmennummer oder Zustand. Bei Einzelstücken findest du sie unter „Fotos & Übergaben“." },
