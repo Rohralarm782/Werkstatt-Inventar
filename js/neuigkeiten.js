@@ -13,10 +13,6 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
-  { version:"22.5.0", datum:"2026-12-10", titel:"App unterstützen", punkte:[
-    { art:"neu", fuer:"manager", titel:"App unterstützen",
-      text:"Die App läuft auf einem kostenlosen Datenbank-Tarif. Unter Mehr › Ich › App unterstützen könnt ihr freiwillig etwas spenden. Wird die monatliche Rechenzeit knapp, erscheint oben ein kurzer Hinweis, den ihr für 30 Tage ausblenden könnt." }
-  ]},
   { version:"22.4.0", datum:"2026-12-10", titel:"Neue Werkstätten, Impressum", punkte:[
     { art:"neu", fuer:"alle", titel:"Neue Werkstatt anmelden",
       text:"Andere Vereine und Teams können sich auf der Anmeldeseite unter „Neue Werkstatt anmelden“ selbst anmelden: Name, Kürzel, Kontaktperson und E-Mail-Code. Sie können sofort loslegen und sind danach als Partner für das Verleihen erreichbar." },

@@ -1,8 +1,8 @@
 # Version
 
-**22.5.0** — 10.12.2026
+**22.5.1** — 12.12.2026
 
-Rechenzeit im Blick: Morgenlauf trägt täglich den Neon-Verbrauch ein, Gesamt-Admin sieht Auslastung und Aktivität je Werkstatt, Werkstatt-Manager ab 60 % einen Spendenhinweis (Testumgebung).
+„Was ist neu?“ ohne Eintrag zu „App unterstützen“ (Spendenhinweis bleibt in der App, wird aber nicht angekündigt) (Testumgebung).
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -24,6 +24,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.5.1 | 12.12.2026 | Eintrag „App unterstützen“ aus „Was ist neu?“ entfernt (Wunsch Hauke); keine Migration |
 | 22.5.0 | 10.12.2026 | Morgenlauf holt einmal am Tag den Neon-Verbrauch (Secret NEON_API_KEY); Mehr › Rechenzeit &amp; Speicher für den Gesamt-Admin; Spendenhinweis für Werkstatt-Manager ab 60 % Monats-Rechenzeit (Stand oder Hochrechnung), Mehr › App unterstützen; Migration nur Funktionen |
 | 22.4.0 | 10.12.2026 | „Neue Werkstatt anmelden“ auf der Anmeldeseite (Name, Kürzel, Kontaktperson, E-Mail-Code) → eigene Organisation im Probebetrieb; nach 30 Tagen ohne Freigabe nur lesen (Schreibsperre in der Datenbank); Mehr › Werkstätten für den Gesamt-Admin; Impressum; Migration nur Funktionen/Trigger |
 | 22.3.0 | 10.12.2026 | Partner-Werkstätten (Verbinden per Gruppen-Link, Mehr › Partner-Werkstätten), Räder verleihen mit Annahme, geliehene Räder mit Eigentümer-Kürzel, Tickets am Leihrad sieht der Eigentümer, Fahrerwechsel-Anfrage, Rückgabe melden/bestätigen, Übergabeprotokoll zur Leihe, Kostenträger → Partner; Migration nur Funktionen/Policy |
