@@ -13,6 +13,14 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"22.6.0", datum:"2026-12-12", titel:"Übergaben mit Teilen", punkte:[
+    { art:"besser", fuer:"werkstatt", titel:"Mitgegebene Teile im Blick",
+      text:"Teile, die bei einer Ausgabe mitgegeben und bei der Rücknahme nicht zurückgebucht wurden, stehen am Teil und am Rad als „laut Übergabe noch bei …“. Die Rücknahme lässt sich dort auch einzeln festhalten." },
+    { art:"neu", fuer:"werkstatt", titel:"Verlauf je Teil",
+      text:"Unter „Fotos, Übergaben & Verlauf“ am Einzelstück stehen jetzt alle Übergaben, an denen es beteiligt war (auch mit dem Rad), dazu Änderungen wie Rad, Ort oder Zustand und die Tickets." },
+    { art:"besser", fuer:"manager", titel:"Übergaben im Änderungsprotokoll",
+      text:"Das Änderungsprotokoll zeigt bei Übergaben, was an wen ausgegeben oder von wem zurückgenommen wurde, mit Zustand, Teilen und Notiz." }
+  ]},
   { version:"22.4.0", datum:"2026-12-10", titel:"Neue Werkstätten, Impressum", punkte:[
     { art:"neu", fuer:"alle", titel:"Neue Werkstatt anmelden",
       text:"Andere Vereine und Teams können sich auf der Anmeldeseite unter „Neue Werkstatt anmelden“ selbst anmelden: Name, Kürzel, Kontaktperson und E-Mail-Code. Sie können sofort loslegen und sind danach als Partner für das Verleihen erreichbar." },

@@ -1520,7 +1520,7 @@ const PROT_TABELLEN = { rad:"Rad", stueck:"Teil", sportler:"Sportler", artikel:"
   rechnung:"Rechnung", buchung:"Buchung", lagerort:"Lagerort", konto:"Konto", konto_rolle:"Rolle", mitglied:"Mitglied",
   organisation:"Organisation", leihe:"Leihe", leihe_teil:"Leihe", fahrerwechsel:"Fahrerwechsel", partnerschaft:"Partner",
   uebergabe:"Übergabe", kategorie:"Kategorie", tag:"Tag", termin:"Termin", koffer_soll:"Packliste" };
-const PROT_FILTER = [["", "alles"], ["rad,stueck,zuordnung", "Räder & Teile"], ["artikel,buchung,koffer_soll,lagerort", "Material"],
+const PROT_FILTER = [["", "alles"], ["rad,stueck,zuordnung,uebergabe,leihe,leihe_teil,fahrerwechsel", "Räder & Teile"], ["artikel,buchung,koffer_soll,lagerort", "Material"],
   ["ticket", "Tickets"], ["sportler,rechnung", "Sportler & Rechnungen"], ["konto,konto_rolle,mitglied,organisation", "Team"]];
 let protCache = null;   // { filter, liste, mehr, laedt }
 async function protLaden(mehr){
@@ -1560,7 +1560,22 @@ function protWert(v, feld){
   const t = String(v);
   return /^\d{4}-\d{2}-\d{2}T/.test(t) ? new Date(t).toLocaleString("de-DE", { day:"2-digit", month:"2-digit", year:"2-digit", hour:"2-digit", minute:"2-digit" }) : t.slice(0, 60);
 }
+/** Übergaben (ab 22.6.0): Titel „Ausgabe an …“ und Einzelheiten statt nur der Nummer */
+function protUebergabe(e){
+  const d = e.nachher || e.vorher || {};
+  const r = d.rad_id ? rad(d.rad_id) : null;
+  const was = d.rad_id ? (r ? r.bezeichnung + " (" + r.id + ")" : d.rad_id) : d.stueck_nummer ? stueckText(d.stueck_nummer) : "";
+  const sp = d.sportler_id ? sportlerName(Number(d.sportler_id)) : "";
+  const titel = (d.art === "rueckgabe" ? "Rücknahme" : "Ausgabe") + (sp ? (d.art === "rueckgabe" ? " von " : " an ") + sp : "") + (was ? " · " + was : "");
+  const zeilen = [];
+  if(d.zustand) zeilen.push("Zustand: " + ({ ok:"in Ordnung", maengel:"kleine Mängel", schaden:"Schaden" }[d.zustand] || d.zustand));
+  if(Array.isArray(d.teile) && d.teile.length) zeilen.push((d.art === "rueckgabe" ? "Zurückbekommen: " : "Mitgegeben: ") + d.teile.map(stueckText).join(", "));
+  const notiz = String(d.notiz || "").split("\n").filter(z => !/^(Mitgegeben|Zurückbekommen): /.test(z)).join(" · ");
+  if(notiz) zeilen.push("Notiz: " + notiz.slice(0, 200));
+  return { titel, details:zeilen.map(esc).join("<br>") };
+}
 function protAenderung(e){
+  if(e.tabelle === "uebergabe" && e.aktion === "anlegen") return protUebergabe(e).details;
   if(e.aktion === "aendern" && e.nachher){
     return Object.keys(e.nachher).filter(k => !/_id$|^id$|^uid$|organisation_id|standort_id/.test(k) || k === "sportler_id" || k === "zustaendig_konto_id")
       .map(k => esc(k.replace(/_konto_id$/, "").replace(/_id$/, "").replace(/_/g, " ")) + ': ' + esc(protWert((e.vorher || {})[k], k)) + ' → ' + esc(protWert(e.nachher[k], k))).join("<br>");
@@ -1580,7 +1595,9 @@ function protokollView(){
   h += '<div class="card liste">';
   protCache.liste.forEach(e => {
     const was = { anlegen:"angelegt", aendern:"geändert", loeschen:"gelöscht" }[e.aktion] || e.aktion;
-    h += '<div class="eintrag"><div class="txt"><strong>' + esc(PROT_TABELLEN[e.tabelle] || e.tabelle) + ' ' + esc(protObjekt(e)) + '</strong> <span class="sub">' + was + '</span>' +
+    const kopf = e.tabelle === "uebergabe" && e.aktion === "anlegen" ? '<strong>' + esc(protUebergabe(e).titel) + '</strong> <span class="sub">festgehalten</span>'
+               : '<strong>' + esc(PROT_TABELLEN[e.tabelle] || e.tabelle) + ' ' + esc(protObjekt(e)) + '</strong> <span class="sub">' + was + '</span>';
+    h += '<div class="eintrag"><div class="txt">' + kopf +
          '<br><span class="sub">' + protWert(e.zeit) + ' · ' + esc(e.konto_name || "System") + (e.rolle ? ' (' + esc(ROLLEN_TEXT[e.rolle] || e.rolle) + ')' : '') + '</span>' +
          (protAenderung(e) ? '<br><span class="sub" style="font-size:12px">' + protAenderung(e) + '</span>' : '') + '</div></div>';
   });

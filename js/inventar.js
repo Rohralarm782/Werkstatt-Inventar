@@ -283,6 +283,7 @@ function stueckKarte(s, gesperrt, zusatz){
   if(tk) h += '<button class="chip warn" style="border:none;cursor:pointer;margin-left:4px" data-a="zumTicket" data-x="' + tk.id + '">Ticket ' + tnr(tk.id) + ' ›</button>';
   const mt = mkText(s, zielVon("stueck", s));
   h += '</div>' + (mt ? '<p class="sub" style="margin:6px 0 0">' + esc(mt) + '</p>' : '') + '<p class="sub" style="margin:8px 0">' + esc(zuordnungText(s)) + (zusatz ? ' · ' + esc(zusatz) : '') + '</p>';
+  h += draussenHinweis(s.nummer);   // ab 22.6.0, js/fotos.js
   h += '<div class="grid2"><select data-c="stueckOrt" data-x="' + esc(s.nummer) + '"' + gesperrt + '>';
   orte().concat(s.ort !== "am Rad" && orte().indexOf(s.ort) < 0 && s.ort !== "ausgemustert" ? [s.ort] : [], ["ausgemustert"])
     .forEach(o => h += '<option value="' + esc(o) + '"' + (s.ort === o ? " selected" : "") + '>' + esc(o) + '</option>');
@@ -290,7 +291,7 @@ function stueckKarte(s, gesperrt, zusatz){
   h += '</select><select data-c="stueckZustand" data-x="' + esc(s.nummer) + '"' + gesperrt + '>';
   ["frei","zu prüfen","defekt"].forEach(z => h += '<option value="' + esc(z) + '"' + (s.zustand === z ? " selected" : "") + '>' + esc(zustandText(z)) + '</option>');
   h += '</select></div><button class="btn small" style="margin-top:8px" data-a="stueckBearbeiten" data-x="' + esc(s.nummer) + '"' + gesperrt + '>Details bearbeiten</button>' +
-       ' <button class="btn small" style="margin-top:8px" data-a="stueckMedien" data-x="' + esc(s.nummer) + '">Fotos &amp; Übergaben</button></div>';   // ab 22.2.0
+       ' <button class="btn small" style="margin-top:8px" data-a="stueckMedien" data-x="' + esc(s.nummer) + '">Fotos, Übergaben &amp; Verlauf</button></div>';   // ab 22.2.0, Verlauf ab 22.6.0
   return h;
 }
 function serienKarte(gruppe, offen, zusatz){

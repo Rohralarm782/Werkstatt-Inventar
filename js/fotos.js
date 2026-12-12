@@ -89,15 +89,71 @@ function uebKarte(ziel, id){
     h += '<div class="liste">';
     l.slice(0, 5).forEach(u => h += '<button class="wahl-zeile" data-a="uebZeigen" data-x="' + esc(ziel + "|" + id + "|" + u.id) + '">' +
       '<strong>' + (u.art === "ausgabe" ? "Ausgabe" : "Rücknahme") + '</strong> ' + esc(deLang(u.zeit)) + (u.sportler ? ' · ' + esc(u.sportler) : '') +
+      (ziel === "stueck" && u.rad_id ? ' <span class="sub">· mit ' + esc(rad(u.rad_id) ? radAnzeige(rad(u.rad_id)) : u.rad_id) + '</span>' : '') +
       ' <span class="chip ' + (UEB_CHIP[u.zustand] || "grau") + '">' + esc(UEB_ZUSTAND[u.zustand] || u.zustand || "") + '</span>' +
       (u.fotos && u.fotos.length ? ' <span class="sub">· ' + u.fotos.length + (u.fotos.length === 1 ? ' Foto' : ' Fotos') + '</span>' : '') + '</button>');
     h += '</div>';
   }
   const fremd = ziel === "rad" && rad(id) && rad(id).leihe && rad(id).leihe.richtung === "geliehen";
+  // Mit diesem Rad ausgegebene Teile, die noch nicht zurück sind (ab 22.6.0)
+  if(ziel === "rad") draussenAmRad(id).forEach(d => {
+    h += '<div class="row wrapr" style="gap:8px;margin-top:8px"><span class="chip warn">noch nicht zurück: ' + esc(stueckText(d.nummer)) + ' · bei ' + esc(draussenWer(d)) + '</span>' +
+         (darf("arbeiten") && !offline && !fremd ? '<button class="btn small" data-a="uebNeu" data-x="' + esc("rueckgabe|stueck|" + d.nummer) + '">Rücknahme</button>' : '') + '</div>';
+  });
   if(darf("arbeiten") && !offline && !fremd)
     h += '<div class="row wrapr" style="gap:8px;margin-top:8px"><button class="btn small" data-a="uebNeu" data-x="' + esc("ausgabe|" + ziel + "|" + id) + '">Ausgabe festhalten</button>' +
          '<button class="btn small" data-a="uebNeu" data-x="' + esc("rueckgabe|" + ziel + "|" + id) + '">Rücknahme festhalten</button></div>';
   return h + '</div>';
+}
+
+/* ---------- Teile „noch draußen“ (ab 22.6.0) ----------
+   Ein Teil ist draußen, wenn das letzte Übergabeprotokoll, in dem es vorkommt
+   (selbst oder als mitgegebenes Teil), eine Ausgabe ist. Die Liste liefert
+   app_daten (teile_draussen). */
+function draussen(nr){ return ((DB && DB.draussen) || []).find(d => d.nummer === nr) || null; }
+function draussenWer(d){ return d.partner ? "Partner " + d.partner : d.sportler || "ausgegeben"; }
+function draussenHinweis(nr){
+  const d = draussen(nr); if(!d) return "";
+  return '<div class="row wrapr" style="gap:8px;margin:0 0 8px"><span class="chip warn">laut Übergabe noch bei ' + esc(draussenWer(d)) + ' · seit ' + esc(deLang(d.seit)) + '</span>' +
+         (darf("arbeiten") && !offline ? '<button class="btn small" data-a="uebNeu" data-x="' + esc("rueckgabe|stueck|" + nr) + '">Rücknahme festhalten</button>' : '') + '</div>';
+}
+/** Teile, die mit diesem Rad ausgegeben wurden und noch nicht zurück sind */
+function draussenAmRad(radId){ return ((DB && DB.draussen) || []).filter(d => d.rad_id === radId); }
+
+/** Verlauf eines Einzelstücks: Änderungen und Tickets (stueck_verlauf) */
+let stVerlaufCache = {};
+async function stVerlaufLaden(nr){
+  if(stVerlaufCache[nr] === "laedt") return;
+  stVerlaufCache[nr] = "laedt";
+  try{ stVerlaufCache[nr] = await rpc("stueck_verlauf", { p_nummer:nr }) || []; }catch(e){ stVerlaufCache[nr] = "fehler"; }
+  mAuffrischen();
+}
+const ST_FELDER = { ort:"Ort", rad_id:"Rad", zustand:"Zustand", sportler_id:"Sportler", typ:"Typ", marke:"Marke", detail:"Detail", notiz:"Notiz",
+                    seriennummer:"Seriennummer", kaufdatum:"Kaufdatum", wert:"Wert", nummer:"Nummer" };
+function stVerlaufWert(k, v){
+  if(v === null || v === undefined || v === "") return "–";
+  if(k === "rad_id"){ const r = rad(v); return r ? radAnzeige(r) : v; }
+  if(k === "sportler_id") return sportlerName(Number(v)) || v;
+  return String(v);
+}
+function stVerlaufKarte(nr){
+  const v = stVerlaufCache[nr];
+  if(v === undefined && !offline) setTimeout(() => stVerlaufLaden(nr), 0);
+  let h = '<div class="card"><span class="lbl">Verlauf</span>';
+  if(offline) return h + '<p class="sub" style="margin:0">Verlauf erst wieder mit Netz.</p></div>';
+  if(v === undefined || v === "laedt") return h + '<p class="sub" style="margin:0">lädt…</p></div>';
+  if(v === "fehler") return h + '<p class="sub" style="margin:0">Verlauf konnte nicht geladen werden.</p></div>';
+  if(!v.length) return h + '<p class="sub" style="margin:0">Noch nichts.</p></div>';
+  h += '<div class="liste">';
+  v.slice(0, 25).forEach(e => {
+    let t;
+    if(e.art === "ticket") t = '<strong>' + tnr(e.id) + '</strong> ' + esc(e.problem) + ' <span class="sub">· ' + esc({ erledigt:"erledigt", storniert:"storniert", offen:"offen", angenommen:"in Arbeit" }[e.status] || e.status) + '</span>';
+    else if(e.aktion === "anlegen") t = '<strong>angelegt</strong>';
+    else if(e.aktion === "loeschen") t = '<strong>gelöscht</strong>';
+    else t = Object.keys(e.nachher || {}).filter(k => ST_FELDER[k]).map(k => esc(ST_FELDER[k]) + ': ' + esc(stVerlaufWert(k, (e.vorher || {})[k])) + ' → ' + esc(stVerlaufWert(k, e.nachher[k]))).join("<br>") || 'geändert';
+    h += '<div class="eintrag"><div class="txt">' + t + '<br><span class="sub">' + esc(zeitKurz(e.zeit)) + (e.wer ? ' · ' + esc(e.wer) : '') + '</span></div></div>';
+  });
+  return h + '</div></div>';
 }
 
 /* ---------- Fenster (Einzelstück, Foto groß, Protokoll) ---------- */
@@ -116,7 +172,7 @@ function mModalZeichnen(art, ziel, id, extra){
   extra = extra !== undefined ? extra : (box ? box.dataset.extra : "");
   let h = '<div id="mModal" data-art="' + esc(art) + '" data-ziel="' + esc(ziel) + '" data-id="' + esc(id) + '" data-extra="' + esc(extra || "") + '">';
   if(art === "stueck"){
-    h += '<h3>' + esc(stueckText(id)) + '</h3>' + mKarte("stueck", id) + uebKarte("stueck", id) + '<button class="btn voll" data-a="modalZu">Schließen</button>';
+    h += '<h3>' + esc(stueckText(id)) + '</h3>' + draussenHinweis(id) + mKarte("stueck", id) + uebKarte("stueck", id) + stVerlaufKarte(id) + '<button class="btn voll" data-a="modalZu">Schließen</button>';
   } else if(art === "foto"){
     const quelle = ziel === "uebergabe" ? uebFotosVon(extra) : ((mCache[mSchluessel(ziel, id)] || {}).fotos || []);
     const fid = String(extra).split("|").pop(), f = quelle.find(x => String(x.id) === fid);
@@ -133,6 +189,7 @@ function mModalZeichnen(art, ziel, id, extra){
          '<p class="sub" style="margin-top:-6px">' + esc(zeitKurz(u.zeit)) + (u.sportler ? ' · ' + esc(u.sportler) : '') + (u.von ? ' · festgehalten von ' + esc(u.von) : '') + '</p>' +
          '<p><span class="chip ' + (UEB_CHIP[u.zustand] || "grau") + '">' + esc(UEB_ZUSTAND[u.zustand] || u.zustand || "") + '</span></p>';
     if(u.notiz) h += '<p style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(u.notiz) + '</p>';
+    if(ziel === "stueck" && u.rad_id) h += '<p class="sub">' + (u.art === "ausgabe" ? "Mitgegeben" : "Zurückbekommen") + ' mit ' + esc(rad(u.rad_id) ? radAnzeige(rad(u.rad_id)) + " (" + u.rad_id + ")" : u.rad_id) + '</p>';
     if(u.fotos && u.fotos.length) h += mBilder(u.fotos, "uebergabe", ziel + "|" + id + "|" + u.id);
     if(u.eigenes && !offline && (u.fotos || []).length < M_MAX.uebergabe)
       h += '<label class="btn small" style="margin-top:8px">+ Foto<input type="file" accept="image/*" multiple hidden data-c="mFoto" data-x="' + esc("uebergabe|" + u.id) + '"></label>';
@@ -176,11 +233,16 @@ function uebForm(art, ziel, id){
        Object.keys(UEB_ZUSTAND).map(z => '<label class="chip grau" style="cursor:pointer"><input type="radio" name="uebZustand" value="' + z + '"' + (z === "ok" ? " checked" : "") + '> ' + esc(UEB_ZUSTAND[z]) + '</label>').join("") + '</div></div>';
   h += '<div class="feld"><span class="lbl">Notiz</span><textarea id="uebNotiz" rows="3" placeholder="z. B. Kratzer am Oberrohr, Luftdruck geprüft"></textarea></div>';
   if(ziel === "rad"){
-    const r = rad(id), am = stueckAm(id);
-    const zubehoer = r && r.fahrer_id ? (DB.stueck || []).filter(s => s.sportler_id === r.fahrer_id && s.ort !== "ausgemustert") : [];
-    const frei = (DB.stueck || []).filter(s => !s.rad_id && !s.sportler_id && s.ort !== "ausgemustert" && s.ort !== "am Rad");
-    if(am.length || zubehoer.length || frei.length){
-      h += '<div class="feld"><span class="lbl">' + (art === "ausgabe" ? "Mitgegeben" : "Zurückbekommen") + '</span><div class="wahl-liste" style="max-height:180px;overflow:auto">';
+    const r = rad(id), drauss = art === "rueckgabe" ? draussenAmRad(id).map(d => stueckNr(d.nummer)).filter(Boolean) : [];
+    const ohne = s => !drauss.some(x => x.nummer === s.nummer);
+    const am = stueckAm(id).filter(ohne);
+    const zubehoer = r && r.fahrer_id ? (DB.stueck || []).filter(s => s.sportler_id === r.fahrer_id && s.ort !== "ausgemustert").filter(ohne) : [];
+    const frei = (DB.stueck || []).filter(s => !s.rad_id && !s.sportler_id && s.ort !== "ausgemustert" && s.ort !== "am Rad").filter(ohne);
+    if(am.length || zubehoer.length || frei.length || drauss.length){
+      h += '<div class="feld"><span class="lbl">' + (art === "ausgabe" ? "Mitgegeben" : "Zurückbekommen") + '</span>' +
+           (drauss.length ? '<p class="sub" style="margin:0 0 6px">Bei der Ausgabe mitgegeben: bitte anhaken, was zurück ist. Der Rest bleibt als „noch draußen“ vermerkt.</p>' : '') +
+           '<div class="wahl-liste" style="max-height:220px;overflow:auto">';
+      drauss.forEach(s => h += '<label class="wahl-zeile" style="background:#FFF8EC"><input type="checkbox" class="uebTeil" value="' + esc(s.nummer) + '"' + (s.rad_id === id ? ' checked' : '') + '> <strong>' + esc(s.nummer) + '</strong> ' + esc(s.typ) + (s.marke ? ' · ' + esc(s.marke) : '') + ' <span class="sub">· mitgegeben</span></label>');
       am.concat(zubehoer).forEach(s => h += '<label class="wahl-zeile"><input type="checkbox" class="uebTeil" value="' + esc(s.nummer) + '" checked> <strong>' + esc(s.nummer) + '</strong> ' + esc(s.typ) + (s.marke ? ' · ' + esc(s.marke) : '') + '</label>');
       frei.forEach(s => h += '<label class="wahl-zeile"><input type="checkbox" class="uebTeil" value="' + esc(s.nummer) + '"> <strong>' + esc(s.nummer) + '</strong> ' + esc(s.typ) + (s.marke ? ' · ' + esc(s.marke) : '') + ' <span class="sub">· ' + esc(s.ort) + '</span></label>');
       h += '</div></div>';
@@ -289,8 +351,10 @@ Object.assign(A, {
     delete uebCache[mSchluessel(e.ziel, e.id)];
     modalZu();
     toast((e.art === "ausgabe" ? "Ausgabe" : "Rücknahme") + " festgehalten" + (n ? " · " + n + (n === 1 ? " Foto" : " Fotos") : ""));
+    delete stVerlaufCache[e.id];
+    (e.teile || teile).forEach(nr => { delete uebCache[mSchluessel("stueck", nr)]; delete stVerlaufCache[nr]; });
+    frischLaden();   // Liste „noch draußen“ (ab 22.6.0)
     if(e.ziel === "stueck") return mModalZeichnen("stueck", "stueck", e.id, "");
-    render();
   },
   uebErgaenzen: async x => {
     const t = ($("uebZusatz") || {}).value || "";
