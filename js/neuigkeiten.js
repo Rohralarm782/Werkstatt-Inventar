@@ -15,7 +15,7 @@
 const NEUIGKEITEN = [
   { version:"22.7.0", datum:"2026-12-14", titel:"Nummern je Größe", punkte:[
     { art:"neu", fuer:"werkstatt", titel:"Kettenblätter, Ritzel & Co. je Größe nummerieren",
-      text:"Eine Kategorie kann ihre Einzelstücke nach einem Merkmal nummerieren, z. B. Kettenblätter nach Zähnezahl: KB-56-01, KB-56-02 … und KB-57-01 … Jede Größe zählt für sich weiter, Nachkäufe schließen direkt an. Einstellen kann das der Werkstatt-Manager unter Mehr › Kategorien, Tags & Merkmale › Kategorie › „Nummern der Einzelstücke“." },
+      text:"Eine Kategorie kann ihre Einzelstücke nach einem Merkmal nummerieren, z. B. Kettenblätter nach Zähnezahl: KB-56-01, KB-56-02 … und KB-57-01 … Jede Größe zählt für sich weiter, Nachkäufe schließen direkt an. Die Kategorien Kettenblätter und Ritzel sind schon so eingestellt; für andere Kategorien geht es unter Mehr › Kategorien, Tags & Merkmale › Kategorie › „Nummern der Einzelstücke“ (Werkstatt-Manager)." },
     { art:"neu", fuer:"werkstatt", titel:"Nummer anpassen",
       text:"Passt die Nummer eines Teils nicht zu seiner Größe (z. B. Zähnezahl korrigiert), bietet die App an, es in die richtige Reihe zu setzen. Danach ein neues Etikett drucken." }
   ]},

@@ -4,10 +4,14 @@
 --  SN-KB-56-01, SN-KB-56-02 … und SN-KB-57-01 …
 --
 --  Vorher muss gelaufen sein: db/migration_22.6.0.sql
---  Neu: Spalte kategorie.nummer_merkmal_id (leer = wie bisher), Funktionen
+--  Neu: Spalten kategorie.nummer_merkmal_id (leer = wie bisher) und
+--  vorgabe_kategorie.nummer_merkmal_id, Funktionen
 --  nummer_reihe, naechster_code_reihe, naechste_stueck_nummer,
 --  stueck_nummer_nachziehen. Geändert: code_buchstabe (erkennt auch
---  SN-KB-56-01), stueck_anlegen (vergibt in der Reihe des Merkmals).
+--  SN-KB-56-01), stueck_anlegen (vergibt in der Reihe des Merkmals),
+--  standard_kategorien (übernimmt die Einstellung aus der Vorgabe).
+--  Neue Vorgaben: Merkmal „Zähnezahl“, Kategorien Kettenblätter (KB) und
+--  Ritzel (RZ) an allen Standorten, beide mit Nummer nach Zähnezahl.
 --  Vorhandene Daten und Nummern bleiben unverändert.
 --
 --  ZUERST AUF DEM NEON-BRANCH „test“ AUSFÜHREN, nie direkt in production.
@@ -24,6 +28,18 @@ begin;
 -- hat seine eigene, fortlaufende Reihe; ein Nachkauf schließt dort an.
 -- Leer = wie bisher (SN-KB-101). Setzt der Werkstatt-Manager.
 alter table kategorie add column nummer_merkmal_id bigint references merkmal (id) on delete set null;
+
+-- Vorgabe-Kategorien können die Einstellung mitbringen (z. B. Kettenblätter,
+-- Ritzel nach Zähnezahl); neue Standorte übernehmen sie, danach entscheidet
+-- jeder Standort selbst.
+alter table vorgabe_kategorie add column nummer_merkmal_id bigint references merkmal (id) on delete set null;
+
+create or replace function standard_kategorien(p_standort bigint) returns void
+language sql volatile security definer set search_path = public, pg_temp as $$
+  insert into kategorie (standort_id, buchstabe, name, vorgabe, nummer_merkmal_id)
+    select p_standort, buchstabe, name, true, nummer_merkmal_id from vorgabe_kategorie
+  on conflict do nothing;
+$$;
 
 -- Kategorie-Buchstabe aus SN-B-101 → B, ab 22.7.0 auch aus SN-KB-56-01 → KB
 create or replace function code_buchstabe(p_code text) returns text
@@ -152,5 +168,26 @@ end $$;
 
 revoke execute on function nummer_reihe(text, jsonb), naechster_code_reihe(text, text) from public, anonymous;
 grant execute on function naechste_stueck_nummer(text, integer, jsonb), stueck_nummer_nachziehen(text) to anonymous;
+
+
+-- Vorgaben für alle Werkstätten (Wunsch Hauke 14.12.2026): Merkmal
+-- „Zähnezahl“, Kategorien Kettenblätter (KB) und Ritzel (RZ), beide mit
+-- Nummer nach Zähnezahl, an allen vorhandenen Standorten.
+insert into merkmal (name, typ, reihenfolge)
+  select 'Zähnezahl', 'zahl', 7 where not exists (select 1 from merkmal where standort_id is null and lower(name) = 'zähnezahl');
+insert into vorgabe_kategorie (buchstabe, name, nummer_merkmal_id)
+  select x.b, x.n, (select id from merkmal where standort_id is null and name = 'Zähnezahl')
+    from (values ('KB', 'Kettenblätter'), ('RZ', 'Ritzel')) x(b, n)
+  on conflict (buchstabe) do nothing;
+insert into merkmal_ziel (merkmal_id, buchstabe, reihenfolge)
+  select m.id, x.b, 1 from merkmal m, (values ('KB'), ('RZ')) x(b)
+   where m.name = 'Zähnezahl' and m.standort_id is null
+  on conflict do nothing;
+select set_config('werkstatt.vorgabe', 'ja', true);
+insert into kategorie (standort_id, buchstabe, name, vorgabe, nummer_merkmal_id)
+  select st.id, v.buchstabe, v.name, true, v.nummer_merkmal_id
+    from standort st, vorgabe_kategorie v where v.buchstabe in ('KB', 'RZ')
+  on conflict (standort_id, buchstabe) do nothing;
+select set_config('werkstatt.vorgabe', '', true);
 
 commit;

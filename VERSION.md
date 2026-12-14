@@ -2,7 +2,7 @@
 
 **22.7.0** — 14.12.2026
 
-Nummern je Merkmalswert: Eine Kategorie (z. B. Kettenblätter, Ritzel) vergibt Einzelstück-Nummern je Zähnezahl, SN-KB-56-01, SN-KB-56-02 … und SN-KB-57-01 …; Nachkäufe schließen in ihrer Reihe an (Testumgebung).
+Nummern je Merkmalswert: Eine Kategorie (z. B. Kettenblätter, Ritzel) vergibt Einzelstück-Nummern je Zähnezahl, SN-KB-56-01, SN-KB-56-02 … und SN-KB-57-01 …; Nachkäufe schließen in ihrer Reihe an. Kettenblätter (KB) und Ritzel (RZ) als Vorgabe für alle (Testumgebung).
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -24,7 +24,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
-| 22.7.0 | 14.12.2026 | Nummer nach Merkmal je Kategorie (Mehr › Kategorien › „Nummern der Einzelstücke“): eigene fortlaufende Reihe je Wert, z. B. SN-KB-56-01 / SN-KB-57-01; Vorschau im Formular, „Nummer anpassen“ am Einzelstück und nach Änderung des Merkmals; Scanner kennt das Format; Migration (Spalte kategorie.nummer_merkmal_id) |
+| 22.7.0 | 14.12.2026 | Nummer nach Merkmal je Kategorie (Mehr › Kategorien › „Nummern der Einzelstücke“): eigene fortlaufende Reihe je Wert, z. B. SN-KB-56-01 / SN-KB-57-01; Vorschau im Formular, „Nummer anpassen“ am Einzelstück und nach Änderung des Merkmals; Scanner kennt das Format; Vorgaben Kettenblätter (KB) und Ritzel (RZ) mit Merkmal Zähnezahl; Migration (Spalten kategorie/vorgabe_kategorie.nummer_merkmal_id) |
 | 22.6.0 | 12.12.2026 | Übergabe speichert mitgegebene Teile (neue Spalte uebergabe.teile, aus alten Notizen nachgetragen); Teil zeigt „laut Übergabe noch bei …“ mit Rücknahme-Knopf, Rad zeigt „noch nicht zurück“; Rücknahme-Formular listet mitgegebene Teile zuerst; Verlauf je Teil (Änderungen + Tickets); Änderungsprotokoll zeigt Ausgabe/Rücknahme mit Zustand und Teilen, Filter „Räder & Teile“ inkl. Übergaben/Leihen; Migration 22.6.0 |
 | 22.5.1 | 12.12.2026 | Eintrag „App unterstützen“ aus „Was ist neu?“ entfernt (Wunsch Hauke); keine Migration |
 | 22.5.0 | 10.12.2026 | Morgenlauf holt einmal am Tag den Neon-Verbrauch (Secret NEON_API_KEY); Mehr › Rechenzeit &amp; Speicher für den Gesamt-Admin; Spendenhinweis für Werkstatt-Manager ab 60 % Monats-Rechenzeit (Stand oder Hochrechnung), Mehr › App unterstützen; Migration nur Funktionen |

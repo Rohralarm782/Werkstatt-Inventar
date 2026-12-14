@@ -7415,6 +7415,18 @@ grant execute on function teile_draussen(), stueck_verlauf(text) to anonymous;
 -- Leer = wie bisher (SN-KB-101). Setzt der Werkstatt-Manager.
 alter table kategorie add column nummer_merkmal_id bigint references merkmal (id) on delete set null;
 
+-- Vorgabe-Kategorien können die Einstellung mitbringen (z. B. Kettenblätter,
+-- Ritzel nach Zähnezahl); neue Standorte übernehmen sie, danach entscheidet
+-- jeder Standort selbst.
+alter table vorgabe_kategorie add column nummer_merkmal_id bigint references merkmal (id) on delete set null;
+
+create or replace function standard_kategorien(p_standort bigint) returns void
+language sql volatile security definer set search_path = public, pg_temp as $$
+  insert into kategorie (standort_id, buchstabe, name, vorgabe, nummer_merkmal_id)
+    select p_standort, buchstabe, name, true, nummer_merkmal_id from vorgabe_kategorie
+  on conflict do nothing;
+$$;
+
 -- Kategorie-Buchstabe aus SN-B-101 → B, ab 22.7.0 auch aus SN-KB-56-01 → KB
 create or replace function code_buchstabe(p_code text) returns text
 language sql immutable as $$
@@ -7587,6 +7599,15 @@ insert into merkmal_ziel (merkmal_id, buchstabe, reihenfolge)
   select m.id, x.b, m.reihenfolge from merkmal m,
          (values ('Laufraddimension', 'L'), ('Fachzahl', 'A'), ('Kettenbreite', 'A')) x(m, b)
    where m.name = x.m and m.standort_id is null;
+
+-- Kettenblätter und Ritzel: Nummer je Zähnezahl (SN-KB-56-01, ab 22.7.0)
+insert into merkmal (name, typ, reihenfolge) values ('Zähnezahl', 'zahl', 7);
+insert into vorgabe_kategorie (buchstabe, name, nummer_merkmal_id)
+  select x.b, x.n, (select id from merkmal where standort_id is null and name = 'Zähnezahl')
+    from (values ('KB', 'Kettenblätter'), ('RZ', 'Ritzel')) x(b, n);
+insert into merkmal_ziel (merkmal_id, buchstabe, reihenfolge)
+  select m.id, x.b, 1 from merkmal m, (values ('KB'), ('RZ')) x(b)
+   where m.name = 'Zähnezahl' and m.standort_id is null;
 
 -- Erster Standort mit dem bisherigen Briefkopf (IBAN/BIC/Bank trägt die
 -- Geschäftsstelle in der App ein).
