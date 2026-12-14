@@ -13,6 +13,12 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"22.7.0", datum:"2026-12-14", titel:"Nummern je Größe", punkte:[
+    { art:"neu", fuer:"werkstatt", titel:"Kettenblätter, Ritzel & Co. je Größe nummerieren",
+      text:"Eine Kategorie kann ihre Einzelstücke nach einem Merkmal nummerieren, z. B. Kettenblätter nach Zähnezahl: KB-56-01, KB-56-02 … und KB-57-01 … Jede Größe zählt für sich weiter, Nachkäufe schließen direkt an. Einstellen kann das der Werkstatt-Manager unter Mehr › Kategorien, Tags & Merkmale › Kategorie › „Nummern der Einzelstücke“." },
+    { art:"neu", fuer:"werkstatt", titel:"Nummer anpassen",
+      text:"Passt die Nummer eines Teils nicht zu seiner Größe (z. B. Zähnezahl korrigiert), bietet die App an, es in die richtige Reihe zu setzen. Danach ein neues Etikett drucken." }
+  ]},
   { version:"22.6.0", datum:"2026-12-12", titel:"Übergaben mit Teilen", punkte:[
     { art:"besser", fuer:"werkstatt", titel:"Mitgegebene Teile im Blick",
       text:"Teile, die bei einer Ausgabe mitgegeben und bei der Rücknahme nicht zurückgebucht wurden, stehen am Teil und am Rad als „laut Übergabe noch bei …“. Die Rücknahme lässt sich dort auch einzeln festhalten." },

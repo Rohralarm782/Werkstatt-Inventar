@@ -269,8 +269,8 @@ function nummernText(nummern){
     if(m && letzt && letzt.p === m[1] && letzt.bis + 1 === Number(m[2]) && String(m[2]).length === letzt.len){ letzt.bis++; return; }
     teile.push(m ? { p:m[1], von:Number(m[2]), bis:Number(m[2]), len:m[2].length } : { roh:nr });
   });
-  const z = n => String(n);
-  return teile.map(t => t.roh ? t.roh : t.von === t.bis ? t.p + z(t.von) : t.p + z(t.von) + "–" + t.p + z(t.bis)).join(", ");
+  const z = (n, t) => String(n).padStart(t.len, "0");   // führende Nullen bleiben (SN-KB-56-01, ab 22.7.0)
+  return teile.map(t => t.roh ? t.roh : t.von === t.bis ? t.p + z(t.von, t) : t.p + z(t.von, t) + "–" + t.p + z(t.bis, t)).join(", ");
 }
 function stueckOrtText(s){ const r = s.rad_id ? rad(s.rad_id) : null; return r ? "an " + radAnzeige(r) : s.sportler_id ? "bei " + sportlerName(s.sportler_id) : s.ort; }
 function zaehle(liste, f){ const c = {}; liste.forEach(x => { const k = f(x); c[k] = (c[k] || 0) + 1; }); return c; }

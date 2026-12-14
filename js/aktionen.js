@@ -440,7 +440,15 @@ const A = {
     const mitTags = tags === undefined ? d : Object.assign({}, d, { tags });   // für die Anlege-Funktionen
     const tagsSetzen = nummern => tags === undefined ? null : rpc("tags_setzen", { p_art:"stueck", p_schluessel:nummern, p_tags:tags });
     if(!d.typ){ toast("Typ fehlt.", true); return; }
-    if(x){ aktion(async () => { await aendern("stueck", "nummer=eq." + encodeURIComponent(x), d); await tagsSetzen([x]); }, "Gespeichert"); return; }
+    if(x){
+      const vorher = nrReiheFalsch(stueckNr(x));
+      aktion(async () => { await aendern("stueck", "nummer=eq." + encodeURIComponent(x), d); await tagsSetzen([x]); return true; }, "Gespeichert")
+        .then(ok => {   // ab 22.7.0: Merkmal (z. B. Zähnezahl) geändert → Nummer in die neue Reihe?
+          const r = ok ? nrReiheFalsch(stueckNr(x)) : "";
+          if(r && r !== vorher && darf("arbeiten")) A.stueckNrNachziehen(x);
+        });
+      return;
+    }
     if(nrForm && nrForm.modus === "auto"){
       const kp = nrKategoriePruefen(); if(!kp) return;
       const b = kp.b;
@@ -807,6 +815,14 @@ const A = {
   serieAuf: x => { if(!view.serieOffen) view.serieOffen = {}; view.serieOffen[x] = !view.serieOffen[x]; render(); },
 
   stueckLoeschen: x => stueckeLoeschen([x]),
+  /* Nummer nach Merkmal (ab 22.7.0): Nummer in die passende Reihe setzen, z. B. SN-KB-57-02 → SN-KB-56-05 */
+  stueckNrNachziehen: x => {
+    const s = stueckNr(x); if(!s) return;
+    const r = nrReiheFalsch(s); if(!r){ toast("Die Nummer passt schon.", false); return; }
+    if(!confirm(x + " bekommt die nächste freie Nummer der Reihe " + r + ".\n\nBuchungen, Tickets und Zuordnungen ziehen mit. Das alte Etikett passt danach nicht mehr.")) return;
+    aktion(() => rpc("stueck_nummer_nachziehen", { p_nummer:x }), n => x + " → " + n)
+      .then(n => { if(n && stueckNr(n)) etikettDialog([etikettStueck(stueckNr(n))], x + " → " + n + " — neues Etikett drucken?"); });
+  },
   stFahrbereit: (x, el) => { stFahrbereit = x === "ja"; el.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.x === x))); },
   stueckTicketAnlegen: x => {
     const s = stueckNr(x); if(!s) return;
@@ -1142,6 +1158,12 @@ const C = {
     vorschauNummer(); ukBoxAktualisieren();
   },
   nrEigen: () => ukBoxAktualisieren(),
+  /* Mehr → Kategorien: Nummer nach Merkmal (ab 22.7.0, Werkstatt-Manager) */
+  katNrMk: (v, x) => {
+    const m = v ? mkMerkmal(v) : null;
+    aktion(() => aendern("kategorie", "buchstabe=eq." + encodeURIComponent(x), { nummer_merkmal_id:m ? m.id : null }),
+           m ? "Neue Einzelstücke: Nummer je „" + m.name + "“" : "Wieder eine Nummernreihe für alle");
+  },
   etVorlage: v => {
     const vo = vorlage(v), f = $("etStartFeld"), i = $("etStart"), c = $("etCodeFeld"), mc = $("etMitCodeFeld"), cb = $("etMitCode");
     if(f) f.hidden = vo.seite !== "A4";

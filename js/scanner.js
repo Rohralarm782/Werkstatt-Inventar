@@ -101,12 +101,12 @@ function scanTreffer(ziel, code){
     if(artikel(m) || rad(m) || stueckNr(m)) code = m;
   }
   // Codes tragen das Kürzel des Standorts; Etiketten anderer Standorte nicht verwechseln
-  const fremd = /^([A-Z]{2,3})-[A-Z]{1,3}-[0-9]+$/.exec(code);
+  const fremd = /^([A-Z]{2,3})-[A-Z]{1,3}-(?:[A-Z0-9]{1,6}-)?[0-9]+$/.exec(code);   // ab 22.7.0 auch SN-KB-56-01
   if(fremd && kuerzel() && fremd[1] !== kuerzel() && !artikel(code) && !rad(code) && !stueckNr(code)){
     const st = ((aktiveSitzung() || {}).standorte || []).find(x => x.kuerzel === fremd[1]);
     piep(false); toast("Das Etikett gehört zu " + (st ? st.name : "einem anderen Standort (" + fremd[1] + ")") + ".", true); return;
   }
-  if(!artikel(code) && !rad(code) && !stueckNr(code) && /^[A-Z]{1,3}-[0-9]+$/.test(code)) code = mitKuerzel(code);
+  if(!artikel(code) && !rad(code) && !stueckNr(code) && /^[A-Z]{1,3}-(?:[A-Z0-9]{1,6}-)?[0-9]+$/.test(code)) code = mitKuerzel(code);
   // Scan-Knopf oben: wirkt dort, wo man gerade ist
   if(ziel === "kontextNeu") ziel = artikel(code) ? "neuMaterial" : "neuRad";
   if(ziel === "kontextTicket") ziel = artikel(code) ? "ticketMaterial" : "global";

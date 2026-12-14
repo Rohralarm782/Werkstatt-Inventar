@@ -538,7 +538,7 @@ function ukVerw(){
          '<button class="zeile-btn" data-a="ukZuordnen" data-x="artikel|' + esc(k) + '"><span class="txt"><span class="titel">Lager-Artikel</span><span class="sub">' + (ohneA ? ohneA + " ohne Tag" : "alle haben Tags") + '</span></span>' + SVG_PFEIL + '</button>' +
          '<button class="zeile-btn" data-a="ukZuordnen" data-x="stueck|' + esc(k) + '"><span class="txt"><span class="titel">Einzelstücke</span><span class="sub">' + (ohneS ? ohneS + " ohne Tag" : "alle haben Tags") + '</span></span>' + SVG_PFEIL + '</button></div>';
   }
-  if(mkDa() && (DB.kategorien || []).some(x => x.buchstabe === k)) h += zielAbschnitt({ buchstabe:k });
+  if(mkDa() && (DB.kategorien || []).some(x => x.buchstabe === k)) h += zielAbschnitt({ buchstabe:k }) + nrMerkmalAbschnitt(k);
   return h;
 }
 /** Wählbare übergreifende Tags (Disziplin, eigene Gruppen), nach Gruppe und Name. */
@@ -793,7 +793,10 @@ function kategorien(typ){
 }
 function kategorieOptionen(gruppe){
   let h = '<option value="">— bitte wählen —</option>';
-  kategorien(nrForm && nrForm.typ).filter(([k]) => !katAusgeblendet(k)).forEach(([k, name]) => h += '<option value="' + k + '">' + esc(name || "Kategorie " + k) + ' · ' + esc(kuerzel()) + '-' + k + '-' + gruppe + 'xx</option>');
+  kategorien(nrForm && nrForm.typ).filter(([k]) => !katAusgeblendet(k)).forEach(([k, name]) => {
+    const nm = nrForm && nrForm.typ === "stueck" ? nrMerkmalVon(k) : null;   // Nummer nach Merkmal (ab 22.7.0)
+    h += '<option value="' + k + '">' + esc(name || "Kategorie " + k) + ' · ' + esc(kuerzel()) + '-' + k + '-' + (nm ? esc(nm.name) + '-01' : gruppe + 'xx') + '</option>';
+  });
   return h + (darf("arbeiten") ? '<option value="_neu">＋ neue Kategorie …</option>' : '');
 }
 /** Gewählter Buchstabe — aus der Liste oder bei „neue Kategorie“ aus dem Eingabefeld. */
@@ -932,6 +935,50 @@ function nummernWahl(typ, gruppe, radTyp, eig){
   else h += '<input type="text" id="nrEigenWert" data-c="nrEigen" autocapitalize="characters" placeholder="' + (typ === "rad" ? "z. B. BR-01" : typ === "stueck" ? "z. B. L-201 oder eigene Nummer" : "z. B. B-120") + ' — ' + esc(kuerzel()) + '- wird ergänzt">';
   return h + '</div></div>';
 }
+/* ---------------------------------------------------------------
+   Nummer nach Merkmal (ab 22.7.0): Eine Kategorie kann festlegen, dass
+   Einzelstücke ihre Nummer nach einem Merkmal bekommen, z. B. Kettenblätter
+   nach Zähnezahl: SN-KB-56-01, SN-KB-56-02 … und SN-KB-57-01 … Jeder Wert
+   hat seine eigene Reihe; vergeben wird in der Datenbank (stueck_anlegen).
+----------------------------------------------------------------*/
+/** Merkmal, nach dem die Kategorie Nummern vergibt, oder null. */
+function nrMerkmalVon(k){
+  const kat = (DB.kategorien || []).find(x => x.buchstabe === k);
+  return kat && kat.nummer_merkmal_id ? mkMerkmal(kat.nummer_merkmal_id) : null;
+}
+/** Gibt es die Einstellung schon (Migration 22.7.0)? */
+function nrMerkmalDa(){ return mkDa() && (DB.kategorien || []).some(k => "nummer_merkmal_id" in k); }
+/** Reihe aus einem Merkmalswert wie in der Datenbank (nummer_reihe): 56 → „56“, „53/14“ → „5314“; "" = passt nicht. */
+function nrReihe(m, v){
+  if(!m || v == null || v === "" || m.typ === "janein") return "";
+  const roh = m.typ === "auswahl" ? ((mkWert(v) || {}).wert || "") : String(v);
+  const t = roh.toUpperCase().replace(/Ä/g, "A").replace(/Ö/g, "O").replace(/Ü/g, "U").replace(/ß/g, "SS").replace(/[^A-Z0-9]/g, "");
+  return t.length >= 1 && t.length <= 6 ? t : "";
+}
+/** Passende Reihe für ein Einzelstück, wenn seine Nummer nicht dazu passt; sonst "". */
+function nrReiheFalsch(s){
+  if(!s) return "";
+  const k = stueckKategorie(s.nummer), m = nrMerkmalVon(k); if(!m) return "";
+  const r = nrReihe(m, (s.merkmale || {})[m.id]); if(!r) return "";
+  return new RegExp("^[A-Z]{2,3}-" + k + "-" + r + "-[0-9]+$").test(s.nummer) ? "" : r;
+}
+/** Abschnitt „Nummern“ in Mehr → Kategorien: Nummer nach Merkmal wählen (Werkstatt-Manager). */
+function nrMerkmalAbschnitt(k){
+  if(!nrMerkmalDa() || !(DB.kategorien || []).some(x => x.buchstabe === k)) return "";
+  const akt = nrMerkmalVon(k), bsp = kuerzel() + "-" + k + "-";
+  let h = '<h2 class="sec">Nummern der Einzelstücke</h2><div class="card">';
+  if(darf("manager")){
+    const l = mkZiele({ buchstabe:k }).map(z => mkMerkmal(z.merkmal_id)).filter(m => m && m.typ !== "janein");
+    if(akt && !l.some(m => m.id === akt.id)) l.push(akt);
+    h += '<label class="lbl" for="katNrMk">Fortlaufend je Wert von</label><select id="katNrMk" data-c="katNrMk" data-x="' + esc(k) + '">' +
+         '<option value="">— nein, eine Reihe für alle (' + esc(bsp) + '101 …) —</option>' +
+         l.map(m => '<option value="' + m.id + '"' + (akt && akt.id === m.id ? " selected" : "") + '>' + esc(m.name) + '</option>').join("") + '</select>' +
+         (l.length ? '' : '<p class="sub" style="margin:6px 0 0">Dafür zuerst unten ein Merkmal hinzufügen, z. B. „Zähnezahl“.</p>');
+  } else h += '<p style="margin:0">' + (akt ? 'Fortlaufend je „' + esc(akt.name) + '“' : 'Eine Reihe für alle') + '</p>';
+  h += '<p class="sub" style="margin:6px 0 0">' + (akt ? 'Neue Einzelstücke heißen z. B. <span class="mono">' + esc(bsp) + '56-01</span>, <span class="mono">' + esc(bsp) + '56-02</span> … und <span class="mono">' + esc(bsp) + '57-01</span> … — der Wert von „' + esc(akt.name) + '“ steht in der Nummer, jeder Wert zählt für sich weiter. Vorhandene Nummern bleiben; im Einzelstück lassen sie sich mit „Nummer anpassen“ einreihen.'
+                                                 : 'Mit einem Merkmal (z. B. Zähnezahl) bekommt jeder Wert eine eigene, fortlaufende Nummernreihe: ' + esc(bsp) + '56-01 … und ' + esc(bsp) + '57-01 …') + '</p></div>';
+  return h;
+}
 /** Anzahl im Einzelstück-Formular (1, wenn es das Feld nicht gibt). Bei mehreren Stück gilt die Seriennummer nicht. */
 function serienAnzahl(){
   const e = $("eAnzahl"); if(!e) return 1;
@@ -953,13 +1000,20 @@ async function vorschauNummer(){
       if(katBelegt(b)){ el.style.color = "var(--sprint)"; el.textContent = b + " ist schon vergeben (" + kategorieName(b) + ") — bitte oben aus der Liste wählen."; return; }
     }
     fn = "naechster_code"; args = { p_buchstabe:b, p_gruppe:Number(wert("nrGruppe")) };
+    // Einzelstück in einer Kategorie mit Nummer nach Merkmal (ab 22.7.0): Reihe aus dem Merkmal
+    const nm = nrForm.typ === "stueck" && wert("nrKat") !== "_neu" ? nrMerkmalVon(b) : null;
+    if(nm){
+      const ein = mkFormEingaben();
+      if(!nrReihe(nm, ein[nm.id])){ el.style.color = ""; el.textContent = "Nummer nach „" + nm.name + "“ — bitte unten angeben …"; return; }
+      fn = "naechste_stueck_nummer"; args = { p_buchstabe:b, p_gruppe:Number(wert("nrGruppe")), p_merkmale:ein };
+    }
   }
   el.textContent = "…";
   try{
     const nr = await rpc(fn, args);
     if(lauf !== nrLauf) return;
     const n = serienAnzahl(), m = /^(.*-)(\d+)$/.exec(nr);
-    const text = n > 1 && m ? esc(nr) + '</strong> bis <strong class="mono">' + esc(m[1] + (Number(m[2]) + n - 1)) : esc(nr);
+    const text = n > 1 && m ? esc(nr) + '</strong> bis <strong class="mono">' + esc(m[1] + String(Number(m[2]) + n - 1).padStart(m[2].length, "0")) : esc(nr);
     el.style.color = ""; el.innerHTML = 'wird voraussichtlich <strong class="mono">' + text + '</strong> — endgültig beim Speichern';
   }catch(e){
     if(lauf !== nrLauf) return;
@@ -1177,6 +1231,8 @@ function stueckForm(nr){
     (nr ? "" : nummernWahl("stueck", 2)) +
     ukBox(nr ? stueckKategorie(nr) : "", nr ? alleTagsVon("stueck", nr) : []) +
     mkBox("stueck", nr ? zielVon("stueck", s) : null, s.merkmale, nr ? stueckKategorie(nr) : "") +
+    (nr && nrReiheFalsch(s) && darf("arbeiten") ? '<p class="sub" style="margin:-4px 0 10px">Die Nummer passt nicht zu „' + esc(nrMerkmalVon(stueckKategorie(nr)).name) + '“ (' + esc(nrReiheFalsch(s)) + '). ' +
+      '<button class="btn small" data-a="stueckNrNachziehen" data-x="' + esc(nr) + '">Nummer anpassen</button></p>' : '') +
     '<div class="grid2">' + feld("Typ", "eTyp", s.typ, "text", ' list="typenDL" autocomplete="off" placeholder="z. B. Laufrad, TT-Lenker"') + feld("Marke", "eMarke", s.marke, "text", ' list="markenDL" placeholder="z. B. Mavic"') + '</div>' + markenDL() +
     typenDL(nr ? stueckKategorie(nr) : "") + feld("Detail", "eDet", s.detail, "text", ' placeholder="Modell, z. B. FFWD Scheibe Holz"') +
     (nr ? '' : '<div class="feld"><span class="lbl">Anzahl gleicher Teile</span><input type="number" id="eAnzahl" value="1" min="1" max="50" step="1" inputmode="numeric" data-c="nrVorschau" style="max-width:120px">' +

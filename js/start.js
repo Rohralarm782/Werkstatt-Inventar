@@ -37,6 +37,7 @@ document.addEventListener("input", ev => {
   }
   if(c === "nProblem" || c === "nAnlass") C[c](el.value);
   if(c === "nrVorschau") vorschauNummer();
+  if(!c && el.dataset && el.dataset.mk && el.closest("#mkBox") && nrForm && nrForm.typ === "stueck") vorschauNummer();   // Nummer nach Merkmal (ab 22.7.0)
   if(c === "aGroessen"){ grBestandFelder(); grMinFelder(); }
   if(c === "radNrVorschau") radNrVorschau();
   if(c === "ktKzVorschau") C.ktKzVorschau(el.value);
