@@ -166,6 +166,7 @@ function ticketKarte(t, steht){
   const offenTxt = alle.length > 1 && pos.length ? offeneSchritteText(t.id, 60) : "";
   if(offenTxt) h += '<p class="sub offen">Offen: ' + esc(offenTxt) + '</p>';
   h += '<span class="chips">';
+  if(t.anhaenger) h += '<span class="chip anh">' + esc(anhName(t.anhaenger)) + '</span>';   // ab 22.8.0
   if(steht) h += '<span class="chip alarm">' + (t.rad_id ? 'Rad steht' : 'steht') + '</span>';
   if(!alle.length) h += '<span class="chip grau">keine Schritte</span>';
   else if(fertig) h += '<span class="chip blau">' + fertig + ' von ' + alle.length + ' erledigt</span>';
@@ -226,6 +227,8 @@ function detailView(id){
        '<button class="btn small" data-a="problemAendern" aria-label="Beschreibung ändern"' + gesperrt + '>ändern</button></div>';
   h += '<p class="sub" style="margin:6px 0 0">Angelegt ' + deLang(t.angelegt) + (t.angelegt_von ? ' von ' + esc(t.angelegt_von) : '') +
        (t.uebernommen_von ? ' · übernommen von ' + esc(t.uebernommen_von) : '') + (t.anlass ? ' · ' + esc(t.anlass) : '') + '</p></div>';
+
+  h += anhKarte(t, gesperrt);   // Defekt-Anhänger (ab 22.8.0)
 
   // Vom Sportler gemeldet (ab 21.13.0): erst Schritte mit Zeit (und Teile) eintragen, dann bestätigen
   const zuBest = unbestaetigt(t);
@@ -382,7 +385,7 @@ function zeile(l, r){ return '<div class="row" style="padding:4px 0"><span>' + l
 /* ===============================================================
    Neues Ticket
    ===============================================================*/
-function neuStart(){ neu = { art:"rad", rad:"", stuecke:[], problem:"", fahrbereit:false, soll_fertig:null, naechstmoeglich:false, anlass:"", arbeitsort:"Werkstatt", pos:[], fotos:[], zuweisen:"" }; }
+function neuStart(){ neu = { art:"rad", rad:"", stuecke:[], problem:"", fahrbereit:false, soll_fertig:null, naechstmoeglich:false, anlass:"", arbeitsort:"Werkstatt", pos:[], fotos:[], zuweisen:"", anhaenger:null }; }
 function neuView(){
   if(!neu) neuStart();
   if(!neu.art) neu.art = "rad";
@@ -399,6 +402,7 @@ function neuView(){
   // 2. Was ist los
   h += '<div class="feld"><span class="lbl">' + (allg ? 'Was ist zu tun?' : 'Was ist passiert?') + '</span><textarea data-c="nProblem" placeholder="' +
        (allg ? 'Werkstatt aufräumen, Kompressor entkalken' : 'Sturz, Lenker verbogen, Rahmen prüfen') + '">' + esc(neu.problem) + '</textarea></div>';
+  if(!allg) h += anhNeuFeld();   // Defekt-Anhänger (ab 22.8.0)
   if(!allg && neu.rad){
     h += '<div class="feld"><span class="lbl">Rad noch fahrbereit?</span><div class="seg">';
     h += segBtn("nFahrbereit", "ja", "Ja, fährt", neu.fahrbereit ? "ja" : "nein");
@@ -626,6 +630,12 @@ async function ticketAnlegen(){
   if(!allg && neu.stuecke.length === 1) op.p_stueck = neu.stuecke[0];
   else if(!allg && neu.stuecke.length > 1) op.p_stuecke = neu.stuecke.slice();
   if(neu.fotos && neu.fotos.length) op._fotos = neu.fotos;
+  // Defekt-Anhänger (ab 22.8.0): wird nach dem Anlegen angehängt
+  if(!allg && neu.anhaenger){
+    const bel = anhTicket(neu.anhaenger);
+    if(bel){ toast(anhName(neu.anhaenger) + " hängt schon an " + tnr(bel.id) + " — anderen wählen.", true); return; }
+    op._anh = neu.anhaenger;
+  }
   // Gleich zuweisen (nur mitschicken, wenn gewählt — ältere Datenbank kennt die Angaben nicht)
   if(neu.zuweisen && zuweisenPersonen()){
     op.p_zuweisen = neu.zuweisen;
@@ -650,7 +660,7 @@ async function ticketAnlegen(){
     try{ return await ticketSenden(op); }
     catch(e){ if(e instanceof NetzFehler){ mitFotos = inWarteschlange(op); return "wartet"; } throw e; }
   }, x => x !== "wartet" ? (name ? "Ticket für " + name : "Allgemeines Ticket") + " angelegt" +
-        (op.p_zuweisen ? " · " + (op.p_zuweisen === bearbeiter ? "bei dir in Arbeit" : "zugewiesen an " + op.p_zuweisen) : "") + (op._fotos ? " · " + op._fotos.length + " Foto" + (op._fotos.length === 1 ? "" : "s") : "")
+        (op.p_zuweisen ? " · " + (op.p_zuweisen === bearbeiter ? "bei dir in Arbeit" : "zugewiesen an " + op.p_zuweisen) : "") + (op._fotos ? " · " + op._fotos.length + " Foto" + (op._fotos.length === 1 ? "" : "s") : "") + (op._anh ? " · " + anhName(op._anh) : "")
         : mitFotos ? "Verbindung weg — Ticket gespeichert, wird nachgesendet" : "Verbindung weg — Ticket wird nachgesendet, Fotos passten nicht in den Gerätespeicher");
   if(erg !== undefined){ neu = null; view.tab = "tickets"; view.ticket = null; render(); }
 }
@@ -734,9 +744,10 @@ function fotoHochladen(ticketId, f, wer){
 }
 /** Ticket samt Fotos senden. Kennungen sorgen dafür, dass Wiederholungen nichts doppelt anlegen. */
 async function ticketSenden(op){
-  const daten = Object.assign({}, op); delete daten._fotos; delete daten._konto;
+  const daten = Object.assign({}, op); delete daten._fotos; delete daten._konto; delete daten._anh;
   const sz = (op._konto && sitzungFuer(op._konto)) || undefined;
   const id = await rpc("ticket_anlegen", daten, sz);
+  if(op._anh) await anhNachAnlegen(id, op._anh, sz);   // ab 22.8.0
   for(const f of (op._fotos || [])) await rpc("foto_hochladen", { p_ticket:id, p_thumb:f.thumb, p_bild:f.bild, p_mime:"image/jpeg", p_client_id:f.client_id }, sz);
   return id;
 }

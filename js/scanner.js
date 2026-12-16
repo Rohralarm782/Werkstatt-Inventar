@@ -92,6 +92,18 @@ function scanBildLesen(video){
 }
 function scanStopp(){ try{ if(leser) leser.reset(); }catch(e){} leser = null; }
 function scanTreffer(ziel, code){
+  // Defekt-Anhänger (ab 22.8.0, js/anhaenger.js): …?anh=SN-07
+  const anh = anhLesen(code);
+  if(anh){
+    if(ziel === "kontextNeu") ziel = "neuAnh";
+    if(ziel === "kontextTicket"){
+      const t = ticket(view.ticket), d = anhDa() && DB.anhaenger.find(x => x.nummer === anh.nr);
+      ziel = t && !t.anhaenger && d && d.aktiv && !anhTicket(anh.nr) && anh.kz === kuerzel() && darf("arbeiten") ? "ticketAnh" : "global";
+    }
+    anhScan(ziel === "neuAnh" || ziel === "ticketAnh" ? ziel : "global", code);
+    return;
+  }
+  if(ziel === "neuAnh" || ziel === "ticketAnh"){ piep(false); toast("Das ist kein Defekt-Anhänger.", true); return; }
   // QR-Code eines Rads enthält einen Link (…?rad=BR-01)
   const mRad = /[?&]rad=([^&#]+)/.exec(code);
   if(mRad) code = decodeURIComponent(mRad[1]);

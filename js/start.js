@@ -109,11 +109,12 @@ async function start(){
     render();
     neuigkeitenPruefen();   // „Was ist neu?“ einmal nach einem Update (ab 21.4.0)
     radAusLink();
+    anhAusLink();        // Link auf einem Defekt-Anhänger (…?anh=SN-07, ab 22.8.0)
     zielAusLink();       // aus einer Benachrichtigung: Tickets oder Bestellliste (push.js)
     sendeWarteschlange();
   }catch(e){
     if(e instanceof AbgemeldetFehler){ DB = null; render(); toast(e.message, true); return; }
-    if(e instanceof NetzFehler){ offlineAnzeigen(); if(DB){ render(); radAusLink(); } zeigeStand(); return; }
+    if(e instanceof NetzFehler){ offlineAnzeigen(); if(DB){ render(); radAusLink(); anhAusLink(); } zeigeStand(); return; }
     app.innerHTML = '<div class="fehlerbox">' + esc(e.message) + '</div><button class="btn" data-a="kontoMenue">Konto / Standort</button>';
   }
   zeigeStand();

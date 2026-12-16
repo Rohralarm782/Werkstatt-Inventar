@@ -215,6 +215,7 @@ async function ladeAlles(){
          kategorien:d.kategorien, personen:Array.isArray(d.personen) ? d.personen : null,
          sitzpos:Array.isArray(d.sitzpos) ? d.sitzpos : undefined,   // Sitzpositionen, aktueller Stand (ab 21.8.0)
          draussen:Array.isArray(d.draussen) ? d.draussen : [],      // Teile laut Übergabe noch draußen (ab 22.6.0)
+         anhaenger:Array.isArray(d.anhaenger) ? d.anhaenger : undefined,   // Defekt-Anhänger (ab 22.8.0)
          mk:{ radtypen:d.radtypen, gruppen:d.gruppen, merkmale:d.merkmale, werte:d.werte, ziele:d.ziele, pflicht:d.pflicht, aus:d.aus } };
   stand = new Date();
   offline = false;

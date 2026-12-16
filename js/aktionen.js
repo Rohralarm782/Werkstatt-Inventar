@@ -297,13 +297,13 @@ const A = {
     const t = ticket(view.ticket); if(!t) return;
     const f = fehlend(t);
     if(f.length && !confirm("Es fehlt noch Material (" + f.map(c => (artikel(c)||{}).name || c).join(", ") + "). Trotzdem abschließen? Der Bestand wird dann negativ.")) return;
-    aktion(() => rpc("ticket_abschliessen", { p_ticket:t.id, p_bearbeiter:bearbeiter || null }), s => { view.ticket = null; return "Ticket erledigt" + (num(s) ? " · " + eur(s) + " gebucht" : "") + " · steht jetzt im Verlauf"; })
+    aktion(() => rpc("ticket_abschliessen", { p_ticket:t.id, p_bearbeiter:bearbeiter || null }), s => { view.ticket = null; return "Ticket erledigt" + (num(s) ? " · " + eur(s) + " gebucht" : "") + " · steht jetzt im Verlauf" + anhAbnehmenText(t); })
       .then(() => { if(!ticket(t.id)){ view.ticket = null; render(); } });
   },
   stornieren: () => {
     if(!confirm("Ticket stornieren? Offene Schritte werden freigegeben" + (schritte(view.ticket).some(p => p.status === "gebucht") ? ", abgehaktes Material bleibt gebucht." : "."))) return;
     const id = view.ticket;
-    aktion(() => rpc("ticket_stornieren", { p_ticket:id, p_bearbeiter:bearbeiter || null }), "Storniert · steht im Verlauf").then(() => { if(!ticket(id)){ view.ticket = null; render(); } });
+    aktion(() => rpc("ticket_stornieren", { p_ticket:id, p_bearbeiter:bearbeiter || null }), "Storniert · steht im Verlauf" + anhAbnehmenText(ticket(id))).then(() => { if(!ticket(id)){ view.ticket = null; render(); } });
   },
 
   /* Lager */

@@ -13,6 +13,12 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"22.8.0", datum:"2026-12-16", titel:"Defekt-Anhänger", punkte:[
+    { art:"neu", fuer:"werkstatt", titel:"Anhänger an defektes Material",
+      text:"Wiederverwendbare Anhänger mit QR-Code (z. B. aus dem 3D-Drucker) zeigen, dass etwas defekt ist. Beim neuen Ticket „Defekt-Anhänger“ wählen oder scannen, im Ticket lässt er sich auch nachträglich anhängen. Scannen führt direkt zum Ticket, auch mit der normalen Handykamera. Nach dem Abschließen ist der Anhänger wieder frei." },
+    { art:"neu", fuer:"manager", titel:"Anhänger anlegen und drucken",
+      text:"Unter Mehr › Defekt-Anhänger legst du Anhänger an und lädst die Druckdatei herunter: 3MF für Bambu Studio (Körper weiß, Code schwarz, beidseitig) oder STL." }
+  ]},
   { version:"22.7.0", datum:"2026-12-14", titel:"Nummern je Größe", punkte:[
     { art:"neu", fuer:"werkstatt", titel:"Kettenblätter, Ritzel & Co. je Größe nummerieren",
       text:"Eine Kategorie kann ihre Einzelstücke nach einem Merkmal nummerieren, z. B. Kettenblätter nach Zähnezahl: KB-56-01, KB-56-02 … und KB-57-01 … Jede Größe zählt für sich weiter, Nachkäufe schließen direkt an. Die Kategorien Kettenblätter und Ritzel sind schon so eingestellt; für andere Kategorien geht es unter Mehr › Kategorien, Tags & Merkmale › Kategorie › „Nummern der Einzelstücke“ (Werkstatt-Manager)." },
