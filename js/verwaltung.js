@@ -253,7 +253,7 @@ function radSeite(id){
   h += '<div class="card"><div class="row wrapr"><span class="big" style="font-size:26px">' + esc(r.bezeichnung) + '</span><span class="sp"></span>' +
        (!r.aktiv ? '<span class="chip grau">inaktiv</span>' : steht ? '<span class="chip alarm">steht</span>' : '<span class="chip ok">fährt</span>') + '</div>';
   h += '<p class="sub" style="margin:2px 0 ' + (mkText(r, zielRad(r.typ)) ? '4px' : '10px') + '">' + esc([r.id, r.typ, r.marke, r.groesse ? "Größe " + r.groesse : "", r.rahmennummer ? "Rahmen " + r.rahmennummer : "", r.eigentuemer_fahrer ? "gehört dem Fahrer" : r.eigentuemer_id ? "gehört " + sportlerName(r.eigentuemer_id) : ""].filter(Boolean).join(" · ")) + '</p>';
-  if(mkText(r, zielRad(r.typ))) h += '<p style="margin:0 0 10px">' + mkListe(r, zielRad(r.typ)).map(x => '<span class="chip grau" title="' + esc(x.m.name) + '">' + esc(x.m.typ === "janein" ? x.m.name + (x.v ? "" : ": nein") : x.text) + '</span>').join(" ") + '</p>';
+  if(mkText(r, zielRad(r.typ))) h += '<p style="margin:0 0 10px">' + mkListe(r, zielRad(r.typ)).map(x => '<span class="chip grau" title="' + esc(x.m.name) + '">' + esc(x.m.typ === "janein" ? x.m.name + (x.v ? "" : ": nein") : mkKurz(x)) + '</span>').join(" ") + '</p>';
   if(r.notiz && String(r.notiz).trim()) h += '<p style="margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere"><span class="lbl" style="display:inline;margin:0 6px 0 0">Notiz</span>' + esc(String(r.notiz).trim()) + '</p>';
   if(geliehen) h += '<p style="margin:0 0 4px"><span class="lbl" style="display:inline;margin:0 6px 0 0">Fahrer</span>' + esc(r.leihe.fahrer || "kein Fahrer") + '</p>';
   else {

@@ -1,8 +1,8 @@
 # Version
 
-**22.12.0** — 18.12.2026
+**22.12.1** — 18.12.2026
 
-Umstieg direkt bei der Anmeldung: Nur noch ein Passwortfeld. Wer dort seine alte PIN eingibt, legt sofort ein neues Passwort fest und ist danach angemeldet (Testumgebung, Migration 22.12.0).
+Kettenbreite eindeutig: In Listen und Chips steht „Kette schmal“ bzw. „Kette breit 1/8″“ statt nur „schmal“ (Testumgebung, keine Migration).
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -24,6 +24,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.12.1 | 18.12.2026 | Kettenbreite in Kurztexten eindeutig (Wunsch Hauke): Merkmal-Wert bekommt dort den Kurznamen „Kette“ davor (Räderliste, Rad-Chips, Lager, Profil); neue Hilfsfunktion mkKurz/MK_KURZNAME in js/merkmale.js; keine Migration |
 | 22.12.0 | 18.12.2026 | Umstieg PIN → Passwort direkt in der Anmeldung (Vorschlag Hauke): nur noch Passwortfeld, keine Zifferntasten; anmelden antwortet bei richtigem, aber nicht mehr regelkonformem Geheimnis (alte PIN) mit umstieg statt Sitzung; neue Funktion anmelden_umstieg setzt das neue Passwort und meldet an (andere Geräte abgemeldet); Umstiegs-Fenster nach der Anmeldung, „Noch mit PIN anmelden“ und Gerätespeicher wPinNutzer aus 22.11.0 entfallen; Migration 22.12.0 |
 | 22.11.0 | 18.12.2026 | Passwort ersetzt PIN (Wunsch Hauke): pin_fehler nimmt nur noch Passwörter (mind. 6 Zeichen, Manager/Geschäftsstelle/Admin 8, nicht nur Ziffern/nur Buchstaben); alte PINs gelten weiter; Anmeldung zeigt standardmäßig das Passwortfeld, „Noch mit PIN anmelden“ für alte Konten (Gerät merkt sich PIN-Nutzer in wPinNutzer); nach Anmeldung mit PIN Fenster „Neu: Passwort statt PIN“ (Später / Passwort speichern über pin_aendern); Texte in App und Datenbank (anmelden, pin_aendern, notfall_code, anmelden_email) sagen „Passwort“; Migration 22.11.0 |
 | 22.10.0 | 18.12.2026 | Passwort statt PIN möglich (Wunsch Kollege/Hauke): pin_fehler nimmt PIN (Ziffern, Regeln wie bisher) oder Passwort (mind. 8 Zeichen, Manager/Geschäftsstelle/Admin 10, nicht nur Buchstaben, max. 72 Byte), gespeichert wie bisher bcrypt in pin_hash; App: „Mit Passwort anmelden“ im PIN-Schritt (Gerät merkt sich das je Person), Einladungscode/PIN vergessen/PIN ändern mit „Neue PIN oder Passwort“ und Schalter für die Buchstaben-Tastatur; Migration 22.10.0 |

@@ -103,9 +103,14 @@ function mkListe(obj, ziel){
   Object.keys(mm).forEach(k => { if(ids.indexOf(k) < 0) ids.push(k); });
   return ids.filter(k => k in mm && mkMerkmal(k)).map(k => ({ m:mkMerkmal(k), text:mkWertText(mkMerkmal(k), mm[k]), v:mm[k] }));
 }
-/** Kurztext „52 cm · 700C · U15m“ (Ja/Nein: nur der Name, wenn ja); mitName: „Rahmengröße 52 cm · …“ */
+/* Merkmale, deren Wert allein nicht eindeutig ist (ab 22.12.1): In Kurztexten und
+   Chips steht ein kurzer Name davor, z. B. „Kette schmal“ statt nur „schmal“. */
+const MK_KURZNAME = { "Kettenbreite":"Kette" };
+/** Wert eines Eintrags aus mkListe für Kurztexte, ggf. mit Kurzname davor. */
+function mkKurz(x){ const k = MK_KURZNAME[x.m.name]; return k ? k + " " + x.text : x.text; }
+/** Kurztext „52 cm · 700C · Kette schmal“ (Ja/Nein: nur der Name, wenn ja); mitName: „Rahmengröße 52 cm · …“ */
 function mkText(obj, ziel, mitName){
-  return mkListe(obj, ziel).map(x => x.m.typ === "janein" ? (x.v ? x.m.name : (mitName ? x.m.name + " nein" : "")) : (mitName ? x.m.name + " " + x.text : x.text))
+  return mkListe(obj, ziel).map(x => x.m.typ === "janein" ? (x.v ? x.m.name : (mitName ? x.m.name + " nein" : "")) : (mitName ? x.m.name + " " + x.text : mkKurz(x)))
     .filter(Boolean).join(" · ");
 }
 /** Für die Suche: alle Werte und Namen */
