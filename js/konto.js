@@ -58,8 +58,22 @@ function darf(was){
 /** Eingetragene Personen am Werkstatt-Laptop (ohne reine Sportler) */
 function werkstattPersonen(){ return GERAET.modus === "werkstatt" ? sitzungen().filter(s => rolleAm(s, GERAET.standort) !== "sportler") : []; }
 
+/* Bekannte Geräte (ab 22.13.0): Der Gesamt-Admin braucht auf einem neuen Gerät
+   zusätzlich zum Passwort den E-Mail-Code. Nach der Anmeldung schickt die
+   Datenbank einen Geräteschlüssel (geraet_token); die App merkt ihn sich je
+   Konto und schickt bei jeder Anmeldung alle mit (durch Komma getrennt). */
+function vertrautMerken(r){
+  if(!r || !r.geraet_token || !r.konto) return;
+  const v = lies("wVertraut", {}); v[r.konto.konto_id] = r.geraet_token;
+  try{ localStorage.setItem("wVertraut", JSON.stringify(v)); }catch(e){}
+}
+function vertrautListe(){ return Object.values(lies("wVertraut", {})).filter(t => /^[0-9a-f]{20,100}$/.test(t)).slice(0, 20).join(",") || null; }
+/** h•••@gmx.de */
+function mailVerdeckt(m){ const p = String(m || "").split("@"); return p.length === 2 ? p[0].slice(0, 1) + "•••@" + p[1] : ""; }
+
 /** Antwort von anmelden / einladung_einloesen übernehmen */
 function sitzungUebernehmen(r){
+  vertrautMerken(r);
   const s = Object.assign({ token:r.token, bis:r.gueltig_bis }, r.konto);
   if(GERAET.modus !== "werkstatt") SITZUNGEN = [];
   SITZUNGEN = SITZUNGEN.filter(x => x.konto_id !== s.konto_id).concat([s]);
@@ -73,7 +87,7 @@ function sitzungUebernehmen(r){
 /* ---------- Rollen in der Oberfläche ----------
    Die Datenbank prüft jede Änderung selbst. Die App blendet nur aus,
    was die Rolle nicht darf, damit niemand ins Leere tippt. */
-const IMMER_OK = ["demoStart","demoVerlassen","demoEigene","spendeSpaeter","orgStatus","regStart","regMailOk","regCodeOk","regZurueck","impressum","partnerVerbinden","linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSportler","anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmUmstiegOk","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
+const IMMER_OK = ["anmZweitOk","anmZweitSchicken","kontEntsperren","glockeTeam","demoStart","demoVerlassen","demoEigene","spendeSpaeter","orgStatus","regStart","regMailOk","regCodeOk","regZurueck","impressum","partnerVerbinden","linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSportler","anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmUmstiegOk","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
   "kontoMenue","kontoAktiv","kontoAustragen","kontoAlleAus","personEintragen","standortWechseln","standortWahl","pinAendern","pinAendernOk","abmelden",
   "geraetEinstellen","geraetModus","werWahl","werWahlAbbrechen","codeKopieren","codeTeilen",
   "kontNeu","kontNeuOk","kontBearbeiten","kontSpeichern","kontCode","kontAktiv","sportlerZugang","standortNeu","standortNeuOk","standortHin",
@@ -147,8 +161,8 @@ async function anmLaden(){
     }
     if(anm.schritt === "link" && !anm.linkInfo){ anm.laedt = true; anm.linkInfo = await rpc("link_pruefen", { p_token:anm.token }); }
     if(anm.schritt === "wer" && !anm.liste){ anm.laedt = true; anm.liste = await rpc("anmelde_liste", { p_standort:GERAET.standort }); }
-    anm.fehler = "";
-  }catch(e){ anm.fehler = e instanceof NetzFehler ? "Keine Verbindung — bitte mit Netz noch einmal versuchen." : e.message; anm.laedtFehler = true; }
+    if(anm) anm.fehler = "";
+  }catch(e){ if(anm){ anm.fehler = e instanceof NetzFehler ? "Keine Verbindung — bitte mit Netz noch einmal versuchen." : e.message; anm.laedtFehler = true; } }
   finally{ if(anm){ anm.laedt = false; } }
   anmeldungZeigen();
 }
@@ -215,6 +229,17 @@ function anmeldungHtml(){
          geheimRegel(a.pinLaenge || 4) + '</p>' + geheimFelder("anmPin1", "anmPin2");
     if(GERAET.modus !== "werkstatt") h += '<label class="row" style="gap:8px;font-size:14px;margin-bottom:10px"><input type="checkbox" id="anmBleiben"' + (a.bleiben ? " checked" : "") + ' style="width:20px;height:20px"> Auf diesem Gerät angemeldet bleiben</label>';
     return h + '<div class="row" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="anmUmstiegOk"' + (a.sendet ? ' disabled' : '') + '>Speichern und anmelden</button></div></div>';
+  }
+  // Gesamt-Admin auf neuem Gerät (ab 22.13.0): Passwort war richtig, jetzt der E-Mail-Code
+  if(a.schritt === "zweit"){
+    h += '<div class="card"><h3 style="margin:0 0 6px">Neues Gerät – zweiter Schritt</h3>' +
+         '<p class="sub" style="margin-top:0">Das Passwort stimmt. Weil du dich als Gesamt-Admin auf einem neuen Gerät anmeldest, ' +
+         (a.codeGeschickt ? 'haben wir dir einen Code an <strong style="color:var(--ink)">' + esc(mailVerdeckt(a.mail)) + '</strong> geschickt. Schau auch im Spam-Ordner nach.' : 'schicken wir dir gleich einen Code per E-Mail …') + '</p>' +
+         '<div class="feld"><input type="text" id="anmZweitCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" style="font-size:22px;letter-spacing:.2em"></div>';
+    if(GERAET.modus !== "werkstatt") h += '<label class="row" style="gap:8px;font-size:14px;margin-bottom:10px"><input type="checkbox" id="anmBleiben"' + (a.bleiben ? " checked" : "") + ' style="width:20px;height:20px"> Auf diesem Gerät angemeldet bleiben</label>';
+    return h + '<p class="sub">Danach kennt die App dieses Gerät, und das Passwort reicht wieder.</p>' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-a="anmZurueck">Zurück</button><button class="btn small link" data-a="anmZweitSchicken"' + (a.sendet ? ' disabled' : '') + '>Code neu schicken</button><span class="sp"></span>' +
+      '<button class="btn primary" data-a="anmZweitOk"' + (a.sendet ? ' disabled' : '') + '>Anmelden</button></div></div>';
   }
   if(a.schritt === "code"){
     return h + '<div class="card"><span class="lbl">Einladungscode</span><div class="feld"><input type="text" id="anmCodeFeld" autocomplete="off" autocapitalize="characters" value="' + esc(a.code || "") + '" placeholder="XXXX-XXXX" style="font-size:22px;letter-spacing:.12em;text-transform:uppercase"></div>' +
@@ -417,13 +442,28 @@ async function anmPinSenden(){
   a.sendet = true;
   try{
     const r = await rpc("anmelden", { p_standort:GERAET.standort, p_pin:geheim, p_konto:a.konto || null, p_name:a.konto ? null : a.name,
-                                      p_geraet:GERAET.modus, p_bleiben:a.bleiben });
+                                      p_geraet:GERAET.modus, p_bleiben:a.bleiben, p_geraet_token:vertrautListe() });
     a.sendet = false;
+    if(r && r.zweiter_schritt){ zweitStarten(a, r, geheim); return; }
     // Alte PIN richtig, aber kein gültiges Passwort mehr → neues festlegen (ab 22.12.0)
     if(r && r.umstieg){ Object.assign(a, { schritt:"umstieg", altPin:geheim, pinLaenge:r.pin_laenge, name:r.name || a.name, fehler:"" }); anmeldungZeigen(); return; }
     if(!r || !r.ok){ a.fehler = (r && r.fehler) || "Anmeldung fehlgeschlagen."; anmeldungZeigen(); return; }
     anmFertig(r);
   }catch(e){ a.sendet = false; a.pin = ""; a.fehler = e instanceof NetzFehler ? "Keine Verbindung." : e.message; anmeldungZeigen(); }
+}
+/** Zweiter Schritt für den Gesamt-Admin auf neuem Gerät (ab 22.13.0): Code an die hinterlegte E-Mail */
+function zweitStarten(a, r, geheim){
+  Object.assign(a, { schritt:"zweit", passwort:geheim, mail:r.mail, name:r.name || a.name, fehler:"", codeGeschickt:false, altPin:"" });
+  anmeldungZeigen();
+  zweitSchicken();
+}
+async function zweitSchicken(){
+  const a = anm; if(!a || a.schritt !== "zweit" || a.sendet) return;
+  a.sendet = true; anmeldungZeigen();
+  try{ await mailCodeSchicken(a.mail); a.codeGeschickt = true; a.fehler = ""; toast("Code geschickt"); }
+  catch(e){ a.fehler = fehlerText(e); }
+  a.sendet = false;
+  if(anm === a) anmeldungZeigen();
 }
 /** Einladungs-Link …#link=… (ab 22.1.0) */
 function linkAusUrl(){
@@ -466,13 +506,15 @@ function glockeZeigen(){
     glockeListe.forEach(x => {
       const wann = new Date(x.zeit).toLocaleString("de-DE", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" });
       // ab 22.3.0 auch Partner und Leihen
-      const was = x.art === "partner" ? "ist jetzt Partner-Werkstatt"
+      const was = x.art === "gesperrt" ? "nach 5 falschen Passwörtern gesperrt" + (x.bis ? " bis " + uhr(new Date(x.bis)) + " Uhr" : "")
+                : x.art === "partner" ? "ist jetzt Partner-Werkstatt"
                 : x.art === "leihe_angenommen" ? "hat " + (x.anzahl === 1 ? "das Rad" : x.anzahl + " Räder") + " angenommen"
                 : x.art === "leihe_zurueck" ? "hat die Rückgabe bestätigt"
                 : x.art === "leihe_bald" ? (x.richtung === "verliehen" ? "soll das Rad bis " : "erwartet das Rad zurück bis ") + deLang(x.datum) + (x.richtung === "verliehen" ? " zurückgeben" : "")
                 : x.link === "gruppe" ? (x.neu ? "hat sich über den Gruppen-Link neu eingetragen" : "hat sich über den Gruppen-Link eingetragen") : "hat den Zugang eingerichtet";
       h += '<div class="eintrag"><div class="txt"><strong>' + esc(x.name) + '</strong>' + (String(x.zeit) > gesehen ? ' <span class="chip warn">neu</span>' : '') +
            '<br><span class="sub">' + esc(was) + ' · ' + wann + '</span></div>' +
+           (x.art === "gesperrt" ? '<div class="knoepfe"><button class="btn small" data-a="glockeTeam">Team</button></div>' : '') +
            (x.art === "beitritt" && x.neu && darf("manager") ? '<div class="knoepfe"><button class="btn small" data-a="glockeSportler" data-x="' + x.sportler_id + '">ansehen</button></div>' : '') + '</div>';
     });
     h += '</div>';
@@ -557,7 +599,7 @@ async function ladeKonten(){
 }
 function kontoStatus(k){
   if(!k.aktiv) return '<span class="chip grau">deaktiviert</span>';
-  if(k.gesperrt) return '<span class="chip alarm">gesperrt</span>';
+  if(k.gesperrt) return '<span class="chip alarm">gesperrt' + (k.gesperrt_bis ? ' bis ' + esc(uhr(new Date(k.gesperrt_bis))) : '') + '</span>';
   if(!k.pin_gesetzt) return k.einladung_bis ? '<span class="chip warn">Einladung offen bis ' + de(k.einladung_bis) + '</span>' : '<span class="chip warn">ohne Passwort</span>';
   return '<span class="chip ok">aktiv</span>';
 }
@@ -570,9 +612,10 @@ function kontenVerw(){
     h += '<div class="eintrag"><div class="txt"><strong>' + esc(k.name) + '</strong> <span class="sub">· ' + esc(rollenText(k)) + '</span><br>' + kontoStatus(k) +
          (k.zuletzt ? ' <span class="sub">zuletzt ' + de(k.zuletzt) + '</span>' : '') +
          (k.email ? '<br><span class="sub">' + esc(k.email) + (k.email_bestaetigt ? '' : ' · noch nicht bestätigt') + '</span>' : '') + '</div>' +
-         (k.rolle === "admin" ? '' : '<button class="btn small" data-a="kontBearbeiten" data-x="' + k.id + '">bearbeiten</button>') + '</div>';
+         '<div class="knoepfe">' + (k.gesperrt && k.rolle !== "admin" ? '<button class="btn small" data-a="kontEntsperren" data-x="' + k.id + '">Entsperren</button>' : '') +
+         (k.rolle === "admin" ? '' : '<button class="btn small" data-a="kontBearbeiten" data-x="' + k.id + '">bearbeiten</button>') + '</div></div>';
   });
-  h += '</div><p class="sub">Neue Personen bekommen einen Einladungscode (7 Tage gültig, einmal). Damit wählen sie ihr Passwort. Passwort vergessen? Unter „bearbeiten“ einen neuen Code erzeugen — das alte Passwort gilt dann nicht mehr. ' +
+  h += '</div><p class="sub">Neue Personen bekommen einen Einladungscode (7 Tage gültig, einmal). Damit wählen sie ihr Passwort. Passwort vergessen? Unter „bearbeiten“ einen neuen Code erzeugen — das alte Passwort gilt dann nicht mehr. Gesperrt nach falschen Passwörtern? „Entsperren“ – das Passwort bleibt. ' +
        'Sportler-Zugänge gibt es auch auf der Seite Sportler.' + (darf("admin") ? ' Werkstatt-Manager anderer Standorte lädst du unter Mehr → Standorte ein.' : '') + '</p>';
   return h;
 }
@@ -639,6 +682,7 @@ function standorteVerw(){
     if(!st.manager.length) h += '<div class="sub">noch keiner</div>';
     st.manager.forEach(k => {
       h += '<div class="eintrag"><div class="txt"><strong>' + esc(k.name) + '</strong><br>' + kontoStatus(k) + (k.zuletzt ? ' <span class="sub">zuletzt ' + de(k.zuletzt) + '</span>' : '') + '</div><div class="knoepfe">' +
+           (k.gesperrt ? '<button class="btn small" data-a="kontEntsperren" data-x="' + k.id + '">Entsperren</button>' : '') +
            '<button class="btn small" data-a="stManagerCode" data-x="' + k.id + '">' + (k.pin_gesetzt ? "Passwort zurücksetzen" : "neuer Code") + '</button>' +
            '<button class="btn small" data-a="stManagerAktiv" data-x="' + k.id + '">' + (k.aktiv ? "deaktivieren" : "aktivieren") + '</button></div></div>';
     });
@@ -944,8 +988,9 @@ Object.assign(A, {
     a.sendet = true;
     try{
       const r = await rpc("anmelden_umstieg", { p_standort:GERAET.standort, p_pin:a.altPin, p_neu:p1, p_konto:a.konto || null,
-                                                p_name:a.konto ? null : a.name, p_geraet:GERAET.modus, p_bleiben:a.bleiben });
+                                                p_name:a.konto ? null : a.name, p_geraet:GERAET.modus, p_bleiben:a.bleiben, p_geraet_token:vertrautListe() });
       a.sendet = false;
+      if(r && r.zweiter_schritt){ zweitStarten(a, r, a.altPin); return; }
       if(!r || !r.ok){
         a.fehler = (r && r.fehler) || "Anmeldung fehlgeschlagen.";
         if(!(r && r.umstieg)) Object.assign(a, { schritt:"pin", altPin:"" });   // z. B. inzwischen gesperrt
@@ -956,10 +1001,27 @@ Object.assign(A, {
     }catch(e){ a.sendet = false; a.fehler = e instanceof NetzFehler ? "Keine Verbindung." : e.message; anmeldungZeigen(); }
   },
   anmOk: () => anmPinSenden(),
+  anmZweitSchicken: () => zweitSchicken(),
+  anmZweitOk: async () => {
+    const a = anm; if(!a || a.schritt !== "zweit" || a.sendet) return;
+    const c = wert("anmZweitCode").replace(/\s+/g, ""), b = $("anmBleiben"); if(b) a.bleiben = b.checked;
+    if(!/^[0-9]{4,8}$/.test(c)){ a.fehler = "Bitte den Code aus der E-Mail eingeben."; anmeldungZeigen(); return; }
+    a.sendet = true; anmeldungZeigen();
+    try{
+      const t = await mailCodeEinloesen(a.mail, c);
+      const r = await rpc("anmelden_email", { p_token:t, p_geraet:GERAET.modus, p_bleiben:a.bleiben, p_pin:null, p_geraet_token:vertrautListe(), p_passwort:a.passwort });
+      a.sendet = false;
+      if(!r || !r.ok){ a.fehler = (r && r.fehler) || "Anmeldung fehlgeschlagen."; anmeldungZeigen(); return; }
+      a.passwort = "";
+      anmFertig(r);
+    }catch(e){ a.sendet = false; a.fehler = fehlerText(e); anmeldungZeigen(); }
+  },
+  kontEntsperren: x => kontoRpc("konto_entsperren", { p_konto:Number(x) }, () => { toast("Entsperrt – das Passwort gilt weiter"); glockeStand = 0; standorteCache = undefined; render(); }),
+  glockeTeam: () => { modalZu(); A.geheMehr("konten"); },
   anmZurueck: () => {
     if(!anm) return;
     if(anm.laedtFehler){ anm.laedtFehler = false; anm.fehler = ""; anmeldungZeigen(); return; }
-    Object.assign(anm, { schritt: GERAET.standort ? "wer" : "standort", pin:"", altPin:"", fehler:"", konto:null });
+    Object.assign(anm, { schritt: GERAET.standort ? "wer" : "standort", pin:"", altPin:"", passwort:"", fehler:"", konto:null });
     anmeldungZeigen();
   },
   anmGeraet: () => geraetDialog(),
@@ -1028,7 +1090,7 @@ Object.assign(A, {
     anm.sendet = true;
     try{
       const t = await mailCodeEinloesen(anm.mail, c);
-      const r = await rpc("anmelden_email", { p_token:t, p_geraet:GERAET.modus, p_bleiben:b ? b.checked : true, p_pin:neu ? p1 : null });
+      const r = await rpc("anmelden_email", { p_token:t, p_geraet:GERAET.modus, p_bleiben:b ? b.checked : true, p_pin:neu ? p1 : null, p_geraet_token:vertrautListe() });
       anm.sendet = false;
       if(!r || !r.ok){ anm.fehler = (r && r.fehler) || "Anmeldung fehlgeschlagen."; anm.neuPin = neu; anmeldungZeigen(); return; }
       anmFertig(r);

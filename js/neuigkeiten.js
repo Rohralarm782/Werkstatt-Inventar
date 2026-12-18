@@ -13,6 +13,12 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"22.13.0", datum:"2026-12-18", titel:"Anmeldung sicherer", punkte:[
+    { art:"besser", fuer:"alle", titel:"Kürzere Sperre nach falschen Passwörtern",
+      text:"Nach 5 falschen Passwörtern ist ein Konto erst 1 Minute gesperrt, beim nächsten Mal 5, danach höchstens 15 Minuten. Mit dem E-Mail-Code kommst du auch während einer Sperre sofort hinein, wenn deine E-Mail hinterlegt ist. Wer noch eine alte PIN hat: Sie gilt nur noch bis 31. Januar 2027 – einfach einmal anmelden und ein Passwort festlegen." },
+    { art:"neu", fuer:"manager", titel:"Konten entsperren",
+      text:"Unter Mehr › Team steht bei einem gesperrten Konto „Entsperren“. Das Passwort bleibt dabei gültig. Sperren erscheinen außerdem in der Glocke oben und im Änderungsprotokoll." }
+  ]},
   { version:"22.12.0", datum:"2026-12-18", titel:"Passwort statt PIN", punkte:[
     { art:"neu", fuer:"alle", titel:"Anmelden mit Passwort",
       text:"Die App nutzt jetzt Passwörter statt PINs aus Ziffern. Wer noch eine PIN hat, tippt sie einfach ins Passwortfeld und legt danach gleich ein neues Passwort fest. Ändern geht jederzeit oben rechts unter deinem Namen › „Passwort ändern“." }

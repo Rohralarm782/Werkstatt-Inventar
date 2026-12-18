@@ -1574,11 +1574,11 @@ function orgForm(){
    Mehr → Änderungsprotokoll (ab 22.0.0; Manager und Geschäftsstelle)
    ===============================================================*/
 const PROT_TABELLEN = { rad:"Rad", stueck:"Teil", sportler:"Sportler", artikel:"Artikel", zuordnung:"Zuordnung", ticket:"Ticket",
-  rechnung:"Rechnung", buchung:"Buchung", lagerort:"Lagerort", konto:"Konto", konto_rolle:"Rolle", mitglied:"Mitglied",
+  rechnung:"Rechnung", buchung:"Buchung", lagerort:"Lagerort", konto:"Konto", sperre:"Anmeldesperre", konto_rolle:"Rolle", mitglied:"Mitglied",
   organisation:"Organisation", leihe:"Leihe", leihe_teil:"Leihe", fahrerwechsel:"Fahrerwechsel", partnerschaft:"Partner",
   uebergabe:"Übergabe", kategorie:"Kategorie", tag:"Tag", termin:"Termin", koffer_soll:"Packliste" };
 const PROT_FILTER = [["", "alles"], ["rad,stueck,zuordnung,uebergabe,leihe,leihe_teil,fahrerwechsel", "Räder & Teile"], ["artikel,buchung,koffer_soll,lagerort", "Material"],
-  ["ticket", "Tickets"], ["sportler,rechnung", "Sportler & Rechnungen"], ["konto,konto_rolle,mitglied,organisation", "Team"]];
+  ["ticket", "Tickets"], ["sportler,rechnung", "Sportler & Rechnungen"], ["konto,konto_rolle,mitglied,organisation,sperre", "Team"]];
 let protCache = null;   // { filter, liste, mehr, laedt }
 async function protLaden(mehr){
   const f = view.protFilter || "";
@@ -1601,7 +1601,7 @@ function protObjekt(e){
   if(e.tabelle === "sportler"){ const r = (DB.sportler || []).find(x => String(x.id) === o); return r ? r.name : o; }
   if(e.tabelle === "ticket") return typeof tnr === "function" && /^\d+$/.test(o) ? tnr(Number(o)) : o;
   if(e.tabelle === "artikel"){ const a = artikel(o); return a ? a.name : o; }
-  if(/^(konto|konto_rolle|mitglied)$/.test(e.tabelle)) return kontoNameVon(Number(o)) || o;
+  if(/^(konto|konto_rolle|mitglied|sperre)$/.test(e.tabelle)) return kontoNameVon(Number(o)) || o;
   return o;
 }
 function kontoNameVon(id){
@@ -1651,7 +1651,8 @@ function protokollView(){
   if(!protCache.liste.length) return h + '<div class="leer">' + (protCache.laedt ? "Lädt…" : "Noch keine Einträge.") + '</div>';
   h += '<div class="card liste">';
   protCache.liste.forEach(e => {
-    const was = { anlegen:"angelegt", aendern:"geändert", loeschen:"gelöscht" }[e.aktion] || e.aktion;
+    const was = e.tabelle === "sperre" ? (e.aktion === "loeschen" ? "entsperrt" : "gesperrt")   // ab 22.13.0
+              : { anlegen:"angelegt", aendern:"geändert", loeschen:"gelöscht" }[e.aktion] || e.aktion;
     const kopf = e.tabelle === "uebergabe" && e.aktion === "anlegen" ? '<strong>' + esc(protUebergabe(e).titel) + '</strong> <span class="sub">festgehalten</span>'
                : '<strong>' + esc(PROT_TABELLEN[e.tabelle] || e.tabelle) + ' ' + esc(protObjekt(e)) + '</strong> <span class="sub">' + was + '</span>';
     h += '<div class="eintrag"><div class="txt">' + kopf +
