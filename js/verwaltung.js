@@ -345,7 +345,7 @@ function mehrGruppen(){
   ich.push(["impressum", "Impressum", () => "Wer die App betreibt"]);
   if(darf("manager")) ich.push(["spenden", "App unterstützen", () => "Spende für Datenbank und Betrieb"]);
   personen.push(["sportler", "Sportler &amp; Kostenträger", () => { const k = ktListe().length; return sportlerListe().length + " Sportler · " + k + " Kostenträger" + (darf("manager") ? " · Zugänge, Rad-Nummern" : ""); }]);
-  if(darf("manager")) personen.push(["konten", "Team", () => "Konten und Rollen · Personen einladen, PIN zurücksetzen"]);
+  if(darf("manager")) personen.push(["konten", "Team", () => "Konten und Rollen · Personen einladen, Passwort zurücksetzen"]);
   if(darf("arbeiten") || rolle() === "geschaeftsstelle") personen.push(["partner", "Partner-Werkstätten", () => (Array.isArray(partnerCache) ? partnerCache.length + " Partner · " : "") + "Räder leihen und verleihen"]);   // ab 22.3.0
   // Organisation und Änderungsprotokoll (ab 22.0.0)
   if(darf("manager") || rolle() === "geschaeftsstelle"){
@@ -1418,7 +1418,7 @@ function datenschutzHtml(){
   return '<div class="card text">' +
     '<h3>Wer ist verantwortlich?</h3><p>Diese App ist ein privates, nicht-kommerzielles Projekt von ' + esc(w.name) + ', ' + esc(w.anschrift) + ', ' + esc(w.mail) + '. Sie wird von keinem Verein oder Verband betrieben.</p>' +
     '<h3>Welche Daten speichert die App?</h3><ul>' +
-      '<li>Konten: Name, E-Mail-Adresse, Rolle, Organisation, Standort und die PIN bzw. das Passwort (nur verschlüsselt, nie im Klartext).</li>' +
+      '<li>Konten: Name, E-Mail-Adresse, Rolle, Organisation, Standort und das Passwort bzw. die frühere PIN (nur verschlüsselt, nie im Klartext).</li>' +
       '<li>Sportler: Name, Gruppe bzw. Disziplin, Kostenträger, zugeordnete Räder und Material, bei Bedarf Sitzpositionen.</li>' +
       '<li>Werkstattarbeit: Tickets, Buchungen, Rechnungen und Fotos, die an Tickets hängen, jeweils mit Zeit und dem Konto, das sie angelegt hat.</li>' +
       '<li>Benachrichtigungen: Wer sie einschaltet, für den speichert die App eine technische Adresse des Browsers, um Nachrichten zustellen zu können.</li>' +

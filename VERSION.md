@@ -1,8 +1,8 @@
 # Version
 
-**22.10.0** — 18.12.2026
+**22.11.0** — 18.12.2026
 
-Anmelden mit Passwort: Statt einer PIN aus Ziffern kann jedes Konto auch ein Passwort aus Buchstaben, Zahlen und Sonderzeichen nutzen (Testumgebung, Migration 22.10.0).
+Passwort ersetzt die PIN: Neue Konten wählen ein Passwort, wer noch eine PIN hat, bekommt nach dem Anmelden den Umstieg angeboten (Testumgebung, Migration 22.11.0).
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -24,6 +24,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.11.0 | 18.12.2026 | Passwort ersetzt PIN (Wunsch Hauke): pin_fehler nimmt nur noch Passwörter (mind. 6 Zeichen, Manager/Geschäftsstelle/Admin 8, nicht nur Ziffern/nur Buchstaben); alte PINs gelten weiter; Anmeldung zeigt standardmäßig das Passwortfeld, „Noch mit PIN anmelden“ für alte Konten (Gerät merkt sich PIN-Nutzer in wPinNutzer); nach Anmeldung mit PIN Fenster „Neu: Passwort statt PIN“ (Später / Passwort speichern über pin_aendern); Texte in App und Datenbank (anmelden, pin_aendern, notfall_code, anmelden_email) sagen „Passwort“; Migration 22.11.0 |
 | 22.10.0 | 18.12.2026 | Passwort statt PIN möglich (Wunsch Kollege/Hauke): pin_fehler nimmt PIN (Ziffern, Regeln wie bisher) oder Passwort (mind. 8 Zeichen, Manager/Geschäftsstelle/Admin 10, nicht nur Buchstaben, max. 72 Byte), gespeichert wie bisher bcrypt in pin_hash; App: „Mit Passwort anmelden“ im PIN-Schritt (Gerät merkt sich das je Person), Einladungscode/PIN vergessen/PIN ändern mit „Neue PIN oder Passwort“ und Schalter für die Buchstaben-Tastatur; Migration 22.10.0 |
 | 22.9.2 | 18.12.2026 | Nutzungsauswertung: „Was ist neu?“ getrennt gezählt – neuAuto (Fenster ging nach Update von selbst auf), neuigkeiten (bewusst unten geöffnet), neuAlle/neuGelesen/neuSchliessen für die Knöpfe; keine Migration |
 | 22.9.1 | 18.12.2026 | Neues Ticket (Werkstatt): Vorauswahl „Rad noch fahrbereit?“ = „Ja, fährt“ statt „Nein, steht“ (Wunsch Hauke); keine Migration |

@@ -892,28 +892,22 @@ language sql stable security definer set search_path = public, pg_temp as $$
               then 6 else 4 end;
 $$;
 
--- Fehlertext oder null. Ab 22.10.0 PIN (nur Ziffern) oder Passwort
--- (Buchstaben, Zahlen, Sonderzeichen): Passwort mindestens 8 Zeichen,
--- bei Manager, Geschäftsstelle und Gesamt-Admin mindestens 10, und nicht
--- nur aus Buchstaben. Gespeichert wird beides gleich (bcrypt in pin_hash).
+-- Fehlertext oder null. Ab 22.11.0 ersetzt das Passwort die PIN: neu
+-- gesetzt werden nur noch Passwörter (mindestens 6 Zeichen, bei Manager,
+-- Geschäftsstelle und Gesamt-Admin mindestens 8; nicht nur Ziffern, nicht
+-- nur Buchstaben). Alte PINs (bcrypt in pin_hash) gelten weiter, bis die
+-- Person umsteigt.
 create or replace function pin_fehler(p_konto bigint, p_pin text) returns text
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare
-  n integer := pin_laenge(p_konto);
-  m integer := case when pin_laenge(p_konto) >= 6 then 10 else 8 end;
+  m integer := case when pin_laenge(p_konto) >= 6 then 8 else 6 end;
   p text    := coalesce(p_pin, '');
 begin
-  if p = '' then return 'Bitte eine PIN oder ein Passwort eingeben.'; end if;
+  if p = '' then return 'Bitte ein Passwort eingeben.'; end if;
   if p ~ '^[0-9]+$' then
-    if length(p) < n then return 'Die PIN braucht mindestens ' || n || ' Ziffern.'; end if;
-    if length(p) > 12 then return 'Höchstens 12 Ziffern.'; end if;
-    if p ~ '^(.)\1*$' then return 'Bitte nicht nur eine Ziffer wiederholen.'; end if;
-    if strpos('01234567890123456789', p) > 0 or strpos('98765432109876543210', p) > 0 then
-      return 'Bitte keine einfache Zahlenfolge.';
-    end if;
-    return null;
+    return 'Bitte ein Passwort mit Buchstaben wählen – eine PIN nur aus Ziffern geht nicht mehr.';
   end if;
-  if length(p) < m then return 'Ein Passwort braucht mindestens ' || m || ' Zeichen.'; end if;
+  if length(p) < m then return 'Das Passwort braucht mindestens ' || m || ' Zeichen.'; end if;
   if octet_length(p) > 72 then return 'Das Passwort ist zu lang (höchstens 72 Zeichen).'; end if;
   if p ~ '^\s' or p ~ '\s$' then return 'Bitte keine Leerzeichen am Anfang oder Ende.'; end if;
   if p ~ '^(.)\1*$' then return 'Bitte nicht nur ein Zeichen wiederholen.'; end if;
@@ -1057,7 +1051,7 @@ begin
 
   if k.id is null
      or not exists (select 1 from konto_rolle r where r.konto_id = k.id and r.standort_id = p_standort) then
-    return jsonb_build_object('ok', false, 'fehler', 'Name oder PIN falsch.');
+    return jsonb_build_object('ok', false, 'fehler', 'Name oder Passwort falsch.');
   end if;
   if k.gesperrt_bis is not null and k.gesperrt_bis > now() then
     return jsonb_build_object('ok', false, 'fehler',
@@ -1067,7 +1061,7 @@ begin
       || ' Uhr. Der Werkstatt-Manager kann mit „neuer Code“ sofort entsperren.');
   end if;
   if k.pin_hash is null then
-    return jsonb_build_object('ok', false, 'fehler', 'Noch keine PIN gesetzt – bitte mit dem Einladungscode anmelden.');
+    return jsonb_build_object('ok', false, 'fehler', 'Noch kein Passwort gesetzt – bitte mit dem Einladungscode anmelden.');
   end if;
   if crypt(coalesce(p_pin, ''), k.pin_hash) <> k.pin_hash then
     update konto set fehlversuche = fehlversuche + 1 where id = k.id returning fehlversuche into n;
@@ -1078,13 +1072,13 @@ begin
       if n >= 3 then
         update konto set fehlversuche = 0, gesperrt_bis = now() + interval '24 hours' where id = k.id;
         return jsonb_build_object('ok', false, 'fehler',
-          'PIN falsch – das Konto ist jetzt 24 Stunden gesperrt. Der Werkstatt-Manager kann mit „neuer Code“ sofort entsperren.');
+          'Passwort falsch – das Konto ist jetzt 24 Stunden gesperrt. Der Werkstatt-Manager kann mit „neuer Code“ sofort entsperren.');
       end if;
       update konto set fehlversuche = 0, gesperrt_bis = now() + interval '15 minutes' where id = k.id;
-      return jsonb_build_object('ok', false, 'fehler', 'PIN falsch – das Konto ist jetzt 15 Minuten gesperrt.');
+      return jsonb_build_object('ok', false, 'fehler', 'Passwort falsch – das Konto ist jetzt 15 Minuten gesperrt.');
     end if;
     return jsonb_build_object('ok', false, 'fehler',
-      'Name oder PIN falsch (noch ' || (5 - n) || case when 5 - n = 1 then ' Versuch).' else ' Versuche).' end);
+      'Name oder Passwort falsch (noch ' || (5 - n) || case when 5 - n = 1 then ' Versuch).' else ' Versuche).' end);
   end if;
   if nur_sportler_deaktiviert(k.id) then
     return jsonb_build_object('ok', false, 'fehler', 'Der Zugang ist deaktiviert – bitte den Werkstatt-Manager fragen.');
@@ -1165,7 +1159,7 @@ begin
   select * into k from konto where id = ich_id();
   if k.id is null then raise exception 'Nicht angemeldet – bitte neu anmelden' using errcode = '28000'; end if;
   if k.pin_hash is null or crypt(coalesce(p_alt, ''), k.pin_hash) <> k.pin_hash then
-    raise exception 'Bisherige PIN stimmt nicht';
+    raise exception 'Bisheriges Passwort bzw. bisherige PIN stimmt nicht';
   end if;
   v_f := pin_fehler(k.id, p_neu);
   if v_f is not null then raise exception '%', v_f; end if;
@@ -1615,7 +1609,7 @@ begin
   v_e := einladung_erzeugen(v_k);
   return 'Code ' || (v_e ->> 'code') || ' für ' || p_name || ' – gültig bis '
          || to_char((v_e ->> 'gueltig_bis')::timestamptz at time zone 'Europe/Berlin', 'DD.MM.YYYY HH24:MI')
-         || '. In der App „Code“ wählen und eine PIN setzen.';
+         || '. In der App „Code“ wählen und ein Passwort setzen.';
 end $$;
 
 -- ---------------------------------------------------------------------
@@ -5541,7 +5535,7 @@ begin
   select * into k from konto where email = v_n ->> 'email';
   if k.id is null then
     return jsonb_build_object('ok', false, 'fehler',
-      'Zu dieser E-Mail gibt es noch kein Konto. Melde dich einmal mit Name und PIN (oder deinem Einladungscode) an und hinterlege sie dann unter deinem Namen oben rechts.');
+      'Zu dieser E-Mail gibt es noch kein Konto. Melde dich einmal mit Name und Passwort (oder deinem Einladungscode) an und hinterlege sie dann unter deinem Namen oben rechts.');
   end if;
   if not k.aktiv or nur_sportler_deaktiviert(k.id) then
     return jsonb_build_object('ok', false, 'fehler', 'Der Zugang ist deaktiviert – bitte den Werkstatt-Manager fragen.');
