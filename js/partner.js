@@ -116,8 +116,9 @@ function leihKarte(r){
 }
 
 /* ---------- Verleihen ---------- */
-function leihForm(radId){
-  if(!Array.isArray(partnerCache)) return partnerLaden(() => leihForm(radId));
+function leihForm(radId, vor){
+  if(!Array.isArray(partnerCache)) return partnerLaden(() => leihForm(radId, vor));
+  vor = vor || [];   // schon angekreuzt (Mehrfachauswahl in der Radliste, ab 22.14.0)
   const r = rad(radId); if(!r) return;
   let h = '<h3>Verleihen</h3><p class="sub" style="margin-top:-6px">' + esc(r.bezeichnung + " (" + r.id + ")") + (r.fahrer ? ' · Fahrer ' + esc(r.fahrer) + ' geht mit' : '') + '</p>';
   if(!partnerCache.length){
@@ -129,7 +130,7 @@ function leihForm(radId){
   const weitere = (DB.raeder || []).filter(x => x.id !== r.id && x.aktiv && !x.leihe);
   if(weitere.length){
     h += '<div class="feld"><span class="lbl">Weitere Räder mitgeben (optional)</span><div class="wahl-liste" style="max-height:200px;overflow:auto">' +
-         weitere.map(x => '<label class="wahl-zeile"><input type="checkbox" class="leihRad" value="' + esc(x.id) + '"> <strong>' + esc(x.id) + '</strong> ' + esc(x.bezeichnung) + (x.fahrer ? ' <span class="sub">· ' + esc(x.fahrer) + '</span>' : '') + '</label>').join("") + '</div></div>';
+         weitere.map(x => '<label class="wahl-zeile"><input type="checkbox" class="leihRad" value="' + esc(x.id) + '"' + (vor.indexOf(x.id) >= 0 ? ' checked' : '') + '> <strong>' + esc(x.id) + '</strong> ' + esc(x.bezeichnung) + (x.fahrer ? ' <span class="sub">· ' + esc(x.fahrer) + '</span>' : '') + '</label>').join("") + '</div></div>';
   }
   h += feld("Rückgabe gewünscht bis (optional)", "leihWunsch", "", "date") + feld("Notiz (optional)", "leihNotiz", "", "text", ' maxlength="200" placeholder="z. B. für das GC-Wochenende"') +
        '<p class="sub">Der Partner nimmt das Angebot an und sieht das Rad danach in seiner Liste. Weiterverleihen geht nicht.</p>' +

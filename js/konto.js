@@ -87,7 +87,7 @@ const LESEN_OK = ["partnerAuf","protFilter","protMehr","tab","filter","verlaufAr
   "artikelZu","lFilterAuf","lFilterWeg","rFilterAuf","rFilterWeg","radGrKlapp","radFilterTyp","radFilterOrt","etArt","etArtAendern"];
 const RECHNEN_NUR = ["rechnungErstellen","rechnungStatus","rStorno","rStornoOk"];
 const MANAGER_NUR = ["leihAnnehmen","leihAnnehmenOk","leihAblehnen","rueckgabeMelden","rueckgabeBestaetigen","fwJa","fwNein","partnerBeenden","ktPartner","ktPartnerOk","sportlerLink","gruppenLink","terminWeg","fotoLoeschen","ukHoch","ukUmbenennen","ukNameSpeichern","ukLoeschen","katUmbenennen","katNameSpeichern",
-  "stueckLoeschen","serieLoeschen","artikelLoeschen","radNrSpeichern","ktKuerzel","ktKuerzelOk","anhAnlegen","anhAktiv"];
+  "stueckLoeschen","serieLoeschen","artikelLoeschen","radNrSpeichern","invIntervallSpeichern","ktKuerzel","ktKuerzelOk","anhAnlegen","anhAktiv"];
 const LESEN_C_OK = ["suche","uzTag","etVorlage","etMitCode","logoDatei","lOrtWahl"];
 function aktionErlaubt(a){
   if(IMMER_OK.indexOf(a) >= 0) return true;

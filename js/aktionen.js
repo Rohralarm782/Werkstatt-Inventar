@@ -326,6 +326,33 @@ const A = {
     try{ localStorage.setItem("wInvSpaeter", JSON.stringify(sp)); }catch(e){}
     view.invFrage = null; render();
   },
+  /* Räder: Mehrfachauswahl (ab 22.14.0, js/verwaltung.js) */
+  radWahlStart: () => { view.radWahl = []; render(); },
+  radWahlEnde: () => { view.radWahl = null; render(); },
+  radWahlUm: x => { const l = view.radWahl || [], i = l.indexOf(x); if(i >= 0) l.splice(i, 1); else l.push(x); view.radWahl = l; render(); },
+  radWahlAlle: () => { const l = view.radWahl || []; radWahlSichtbar.forEach(id => { if(l.indexOf(id) < 0) l.push(id); }); view.radWahl = l; render(); },
+  radWahlKeine: () => { view.radWahl = []; render(); },
+  radWahlCheck: () => radWahlCheckForm(),
+  radWahlCheckOk: () => {
+    const l = radWahlGewaehlt(), t = wert("rwText");
+    if(!t){ toast("Bitte eintragen, was zu tun ist.", true); return; }
+    const id = neueId();
+    aktion(() => rpc("tickets_fuer_raeder", { p_raeder:l, p_problem:t, p_fahrbereit:wert("rwFaehrt") !== "0", p_soll_fertig:wert("rwSoll") || null, p_client_id:id }),
+           ids => (ids || []).length + ((ids || []).length === 1 ? " Ticket" : " Tickets") + " angelegt")
+      .then(r => { if(r !== undefined){ view.radWahl = null; render(); } });
+  },
+  radWahlLeihen: () => {
+    const l = radWahlGewaehlt().filter(id => { const r = rad(id); return r && r.aktiv && !r.leihe; });
+    if(!l.length){ toast("Keins der gewählten Räder lässt sich verleihen (schon verliehen oder geliehen).", true); return; }
+    leihForm(l[0], l.slice(1));
+  },
+  radWahlZust: () => radWahlZustForm(),
+  radWahlZustOk: () => {
+    const l = radWahlGewaehlt(), v = wert("rwZust"), n = v ? Number(v) : null;
+    const filter = "id=in.(" + l.map(id => encodeURIComponent('"' + id + '"')).join(",") + ")";
+    aktion(() => aendern("rad", filter, { zustaendig_konto_id:n }), (n ? wkName(n) + " ist zuständig für " : "Zuständigkeit wie beim Sportler für ") + l.length + (l.length === 1 ? " Rad" : " Räder"));
+  },
+  radWahlEtiketten: () => { const l = radWahlGewaehlt().map(rad).filter(Boolean); etikettDialog(l.map(etikettRad), "QR-Etiketten · " + l.length + (l.length === 1 ? " Rad" : " Räder")); },
   invIntervallSpeichern: () => {
     const t = Number(wert("invTage"));
     aktion(() => rpc("inventur_intervall_setzen", { p_tage:t }), t ? "Inventur nebenbei: alle " + t + " Tage" : "Inventur nebenbei ausgeschaltet");

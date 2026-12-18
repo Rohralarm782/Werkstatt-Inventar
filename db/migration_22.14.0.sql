@@ -1,12 +1,14 @@
 -- =====================================================================
--- Migration 22.14.0 — Inventur nebenbei
+-- Migration 22.14.0 — Inventur nebenbei, Check für mehrere Räder
 -- Vorher gelaufen sein muss: migration_22.12.2.sql
 -- (und, falls schon auf test: migration_22.13.0.sql aus der Sicherheitsprüfung;
 --  diese Migration fasst deren Funktionen nicht an).
 --
--- Neue Spalte standort.inventur_tage (Standard 90, 0 = aus), Funktion
--- inventur_intervall_setzen für den Werkstatt-Manager, app_daten liefert
--- die Einstellung mit. Vorhandene Daten bleiben unverändert.
+-- Inventur nebenbei: neue Spalte standort.inventur_tage (Standard 90, 0 = aus),
+-- Funktion inventur_intervall_setzen für den Werkstatt-Manager, app_daten
+-- liefert die Einstellung mit.
+-- Mehrfachauswahl Räder: Funktion tickets_fuer_raeder (Check für viele Räder).
+-- Vorhandene Daten bleiben unverändert.
 -- =====================================================================
 begin;
 
@@ -23,6 +25,33 @@ begin
 end $$;
 revoke execute on function inventur_intervall_setzen(integer) from public, anonymous, authenticated;
 grant execute on function inventur_intervall_setzen(integer) to anonymous;
+
+-- Check für mehrere Räder auf einmal (ab 22.14.0): je Rad ein Ticket mit
+-- demselben Text, alles oder nichts. p_client_id macht den Aufruf
+-- wiederholbar (je Rad eine abgeleitete Kennung).
+create or replace function tickets_fuer_raeder(p_raeder text[], p_problem text, p_fahrbereit boolean default true,
+                                               p_soll_fertig date default null, p_client_id uuid default null)
+returns bigint[]
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_r   text;
+  v_ids bigint[] := '{}';
+  v_n   integer;
+begin
+  if ich_id() is null then raise exception 'Nicht angemeldet – bitte neu anmelden' using errcode = '28000'; end if;
+  if not rolle_in('admin', 'manager', 'trainer') then raise exception 'Keine Berechtigung'; end if;
+  select count(distinct r) into v_n from unnest(coalesce(p_raeder, '{}')) r where nullif(trim(r), '') is not null;
+  if v_n = 0 then raise exception 'Keine Räder gewählt'; end if;
+  if v_n > 150 then raise exception 'Höchstens 150 Räder auf einmal'; end if;
+  for v_r in select distinct r from unnest(p_raeder) r where nullif(trim(r), '') is not null order by 1 loop
+    v_ids := v_ids || ticket_anlegen(v_r, p_problem, coalesce(p_fahrbereit, true), p_soll_fertig, false, null, 'Werkstatt',
+                                     '[]'::jsonb, null,
+                                     case when p_client_id is null then null else md5(p_client_id::text || '|' || v_r)::uuid end);
+  end loop;
+  return v_ids;
+end $$;
+revoke execute on function tickets_fuer_raeder(text[], text, boolean, date, uuid) from public, anonymous, authenticated;
+grant execute on function tickets_fuer_raeder(text[], text, boolean, date, uuid) to anonymous;
 
 create or replace function app_daten() returns jsonb
 language plpgsql stable security invoker set search_path = public, pg_temp as $$

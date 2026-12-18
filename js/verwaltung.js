@@ -161,6 +161,7 @@ function radFilterLaden(){
 }
 function radGrZu(){ try{ const l = JSON.parse(localStorage.getItem("wRadGrZu") || "[]"); return Array.isArray(l) ? l : []; }catch(e){ return []; } }
 function radZeile(r, sArt){
+  if(view.radWahl) return radWahlZeile(r);   // Mehrfachauswahl (ab 22.14.0)
   const tk = (DB.tickets||[]).filter(t => t.rad_id === r.id), steht = tk.some(t => !t.fahrbereit);
   const info = [r.typ, mkText(r, zielRad(r.typ)), r.ort].filter(Boolean).join(" · ");
   return '<button class="zeile-btn" data-a="radAuf" data-x="' + esc(r.id) + '"><span class="txt"><span class="titel">' + esc(r.fahrer || (r.leihe && r.leihe.fahrer) || "ohne Fahrer") +
@@ -207,6 +208,8 @@ function raederView(){
   const liste = sArt === "standard"
     ? gefunden.sort((a, b) => (b.aktiv ? 1 : 0) - (a.aktiv ? 1 : 0) || (a.fahrer ? 0 : 1) - (b.fahrer ? 0 : 1) || (a.fahrer || a.bezeichnung).localeCompare(b.fahrer || b.bezeichnung, "de"))
     : nachArt(gefunden, sArt, r => r.id, zeit).sort((a, b) => (b.aktiv ? 1 : 0) - (a.aktiv ? 1 : 0));
+  radWahlSichtbar = liste.filter(r => r.aktiv).map(r => r.id);
+  if(view.radWahl) h += radWahlLeiste();
   if(!liste.length) h += '<div class="leer">' + ((DB.raeder||[]).length ? "Nichts gefunden." : "Noch keine Räder angelegt.") + '</div>';
   else if(sArt !== "standard" || view.rTyp){
     h += '<div class="card" style="padding-top:2px;padding-bottom:2px">' + liste.map(r => radZeile(r, sArt)).join("") + '</div>';
@@ -224,9 +227,60 @@ function raederView(){
       if(offen) h += '<div class="card" style="padding-top:2px;padding-bottom:2px">' + gr[k].map(r => radZeile(r, sArt)).join("") + '</div>';
     });
   }
+  if(view.radWahl) return h;
   h += '<div class="row wrapr" style="gap:8px;margin-top:10px"><button class="btn" data-a="radNeu"' + gesperrt + '>+ Neues Rad</button>' +
+       (darf("arbeiten") ? '<button class="btn" data-a="radWahlStart">Mehrere auswählen</button>' : '') +
        '<button class="btn" data-a="radEtikettenAlle">QR-Etiketten aller Räder</button></div>';
   return h;
+}
+
+/* ---------------------------------------------------------------
+   Räder: Mehrfachauswahl (ab 22.14.0) — ankreuzen, dann für alle auf
+   einmal: Check anlegen (je Rad ein Ticket), Verleihen, Zuständig setzen,
+   Etiketten drucken.
+----------------------------------------------------------------*/
+let radWahlSichtbar = [];
+function radWahlGewaehlt(){ return (view.radWahl || []).filter(id => rad(id)); }
+function radWahlZeile(r){
+  const an = view.radWahl.indexOf(r.id) >= 0, aus = !r.aktiv;
+  return '<button class="zeile-btn" data-a="radWahlUm" data-x="' + esc(r.id) + '"' + (aus ? ' disabled' : '') + ' aria-pressed="' + an + '">' +
+         '<span class="wahlkreuz' + (an ? ' an' : '') + '" aria-hidden="true">' + (an ? '✓' : '') + '</span>' +
+         '<span class="txt"><span class="titel">' + esc(r.fahrer || (r.leihe && r.leihe.fahrer) || "ohne Fahrer") +
+         ' <span class="sub" style="font-weight:400">' + esc(r.id) + ' · ' + esc(r.bezeichnung) + '</span></span>' +
+         '<span class="sub" style="font-size:13px">' + esc([r.typ, mkText(r, zielRad(r.typ)), r.ort].filter(Boolean).join(" · ")) + '</span></span></button>';
+}
+function radWahlLeiste(){
+  const n = radWahlGewaehlt().length, aus = n ? '' : ' disabled', off = offline ? ' disabled' : '';
+  const zust = (DB.raeder || []).length && "zustaendig_konto_id" in DB.raeder[0];
+  return '<div class="card wahlleiste"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><strong>' + n + ' ausgewählt</strong>' +
+    '<button class="btn small link" data-a="radWahlAlle">alle angezeigten</button>' +
+    (n ? '<button class="btn small link" data-a="radWahlKeine">keine</button>' : '') +
+    '<span class="sp"></span><button class="btn small" data-a="radWahlEnde">Fertig</button></div>' +
+    '<div class="row wrapr" style="gap:8px;margin-top:8px">' +
+    '<button class="btn primary" data-a="radWahlCheck"' + (aus || off) + '>Check anlegen</button>' +
+    '<button class="btn" data-a="radWahlLeihen"' + (aus || off) + '>Verleihen</button>' +
+    (zust && darf("arbeiten") ? '<button class="btn" data-a="radWahlZust"' + (aus || off) + '>Zuständig</button>' : '') +
+    '<button class="btn" data-a="radWahlEtiketten"' + aus + '>Etiketten</button></div>' +
+    '<p class="sub" style="margin:8px 0 0">Tipp: Filter oder Suche nutzen und dann „alle angezeigten“.</p></div>';
+}
+function radWahlCheckForm(){
+  const l = radWahlGewaehlt();
+  const morgen = new Date(); morgen.setDate(morgen.getDate() + 7);
+  modal('<h3>Check für ' + l.length + (l.length === 1 ? ' Rad' : ' Räder') + '</h3>' +
+    '<p class="sub" style="margin-top:-6px">Für jedes Rad entsteht ein eigenes Ticket mit diesem Text, damit sich jedes einzeln abhaken lässt.</p>' +
+    '<div class="feld"><span class="lbl">Was ist zu tun?</span><input type="text" id="rwText" maxlength="200" placeholder="z. B. Check vor dem Trainingslager"></div>' +
+    '<div class="grid2">' + feld("Soll fertig", "rwSoll", iso(morgen), "date") +
+    '<div class="feld"><span class="lbl">Räder fahren noch?</span><select id="rwFaehrt"><option value="1">Ja, fahren</option><option value="0">Nein, stehen</option></select></div></div>' +
+    '<p class="sub">' + esc(l.slice(0, 12).map(id => { const r = rad(id); return r.fahrer || r.bezeichnung; }).join(", ") + (l.length > 12 ? " … (+" + (l.length - 12) + ")" : "")) + '</p>' +
+    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="radWahlCheckOk">' + l.length + (l.length === 1 ? ' Ticket' : ' Tickets') + ' anlegen</button></div>');
+  setTimeout(() => { const e = $("rwText"); if(e) e.focus(); }, 50);
+}
+function radWahlZustForm(){
+  const l = radWahlGewaehlt();
+  modal('<h3>Zuständig für ' + l.length + (l.length === 1 ? ' Rad' : ' Räder') + '</h3>' +
+    '<p class="sub" style="margin-top:-6px">Gilt nur für diese Räder, abweichend vom Sportler. „wie beim Sportler“ nimmt die Abweichung wieder weg.</p>' +
+    '<div class="feld"><span class="lbl">Zuständiger Mechaniker</span>' + zustaendigWahl("", "rwZust", null, "wie beim Sportler") + '</div>' +
+    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="radWahlZustOk">Speichern</button></div>');
 }
 const SVG_PFEIL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#545B64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 
