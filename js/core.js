@@ -508,6 +508,29 @@ function offeneSchritteText(tid, max){
 }
 function stueckAm(radId){ return (DB.stueck||[]).filter(s => s.rad_id === radId); }
 function stueckNr(nr){ return (DB.stueck||[]).find(s => s.nummer === nr) || null; }
+/** Interne ID (uid, steht ab 22.12.2 im QR-Code von Rad und Einzelstück) → Rad-ID bzw. Stück-Nummer.
+    Alles andere kommt unverändert zurück. */
+function codeVonUid(c){
+  if(!c || !/^[0-9A-F]{10}$/.test(c) || !DB) return c;
+  const r = (DB.raeder||[]).find(x => x.uid === c); if(r) return r.id;
+  const s = (DB.stueck||[]).find(x => x.uid === c); if(s) return s.nummer;
+  return c;
+}
+/** Alte Nummer (Etikett von vor „Nummer ändern“) über code_alt auflösen (ab 22.12.2).
+    Liefert die heutige Rad-ID bzw. Stück-Nummer oder null. */
+async function codeAltSuchen(codes){
+  const l = [...new Set((codes || []).filter(c => c && /^[A-Z0-9][A-Z0-9-]{0,39}$/.test(c)))];
+  if(!l.length) return null;
+  try{
+    const z = await rest("/code_alt?select=code,uid&code=in.(" + l.map(c => encodeURIComponent(c)).join(",") + ")");
+    for(const c of l){
+      const t = (z || []).find(x => x.code === c);
+      const n = t && codeVonUid(t.uid);
+      if(n && n !== t.uid) return n;
+    }
+  }catch(e){}
+  return null;
+}
 /** Nummern der Einzelstücke, die direkt am Ticket hängen (ab 12.0.0 beliebig viele). */
 function tStuecke(t){ return t.stuecke || (t.stueck_nummer ? [t.stueck_nummer] : []); }
 /** Einzelstücke, die zu einem Ticket gehören: die am Rad und die des Tickets selbst. */

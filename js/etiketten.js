@@ -48,10 +48,10 @@ function bandLaengeText(v, n){ return n + " × " + String(v.b).replace(".", ",")
 let etikettAuftrag = null, etikettQuelle = null;
 function appUrl(){ return location.origin + location.pathname; }
 function radQrText(id){ return appUrl() + "?rad=" + encodeURIComponent(id); }
-function etikettStueck(s){ return { typ:"stueck", id:s.nummer, qr:s.nummer, bc:s.nummer, titel:s.nummer, zeile:s.typ + (s.marke ? " · " + s.marke : ""), art:s.typ, marke:s.marke || "",
+function etikettStueck(s){ return { typ:"stueck", id:s.nummer, qr:s.uid || s.nummer, bc:s.nummer, titel:s.nummer, zeile:s.typ + (s.marke ? " · " + s.marke : ""), art:s.typ, marke:s.marke || "",
                                      name:kurzName(stueckSportlerName(s)) }; }
 function etikettArtikel(a){ return { typ:"artikel", id:a.code, qr:a.code, bc:a.code, titel:a.code, zeile:a.name }; }
-function etikettRad(r){ return { typ:"rad", id:r.id, qr:radQrText(r.id), bc:r.id, titel:r.id, zeile:r.bezeichnung, fuss:"Problem? Scannen → Ticket", name:r.fahrer ? kurzName(r.fahrer) : "" }; }
+function etikettRad(r){ return { typ:"rad", id:r.id, qr:radQrText(r.uid || r.id), bc:r.id, titel:r.id, zeile:r.bezeichnung, fuss:"Problem? Scannen → Ticket", name:r.fahrer ? kurzName(r.fahrer) : "" }; }
 /** Eintrag der Druckliste → Etikett mit aktuellen Daten (oder null, wenn es das nicht mehr gibt). */
 function etikettAus(e){
   if(e.typ === "stueck"){ const s = stueckNr(e.id); return s ? etikettStueck(s) : null; }

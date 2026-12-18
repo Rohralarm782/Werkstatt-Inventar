@@ -83,7 +83,9 @@ function radAusLink(){
   const id = new URLSearchParams(location.search).get("rad");
   if(!id || !DB || offline && !rolle()) return;
   try{ history.replaceState(null, "", location.pathname); }catch(e){}
-  ticketFuerRad(id);
+  const nr = codeVonUid(id);   // ab 22.12.2 steht die interne ID im Link
+  if(!rad(nr) && rolle() && rolle() !== "sportler"){ codeAltSuchen([nr]).then(n => ticketFuerRad(n || nr)); return; }
+  ticketFuerRad(nr);
 }
 function ticketFuerRad(id){
   const r = rad(id);

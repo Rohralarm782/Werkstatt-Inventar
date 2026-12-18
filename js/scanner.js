@@ -91,7 +91,7 @@ function scanBildLesen(video){
   return this.decodeBitmap(bild);
 }
 function scanStopp(){ try{ if(leser) leser.reset(); }catch(e){} leser = null; }
-function scanTreffer(ziel, code){
+function scanTreffer(ziel, code, nachgeschlagen){
   // Defekt-Anhänger (ab 22.8.0, js/anhaenger.js): …?anh=SN-07
   const anh = anhLesen(code);
   if(anh){
@@ -107,10 +107,18 @@ function scanTreffer(ziel, code){
   // QR-Code eines Rads enthält einen Link (…?rad=BR-01)
   const mRad = /[?&]rad=([^&#]+)/.exec(code);
   if(mRad) code = decodeURIComponent(mRad[1]);
+  // Ab 22.12.2 trägt der QR-Code die interne ID (uid) — zur Nummer übersetzen
+  code = codeVonUid(code);
   // Etikett ohne Standort-Kürzel (z. B. HSG-TR-SR-0042): mit Kürzel suchen, wenn es das gibt
   if(!artikel(code) && !rad(code) && !stueckNr(code)){
     const m = mitKuerzel(code);
     if(artikel(m) || rad(m) || stueckNr(m)) code = m;
+  }
+  // Altes Etikett, dessen Nummer inzwischen geändert wurde (code_alt, ab 22.12.2)
+  if(!nachgeschlagen && !artikel(code) && !rad(code) && !stueckNr(code) && rolle() && rolle() !== "sportler"){
+    const roh = code, nochmal = c => scanTreffer(ziel, mRad ? "?rad=" + encodeURIComponent(c) : c, true);
+    codeAltSuchen([roh, mitKuerzel(roh)]).then(n => nochmal(n || roh));
+    return;
   }
   // Codes tragen das Kürzel des Standorts; Etiketten anderer Standorte nicht verwechseln
   const fremd = /^([A-Z]{2,3})-[A-Z]{1,3}-(?:[A-Z0-9]{1,6}-)?[0-9]+$/.exec(code);   // ab 22.7.0 auch SN-KB-56-01

@@ -20,8 +20,7 @@
 --  7. Die Rolle authenticated bekommt nichts (siehe Sofortmaßnahme vom
 --     18.12.2026, hier für neue Funktionen wiederholt).
 --
---  Vorher muss gelaufen sein: db/migration_22.12.0.sql
---  (falls vorhanden auch db/migration_22.12.2.sql – berührt nichts hiervon).
+--  Vorher muss gelaufen sein: db/migration_22.12.2.sql
 --  Neu: Spalte konto.passwort, Tabelle vertrautes_geraet, Funktionen
 --  konto_entsperren (für die App), geraet_vertraut, geraet_merken,
 --  sperre_merken, admin_zweiter_schritt (intern).
