@@ -385,7 +385,7 @@ function zeile(l, r){ return '<div class="row" style="padding:4px 0"><span>' + l
 /* ===============================================================
    Neues Ticket
    ===============================================================*/
-function neuStart(){ neu = { art:"rad", rad:"", stuecke:[], problem:"", fahrbereit:false, soll_fertig:null, naechstmoeglich:false, anlass:"", arbeitsort:"Werkstatt", pos:[], fotos:[], zuweisen:"", anhaenger:null }; }
+function neuStart(){ neu = { art:"rad", rad:"", stuecke:[], problem:"", fahrbereit:true, soll_fertig:null, naechstmoeglich:false, anlass:"", arbeitsort:"Werkstatt", pos:[], fotos:[], zuweisen:"", anhaenger:null }; }
 function neuView(){
   if(!neu) neuStart();
   if(!neu.art) neu.art = "rad";
