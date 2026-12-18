@@ -268,8 +268,8 @@ function neuFenster(liste, alle){
           '<div class="neu-gross">' + (alle ? 'Was ist neu?' : 'Version ' + esc(erste.version)) + '</div>' +
           '<div class="neu-unter">' + (alle ? 'Aktuell: Version ' + esc(APP_VERSION) : esc(neuDatum(erste.datum)) + (liste.length > 1 ? ' · mit den Neuerungen seit deinem letzten Besuch' : '')) + '</div></div>';
   h += '<div class="neu-inhalt">' + (liste.length ? liste.map((v, i) => neuVersionHtml(v, alle || i > 0)).join("") : '<p class="sub">Noch keine Einträge.</p>') + '</div>';
-  h += '<div class="neu-fuss">' + (alle ? '' : '<button class="btn small link" data-a="neuigkeiten">Alle Neuigkeiten</button>') +
-       '<span class="sp"></span><button class="btn primary" data-a="neuGelesen">' + (alle ? 'Schließen' : 'Alles klar') + '</button></div>';
+  h += '<div class="neu-fuss">' + (alle ? '' : '<button class="btn small link" data-a="neuAlle">Alle Neuigkeiten</button>') +
+       '<span class="sp"></span><button class="btn primary" data-a="' + (alle ? 'neuSchliessen">Schließen' : 'neuGelesen">Alles klar') + '</button></div>';
   $("modal").innerHTML = '<div class="overlay" data-a="modalHintergrund"><div class="sheet neu-sheet" role="dialog" aria-label="Neuigkeiten">' + h + '</div></div>';
 }
 /** Nach dem Laden: Gibt es für diese Person Ungesehenes? Dann einmal zeigen. */
@@ -283,10 +283,19 @@ function neuigkeitenPruefen(){
                    : NEU_GERAET_BEKANNT ? neuVersionen(null).filter(v => v.version === neuStufe(APP_VERSION)) : [];
   if(!liste.length){ neuMerken(); return; }   // nichts, was diese Person betrifft
   neuFenster(liste, false);
+  // Für die Nutzungsauswertung: Fenster ging von selbst auf (ab 22.9.2)
+  if(typeof nutzMerken === "function") nutzMerken({ a:"neuAuto" });
   neuMerken();
 }
 
+/* Aktionsnamen für die Nutzungsauswertung (ab 22.9.2) getrennt:
+   neuAuto = Fenster ging nach einem Update von selbst auf (kein Knopf),
+   neuGelesen = dort „Alles klar“, neuAlle = dort „Alle Neuigkeiten“,
+   neuigkeiten = bewusst unten über „Was ist neu?“ geöffnet,
+   neuSchliessen = dieses Fenster mit „Schließen“ zu. */
 Object.assign(A, {
   neuigkeiten: () => neuFenster(neuVersionen(null), true),
-  neuGelesen: () => modalZu()
+  neuAlle: () => neuFenster(neuVersionen(null), true),
+  neuGelesen: () => modalZu(),
+  neuSchliessen: () => modalZu()
 });

@@ -1,8 +1,8 @@
 # Version
 
-**22.9.1** — 18.12.2026
+**22.9.2** — 18.12.2026
 
-Neues Ticket: „Rad noch fahrbereit?“ steht jetzt vorab auf „Ja, fährt“ (Testumgebung).
+Nutzungsauswertung: „Was ist neu?“ zählt automatisches Fenster und bewusstes Öffnen getrennt (Testumgebung).
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -24,6 +24,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.9.2 | 18.12.2026 | Nutzungsauswertung: „Was ist neu?“ getrennt gezählt – neuAuto (Fenster ging nach Update von selbst auf), neuigkeiten (bewusst unten geöffnet), neuAlle/neuGelesen/neuSchliessen für die Knöpfe; keine Migration |
 | 22.9.1 | 18.12.2026 | Neues Ticket (Werkstatt): Vorauswahl „Rad noch fahrbereit?“ = „Ja, fährt“ statt „Nein, steht“ (Wunsch Hauke); keine Migration |
 | 22.9.0 | 18.12.2026 | Demo-Werkstatt: Organisation „Demo-Werkstatt“ (Kürzel DEMO, Standort DM) mit Beispieldaten (9 Räder, 17 Artikel, 7 Einzelstücke, 7 Tickets, Koffer mit Rennen, offene Posten, Rechnung), Spalten organisation.demo/demo_stand, Funktionen demo_anmelden (ohne PIN, 12 h), demo_zuruecksetzen (beim ersten Besuch eines neuen Tages), demo_einrichten; Sperren per Trigger (Konten, Rollen, Einladungen, Partner, Leihen, Fotos, Push, Organisation); Demo nicht in der Standort-Auswahl; App: Karte „Demo-Werkstatt ansehen“, Link #demo, Hinweis mit „Verlassen“, Standort des Geräts wird danach wiederhergestellt; Migration 22.9.0 |
 | 22.8.0 | 16.12.2026 | Defekt-Anhänger: Tabelle anhaenger je Standort, Spalte ticket.anhaenger (ein Anhänger nur an einem offenen Ticket, frei nach Abschluss/Storno/Verfall), Funktionen anhaenger_anlegen/anhaenger_aktiv/ticket_anhaenger; Feld beim neuen Ticket, Karte im Ticket, Chip auf der Ticketkarte; Scanner und Link …/?anh=SN-07 öffnen das Ticket oder bieten „Neues Ticket mit Anhänger“; Mehr › Defekt-Anhänger mit Druckdatei (3MF zwei Farben / STL), neue Datei js/anhaenger.js; Migration 22.8.0 |
