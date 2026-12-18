@@ -8220,6 +8220,40 @@ revoke execute on function demo_sitzung(), demo_schutz(), demo_konto_schutz(), d
 grant execute on function demo_anmelden(text) to anonymous;
 
 -- ---------------------------------------------------------------------
+-- 20. Alte Nummern bleiben scanbar (ab 22.12.2)
+-- ---------------------------------------------------------------------
+-- Der QR-Code trägt die interne ID (uid). Wird eine Nummer geändert, merkt
+-- sich code_alt die alte Nummer, damit ältere Etiketten weiter passen.
+create or replace function code_alt_merken() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  -- Feldzugriffe getrennt je Tabelle (PL/pgSQL prüft new.id auch bei „and“)
+  if tg_table_name = 'rad' then
+    if new.id is distinct from old.id then
+      insert into code_alt (code, art, uid, organisation_id)
+      values (old.id, 'rad', old.uid, old.organisation_id)
+      on conflict (code) do update set art = excluded.art, uid = excluded.uid,
+                                       organisation_id = excluded.organisation_id, angelegt = now();
+    end if;
+  elsif new.nummer is distinct from old.nummer then
+    insert into code_alt (code, art, uid, organisation_id)
+    values (old.nummer, 'stueck', old.uid, old.organisation_id)
+    on conflict (code) do update set art = excluded.art, uid = excluded.uid,
+                                     organisation_id = excluded.organisation_id, angelegt = now();
+  end if;
+  return null;
+end $$;
+revoke execute on function code_alt_merken() from public, anonymous, authenticated;
+
+drop trigger if exists rad_code_alt on rad;
+create trigger rad_code_alt after update of id on rad
+  for each row execute function code_alt_merken();
+drop trigger if exists stueck_code_alt on stueck;
+create trigger stueck_code_alt after update of nummer on stueck
+  for each row execute function code_alt_merken();
+
+
+-- ---------------------------------------------------------------------
 --  Startdaten
 -- ---------------------------------------------------------------------
 -- Vorgaben des Landesverbands (ab 21.0.0)
@@ -8300,6 +8334,26 @@ update mitglied set org_manager = true where konto_id = (select id from konto wh
 
 -- Demo-Werkstatt mit Beispieldaten, für alle offen (ab 22.9.0)
 select demo_einrichten();
+
+
+-- ---------------------------------------------------------------------
+--  Rolle „authenticated“ (Neon Auth) darf nichts (Sicherheitsprüfung
+--  18.12.2026). Die App nutzt nur „anonymous“ + X-Sitzung.
+-- ---------------------------------------------------------------------
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'authenticated') then
+    revoke all on all tables    in schema public from authenticated;
+    revoke all on all sequences in schema public from authenticated;
+    revoke execute on all functions in schema public from authenticated;
+    revoke usage on schema public from authenticated;
+    if exists (select 1 from pg_roles where rolname = 'neondb_owner') then
+      alter default privileges for role neondb_owner in schema public revoke all on tables    from authenticated;
+      alter default privileges for role neondb_owner in schema public revoke all on sequences from authenticated;
+      alter default privileges for role neondb_owner in schema public revoke execute on functions from authenticated;
+    end if;
+  end if;
+end $$;
 
 commit;
 

@@ -1,8 +1,8 @@
 # Version
 
-**22.12.1** — 18.12.2026
+**22.12.2** — 18.12.2026
 
-Kettenbreite eindeutig: In Listen und Chips steht „Kette schmal“ bzw. „Kette breit 1/8″“ statt nur „schmal“ (Testumgebung, keine Migration).
+QR-Codes von Rädern und Einzelstücken tragen die interne ID; alte Etiketten finden ihr Rad bzw. Teil auch nach „Nummer ändern“ (Testumgebung, kleine Migration).
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -24,6 +24,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.12.2 | 18.12.2026 | QR-Code mit interner ID (Plan 22.0.0): neue Etiketten für Räder (Link …?rad=<uid>) und Einzelstücke tragen die uid statt der Nummer, Barcode und Schrift bleiben die Nummer; Scanner und Rad-Link übersetzen uid → Nummer (codeVonUid); unbekannte alte Nummer wird über code_alt nachgeschlagen (codeAltSuchen); Datenbank merkt alte Nummern bei jeder Nummernänderung per Trigger code_alt_merken, Änderungen seit 22.0.0 aus dem Protokoll nachgetragen; schema.sql enthält jetzt den Revoke-Block für „authenticated“ aus der Sicherheitsprüfung; Migration 22.12.2 |
 | 22.12.1 | 18.12.2026 | Kettenbreite in Kurztexten eindeutig (Wunsch Hauke): Merkmal-Wert bekommt dort den Kurznamen „Kette“ davor (Räderliste, Rad-Chips, Lager, Profil); neue Hilfsfunktion mkKurz/MK_KURZNAME in js/merkmale.js; keine Migration |
 | 22.12.0 | 18.12.2026 | Umstieg PIN → Passwort direkt in der Anmeldung (Vorschlag Hauke): nur noch Passwortfeld, keine Zifferntasten; anmelden antwortet bei richtigem, aber nicht mehr regelkonformem Geheimnis (alte PIN) mit umstieg statt Sitzung; neue Funktion anmelden_umstieg setzt das neue Passwort und meldet an (andere Geräte abgemeldet); Umstiegs-Fenster nach der Anmeldung, „Noch mit PIN anmelden“ und Gerätespeicher wPinNutzer aus 22.11.0 entfallen; Migration 22.12.0 |
 | 22.11.0 | 18.12.2026 | Passwort ersetzt PIN (Wunsch Hauke): pin_fehler nimmt nur noch Passwörter (mind. 6 Zeichen, Manager/Geschäftsstelle/Admin 8, nicht nur Ziffern/nur Buchstaben); alte PINs gelten weiter; Anmeldung zeigt standardmäßig das Passwortfeld, „Noch mit PIN anmelden“ für alte Konten (Gerät merkt sich PIN-Nutzer in wPinNutzer); nach Anmeldung mit PIN Fenster „Neu: Passwort statt PIN“ (Später / Passwort speichern über pin_aendern); Texte in App und Datenbank (anmelden, pin_aendern, notfall_code, anmelden_email) sagen „Passwort“; Migration 22.11.0 |
