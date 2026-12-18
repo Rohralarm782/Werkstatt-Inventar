@@ -43,6 +43,18 @@ Build-Schritt; sie teilen sich den globalen Bereich wie zuvor die eine
 `index.html`. Beim Laden ausgeführter Code darf nur Dinge aus derselben
 oder einer früher geladenen Datei verwenden.
 
+## Demo-Werkstatt (seit 22.9.0)
+
+Eine Organisation mit `demo = true` („Demo-Werkstatt“, Standort-Kürzel `DM`)
+ist für alle offen: Auf der Anmeldeseite „Demo-Werkstatt ansehen“ oder die
+Adresse mit `#demo` am Ende öffnet sie ohne PIN als Werkstatt-Manager.
+Beim ersten Besuch eines neuen Tages setzt `demo_zuruecksetzen()` alle
+Daten der Demo auf die Beispieldaten zurück (ändern: in `db/schema.sql`
+bzw. der neuesten Migration, Funktion `demo_zuruecksetzen`). Von Hand
+zurücksetzen: im Neon SQL-Editor `select demo_zuruecksetzen();`.
+In der Demo gesperrt: Konten, PIN, E-Mail, Einladungen, Partner, Leihen,
+Fotos, Push und die Organisation selbst.
+
 ## Veröffentlichen (seit 20.0.1)
 
 Ein Upload nach `main` geht **nicht sofort** live. GitHub veröffentlicht den

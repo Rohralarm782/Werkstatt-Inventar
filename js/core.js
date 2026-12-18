@@ -839,6 +839,14 @@ function renderBanner(){
     const tage = Math.ceil((new Date(meinSt.probe_bis) - Date.now()) / 864e5);
     if(tage <= 7) h += '<div class="banner gelb kurz"><span>Probebetrieb noch ' + Math.max(tage, 0) + (tage === 1 ? ' Tag' : ' Tage') + '. Der Betreiber gibt eure Werkstatt in der Zeit frei.</span></div>';
   }
+  // Demo-Werkstatt (ab 22.9.0): Hinweis statt Spenden- und E-Mail-Erinnerung
+  if(ICH && ICH.demo){
+    h += '<div class="banner gelb kurz"><span><strong>Demo</strong> · Beispieldaten zum Ausprobieren, nachts zurückgesetzt. ' +
+         '<button class="btn small link" data-a="demoEigene" style="padding:0">Eigene Werkstatt anmelden</button></span>' +
+         '<button class="btn small" data-a="demoVerlassen">Verlassen</button></div>';
+    $("banner").innerHTML = h;
+    return;
+  }
   // Spendenhinweis (ab 22.5.0): Monats-Rechenzeit ab 60 %, nur Werkstatt-Manager, „später“ = 30 Tage Ruhe
   if(ICH && ICH.spenden_hinweis && darf("manager") && !ICH.gesamt_admin && Number(localStorage.getItem("wSpendeSpaeter") || 0) < Date.now()){
     h += '<div class="banner gelb kurz"><span>Die App läuft auf einem kostenlosen Tarif, der diesen Monat knapp wird. Hilft sie euch? Eine kleine Spende hält sie am Laufen.</span>' +

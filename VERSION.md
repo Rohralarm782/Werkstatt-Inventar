@@ -1,8 +1,8 @@
 # Version
 
-**22.8.0** — 16.12.2026
+**22.9.0** — 18.12.2026
 
-Defekt-Anhänger: wiederverwendbare Anhänger mit QR-Code (3D-Druck, beidseitig, weiß/schwarz) werden beim Ticket zugeordnet; Scannen (auch mit der normalen Handykamera) führt direkt zum Ticket; nach Abschluss/Storno wieder frei. Mehr › Defekt-Anhänger: anlegen, ausblenden, Druckdatei (3MF für Bambu Studio, STL) (Testumgebung).
+Demo-Werkstatt: Interessenten schauen sich ohne Konto in einer Beispiel-Werkstatt um (Knopf „Demo-Werkstatt ansehen“ auf der Anmeldeseite oder Link …#demo). Dort ist man Werkstatt-Manager und kann alles ausprobieren; die Daten werden jede Nacht (beim ersten Besuch des Tages) zurückgesetzt. Konten, PIN, E-Mail, Einladungen, Partner, Fotos und Push sind in der Demo gesperrt (Testumgebung).
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -24,6 +24,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.9.0 | 18.12.2026 | Demo-Werkstatt: Organisation „Demo-Werkstatt“ (Kürzel DEMO, Standort DM) mit Beispieldaten (9 Räder, 17 Artikel, 7 Einzelstücke, 7 Tickets, Koffer mit Rennen, offene Posten, Rechnung), Spalten organisation.demo/demo_stand, Funktionen demo_anmelden (ohne PIN, 12 h), demo_zuruecksetzen (beim ersten Besuch eines neuen Tages), demo_einrichten; Sperren per Trigger (Konten, Rollen, Einladungen, Partner, Leihen, Fotos, Push, Organisation); Demo nicht in der Standort-Auswahl; App: Karte „Demo-Werkstatt ansehen“, Link #demo, Hinweis mit „Verlassen“, Standort des Geräts wird danach wiederhergestellt; Migration 22.9.0 |
 | 22.8.0 | 16.12.2026 | Defekt-Anhänger: Tabelle anhaenger je Standort, Spalte ticket.anhaenger (ein Anhänger nur an einem offenen Ticket, frei nach Abschluss/Storno/Verfall), Funktionen anhaenger_anlegen/anhaenger_aktiv/ticket_anhaenger; Feld beim neuen Ticket, Karte im Ticket, Chip auf der Ticketkarte; Scanner und Link …/?anh=SN-07 öffnen das Ticket oder bieten „Neues Ticket mit Anhänger“; Mehr › Defekt-Anhänger mit Druckdatei (3MF zwei Farben / STL), neue Datei js/anhaenger.js; Migration 22.8.0 |
 | 22.7.0 | 14.12.2026 | Nummer nach Merkmal je Kategorie (Mehr › Kategorien › „Nummern der Einzelstücke“): eigene fortlaufende Reihe je Wert, z. B. SN-KB-56-01 / SN-KB-57-01; Vorschau im Formular, „Nummer anpassen“ am Einzelstück und nach Änderung des Merkmals; Scanner kennt das Format; Vorgaben Kettenblätter (KB) und Ritzel (RZ) mit Merkmal Zähnezahl; Migration (Spalten kategorie/vorgabe_kategorie.nummer_merkmal_id) |
 | 22.6.0 | 12.12.2026 | Übergabe speichert mitgegebene Teile (neue Spalte uebergabe.teile, aus alten Notizen nachgetragen); Teil zeigt „laut Übergabe noch bei …“ mit Rücknahme-Knopf, Rad zeigt „noch nicht zurück“; Rücknahme-Formular listet mitgegebene Teile zuerst; Verlauf je Teil (Änderungen + Tickets); Änderungsprotokoll zeigt Ausgabe/Rücknahme mit Zustand und Teilen, Filter „Räder & Teile“ inkl. Übergaben/Leihen; Migration 22.6.0 |

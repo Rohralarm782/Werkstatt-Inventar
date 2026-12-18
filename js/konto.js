@@ -73,7 +73,7 @@ function sitzungUebernehmen(r){
 /* ---------- Rollen in der Oberfläche ----------
    Die Datenbank prüft jede Änderung selbst. Die App blendet nur aus,
    was die Rolle nicht darf, damit niemand ins Leere tippt. */
-const IMMER_OK = ["spendeSpaeter","orgStatus","regStart","regMailOk","regCodeOk","regZurueck","impressum","partnerVerbinden","linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSportler","anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmTaste","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
+const IMMER_OK = ["demoStart","demoVerlassen","demoEigene","spendeSpaeter","orgStatus","regStart","regMailOk","regCodeOk","regZurueck","impressum","partnerVerbinden","linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSportler","anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmTaste","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
   "kontoMenue","kontoAktiv","kontoAustragen","kontoAlleAus","personEintragen","standortWechseln","standortWahl","pinAendern","pinAendernOk","abmelden",
   "geraetEinstellen","geraetModus","werWahl","werWahlAbbrechen","codeKopieren","codeTeilen",
   "kontNeu","kontNeuOk","kontBearbeiten","kontSpeichern","kontCode","kontAktiv","sportlerZugang","standortNeu","standortNeuOk","standortHin",
@@ -286,7 +286,39 @@ function anmeldungHtml(){
 }
 /** Kleiner Link unter der Anmeldung (ab 22.4.0) */
 function regLink(){
-  return '<p class="sub" style="text-align:center;margin-top:14px"><button class="btn small link" data-a="regStart">Neue Werkstatt anmelden</button></p>';
+  // Demo-Werkstatt (ab 22.9.0): nicht am Werkstatt-Laptop, dort sind andere eingetragen
+  const demo = GERAET.modus === "werkstatt" ? '' :
+    '<div class="card" style="text-align:center"><span class="lbl">Nur mal umschauen?</span>' +
+    '<button class="btn voll" data-a="demoStart"' + (anm && anm.sendet ? ' disabled' : '') + '>Demo-Werkstatt ansehen</button>' +
+    '<p class="sub" style="margin:8px 0 0">Ohne Anmeldung, mit Beispieldaten. Du kannst alles ausprobieren; jede Nacht wird die Demo zurückgesetzt.</p></div>';
+  return demo + '<p class="sub" style="text-align:center;margin-top:14px"><button class="btn small link" data-a="regStart">Neue Werkstatt anmelden</button></p>';
+}
+
+/* ---------- Demo-Werkstatt (ab 22.9.0) ----------
+   „Demo ansehen“ bzw. Link …#demo: Sitzung als Werkstatt-Manager der Demo,
+   ohne PIN. Der vorherige Standort des Geräts wird gemerkt und beim
+   Verlassen wiederhergestellt. */
+function demoAusUrl(){ return /[#&]demo\b/.test(location.hash || ""); }
+function demoHashWeg(){ try{ if(demoAusUrl()) history.replaceState(null, "", location.pathname + location.search); }catch(e){} }
+async function demoStarten(){
+  if(anm && anm.sendet) return;
+  if(!anm) anm = { schritt: GERAET.standort ? "wer" : "standort", imModal:false, pin:"", bleiben:true };
+  anm.sendet = true; anm.fehler = "";
+  app.innerHTML = '<div class="leer">Demo-Werkstatt wird geöffnet…</div>';
+  try{
+    const x = await rpc("demo_anmelden", { p_geraet:"handy" });
+    if(!x || !x.ok){ anm.sendet = false; anm.fehler = (x && x.fehler) || "Die Demo ist gerade nicht verfügbar."; anmeldungZeigen(); return; }
+    if(!GERAET.vorDemo) GERAET.vorDemo = { standort:GERAET.standort, name:GERAET.standortName };
+    GERAET.standort = x.standort_id; GERAET.standortName = x.standort; merkeGeraet();
+    demoHashWeg();
+    anmFertig(x);
+  }catch(e){ if(anm){ anm.sendet = false; anm.fehler = fehlerText(e); } anmeldungZeigen(); }
+}
+/** Nach dem Abmelden aus der Demo: Standort des Geräts wie vorher */
+function demoStandortZurueck(){
+  const v = GERAET.vorDemo; if(!v) return;
+  if(sitzungen().some(s => (s.standorte || []).some(x => x.demo))) return;   // noch jemand in der Demo eingetragen
+  GERAET.standort = v.standort || null; GERAET.standortName = v.name || ""; delete GERAET.vorDemo; merkeGeraet();
 }
 
 /* ---------- E-Mail-Code über Neon Auth (ab 22.0.0) ----------
@@ -337,6 +369,11 @@ function mailDialog(){
   const f = $("mailCode") || $("mailNeu"); if(f) setTimeout(() => f.focus(), 30);
 }
 function anmeldungZeigen(){
+  // Demo-Sitzung abgelaufen (ab 22.9.0): Gerät wieder auf seinen eigenen Standort
+  if(GERAET.vorDemo && !(anm && anm.imModal)){
+    const vorher = GERAET.standort; demoStandortZurueck();
+    if(anm && GERAET.standort !== vorher && anm.schritt === "wer"){ anm.schritt = GERAET.standort ? "wer" : "standort"; anm.liste = null; }
+  }
   if(!anm) anm = { schritt: GERAET.standort ? "wer" : "standort", imModal:false, pin:"", bleiben:true };
   const titel = anm.schritt === "standort" ? "Standort wählen" : anm.schritt === "code" || anm.schritt === "codepin" ? "Einladung" : anm.schritt === "mail" || anm.schritt === "mailcode" ? "Anmelden mit E-Mail" : anm.schritt === "link" || anm.schritt === "linkcode" ? "Einladung" : anm.schritt === "reg" || anm.schritt === "regcode" ? "Neue Werkstatt anmelden" : "Anmelden";
   if(anm.imModal){
@@ -1057,9 +1094,17 @@ Object.assign(A, {
   kontoAlleAus: async () => {
     if(!confirm("Alle eingetragenen Personen austragen?")) return;
     for(const s of sitzungen().slice()) await austragen(s.konto_id);
-    modalZu(); DB = null; ICH = null; render();
+    demoStandortZurueck(); modalZu(); DB = null; ICH = null; render();
   },
-  abmelden: async () => { await austragen(aktivKonto); try{ localStorage.removeItem("wSnap"); }catch(e){} modalZu(); DB = null; ICH = null; render(); },
+  abmelden: async () => { await austragen(aktivKonto); try{ localStorage.removeItem("wSnap"); }catch(e){} demoStandortZurueck(); modalZu(); DB = null; ICH = null; render(); },
+  // Demo-Werkstatt (ab 22.9.0)
+  demoStart: () => demoStarten(),
+  demoVerlassen: async () => { await austragen(aktivKonto); try{ localStorage.removeItem("wSnap"); }catch(e){} demoStandortZurueck(); anm = null; modalZu(); DB = null; ICH = null; render(); },
+  demoEigene: async () => {
+    await austragen(aktivKonto); try{ localStorage.removeItem("wSnap"); }catch(e){} demoStandortZurueck(); modalZu(); DB = null; ICH = null;
+    anm = { schritt:"reg", imModal:false, pin:"", bleiben:true, fehler:"", sendet:false, reg:{} };
+    render();
+  },
   personEintragen: () => anmStart(true),
   standortWechseln: () => {
     const s = aktiveSitzung(), l = (s && s.standorte) || [];

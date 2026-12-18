@@ -13,6 +13,10 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"22.9.0", datum:"2026-12-18", titel:"Demo-Werkstatt", punkte:[
+    { art:"neu", fuer:"manager", titel:"Demo zum Ausprobieren",
+      text:"Wer die App erst kennenlernen möchte, tippt auf der Anmeldeseite auf „Demo-Werkstatt ansehen“ (oder öffnet den Link mit #demo am Ende). Dort ist alles mit Beispieldaten gefüllt und lässt sich gefahrlos ausprobieren; jede Nacht wird die Demo zurückgesetzt. Mit euren echten Daten hat sie nichts zu tun." }
+  ]},
   { version:"22.8.0", datum:"2026-12-16", titel:"Defekt-Anhänger", punkte:[
     { art:"neu", fuer:"werkstatt", titel:"Anhänger an defektes Material",
       text:"Wiederverwendbare Anhänger mit QR-Code (z. B. aus dem 3D-Drucker) zeigen, dass etwas defekt ist. Beim neuen Ticket „Defekt-Anhänger“ wählen oder scannen, im Ticket lässt er sich auch nachträglich anhängen. Scannen führt direkt zum Ticket, auch mit der normalen Handykamera. Nach dem Abschließen ist der Anhänger wieder frei." },

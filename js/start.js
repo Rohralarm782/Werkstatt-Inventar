@@ -99,6 +99,11 @@ async function start(){
   $("ver").textContent = APP_VERSION;
   einladungAusLink();
   linkAusUrl();   // Einladungs-Link …#link=… (ab 22.1.0)
+  // Link …#demo (ab 22.9.0): ohne Anmeldung in die Demo-Werkstatt; wer schon angemeldet ist, bleibt es
+  if(demoAusUrl()){
+    if(!anm && !aktiveSitzung()){ render(); demoStarten(); return; }
+    demoHashWeg();
+  }
   if(anm || !aktiveSitzung() || !GERAET.standort){ render(); return; }
   standortAusLink();   // aus einer Benachrichtigung für einen anderen Standort (push.js)
   app.innerHTML = '<div class="leer">Lädt…</div>';
@@ -123,4 +128,7 @@ async function start(){
 start();
 
 /* Einladungs-Link in einem schon offenen Tab (ab 22.1.0) */
-window.addEventListener("hashchange", () => { if(linkAusUrl()) render(); });
+window.addEventListener("hashchange", () => {
+  if(linkAusUrl()) render();
+  else if(demoAusUrl()){ if(!aktiveSitzung()) demoStarten(); else demoHashWeg(); }   // ab 22.9.0
+});
