@@ -207,6 +207,7 @@ function artikelSeite(code){
   h += '<h2 class="seitentitel">' + esc(a.name) + (a.aktiv === false ? ' <span class="chip grau">inaktiv</span>' : '') + '</h2>';
   h += '<p class="sub" style="margin:0 0 10px">' + esc(code) + ' · ' + esc(kategorieName(stueckKategorie(code))) + (leistung ? ' · Leistung' : wm ? ' · Werkstattmaterial' : '') +
        tagChips(alleTagsVon("artikel", code)) + mkZeile(a) + '</p>';
+  if(view.invFrage === code) h += invNebenbeiKarte(code);   // Inventur nebenbei (ab 22.14.0)
 
   // Bestand
   if(!leistung && b){
@@ -274,10 +275,11 @@ function artikelSeite(code){
   return h;
 }
 /** Artikel öffnen (Liste, Scanner, Suche …): jetzt eine eigene Seite. */
-function artikelMenue(code){
+function artikelMenue(code, ausScan){
   if(!artikel(code)) return;
   modalZu();
   view.tab = "material"; view.mat = "lager"; view.koffer = null; view.artikel = code; view.suche = "";
+  view.invFrage = ausScan && invNebenbei(code) ? code : null;
   render(); window.scrollTo(0, 0);
 }
 function formZugang(code){
@@ -314,12 +316,12 @@ function formEntnahme(code){
     '<div class="feld"><span class="lbl">Notiz</span><input type="text" id="fNotiz"></div>' +
     '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="entnahmeBuchen" data-x="' + esc(code) + '">Buchen</button></div>');
 }
-function formInventur(code){
+function formInventur(code, ort){
   if(hatGroessen(code)) return formGroessen(code, "zaehlen");
-  const a = artikel(code), b = bestand(code);
+  const a = artikel(code), b = bestand(code), o = ort || standardOrt();
   modal('<h3>Inventur · ' + esc(a.name) + '</h3><p class="sub" style="margin-top:-6px">Gezählten Bestand eintragen — die Differenz wird als Korrektur gebucht.</p>' +
-    '<div class="grid2"><div class="feld"><span class="lbl">Ort</span>' + ortSelect("fOrt",standardOrt(),"invOrt",code) + '</div>' +
-    '<div class="feld"><span class="lbl">Gezählt (' + esc(a.einheit) + ')</span><input type="number" id="fMenge" min="0" step="any" inputmode="decimal" placeholder="bisher ' + zahl(b ? amOrt(b, standardOrt()) : 0) + '"></div></div>' +
+    '<div class="grid2"><div class="feld"><span class="lbl">Ort</span>' + ortSelect("fOrt",o,"invOrt",code) + '</div>' +
+    '<div class="feld"><span class="lbl">Gezählt (' + esc(a.einheit) + ')</span><input type="number" id="fMenge" min="0" step="any" inputmode="decimal" placeholder="bisher ' + zahl(b ? amOrt(b, o) : 0) + '"></div></div>' +
     '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="inventurBuchen" data-x="' + esc(code) + '">Übernehmen</button></div>');
 }
 function ortSelect(id, wert, dataC, dataX){
@@ -766,4 +768,44 @@ function grundAbfragen(titel, text, aktionName, x, knopf){
         '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
         '<button class="btn rot" data-a="' + aktionName + '" data-x="' + esc(x) + '">' + knopf + '</button></div>');
   setTimeout(() => { const e = $("sGrund"); if(e) e.focus(); }, 50);
+}
+
+/* ===============================================================
+   Inventur nebenbei (ab 22.14.0)
+   Wer einen Artikel scannt, der an einem Raum länger als das Intervall
+   des Standorts (Mehr › Inventur nebenbei, Standard 90 Tage) nicht gezählt
+   wurde, bekommt oben auf der Artikel-Seite eine kurze Frage:
+   „Stimmt“ / „Andere Menge“ / „Später“ (7 Tage Ruhe auf diesem Gerät).
+   Nur Räume (keine Koffer), keine Leistungen, keine Bekleidung.
+   ===============================================================*/
+function invNebenbeiTage(){
+  if(!STANDORT || !("inventur_tage" in STANDORT)) return 0;   // Datenbank noch ohne 22.14.0
+  return Math.max(0, num(STANDORT.inventur_tage));
+}
+function invNebenbeiSpaeter(){ try{ return JSON.parse(localStorage.getItem("wInvSpaeter") || "{}") || {}; }catch(e){ return {}; } }
+/** Fällige Zählstelle eines Artikels: { ort, sys, zl } (die am längsten nicht gezählte) oder null. */
+function invNebenbei(code){
+  const a = artikel(code), t = invNebenbeiTage();
+  if(!a || !t || offline || !darf("arbeiten") || a.art === "Pauschale" || a.aktiv === false || istKleidung(code)) return null;
+  const b = bestand(code); if(!b) return null;
+  const sp = invNebenbeiSpaeter()[code]; if(sp && sp > Date.now()) return null;
+  const grenze = Date.now() - t * 86400000;
+  let best = null;
+  raumOrte().filter(o => num(amOrt(b, o)) > 0 || o === standardOrt()).forEach(o => {
+    const zl = invZuletzt(code, o), ms = zl ? new Date(zl).getTime() : 0;
+    if(ms < grenze && (!best || ms < best.ms)) best = { ort:o, ms, zl, sys:num(amOrt(b, o)) };
+  });
+  return best;
+}
+function invNebenbeiKarte(code){
+  const f = invNebenbei(code), a = artikel(code);
+  if(!f) return "";
+  const tage = f.zl ? Math.floor((Date.now() - f.ms) / 86400000) : 0, x = esc(code + "|" + f.ort);
+  return '<div class="card" style="border-left:4px solid var(--warn)"><strong>Kurz nachzählen?</strong>' +
+    '<p class="sub" style="margin:4px 0 10px">' + esc(f.ort) + ': ' + (f.zl ? 'zuletzt vor ' + zahl(tage) + ' Tagen gezählt' : 'noch nie gezählt') +
+    '. Laut System sind dort <strong>' + zahl(f.sys) + ' ' + esc(a.einheit) + '</strong>.</p>' +
+    '<div class="row" style="gap:8px;flex-wrap:wrap">' +
+    (hatGroessen(code) ? '' : '<button class="btn primary" data-a="invNbOk" data-x="' + x + '">Stimmt</button>') +
+    '<button class="btn" data-a="invNbZaehlen" data-x="' + x + '">' + (hatGroessen(code) ? 'Jetzt zählen' : 'Andere Menge') + '</button>' +
+    '<span class="sp"></span><button class="btn small link" data-a="invNbSpaeter" data-x="' + esc(code) + '">Später</button></div></div>';
 }

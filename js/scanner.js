@@ -159,7 +159,7 @@ function scanTreffer(ziel, code, nachgeschlagen){
   }
   if(ziel === "neuMaterial"){ neuMaterial(code); return; }
   if(ziel === "ticketMaterial"){ reservieren(code); return; }
-  artikelMenue(code);
+  artikelMenue(code, true);
 }
 /** Scan-Knopf oben: im Ticket bzw. beim neuen Ticket landet ein Artikel dort, in der Inventur wird gezählt — sonst „was ist das?“. */
 function scanGlobal(){
@@ -171,7 +171,7 @@ function scanGlobal(){
 function scanErgebnis(code){
   const r = rad(code) || (DB.raeder||[]).find(x => x.rahmennummer === code);
   const st = !r && stueckNr(code), a = !r && !st && artikel(code);
-  if(a) return artikelMenue(code);
+  if(a) return artikelMenue(code, true);
   if(!r && !st){ piep(false); toast("Unbekannter Code: " + code, true); return; }
   let h = '<span class="lbl">Erkannt: ' + (r ? "Rad" : "Einzelstück") + '</span>';
   if(r){

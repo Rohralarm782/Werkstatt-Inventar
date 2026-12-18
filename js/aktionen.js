@@ -311,6 +311,25 @@ const A = {
   formZugang: x => formZugang(x),
   formAusgabe: x => formAusgabe(x),
   formInventur: x => formInventur(x),
+  // Inventur nebenbei (ab 22.14.0, js/lager.js)
+  invNbOk: x => {
+    const i = x.indexOf("|"), c = x.slice(0, i), o = x.slice(i + 1), b = bestand(c);
+    view.invFrage = null;
+    aktion(() => rpc("inventur", { p_code:c, p_ort:o, p_gezaehlt:num(amOrt(b, o)), p_bearbeiter:bearbeiter || null }),
+           d => d == 0 ? "Danke, als gezählt vermerkt" : "Korrigiert um " + (d > 0 ? "+" : "") + zahl(d));
+  },
+  invNbZaehlen: x => { const i = x.indexOf("|"); view.invFrage = null; render(); formInventur(x.slice(0, i), x.slice(i + 1)); },
+  invNbSpaeter: x => {
+    const sp = invNebenbeiSpaeter(), jetzt = Date.now();
+    Object.keys(sp).forEach(k => { if(sp[k] < jetzt) delete sp[k]; });
+    sp[x] = jetzt + 7 * 86400000;
+    try{ localStorage.setItem("wInvSpaeter", JSON.stringify(sp)); }catch(e){}
+    view.invFrage = null; render();
+  },
+  invIntervallSpeichern: () => {
+    const t = Number(wert("invTage"));
+    aktion(() => rpc("inventur_intervall_setzen", { p_tage:t }), t ? "Inventur nebenbei: alle " + t + " Tage" : "Inventur nebenbei ausgeschaltet");
+  },
   formEntnahme: x => formEntnahme(x),
   entnahmeBuchen: x => {
     const m = zahlOderNull("fMenge"), gr = hatGroessen(x) ? wert("fGr") : "";
@@ -819,7 +838,7 @@ const A = {
   stueckNrNachziehen: x => {
     const s = stueckNr(x); if(!s) return;
     const r = nrReiheFalsch(s); if(!r){ toast("Die Nummer passt schon.", false); return; }
-    if(!confirm(x + " bekommt die nächste freie Nummer der Reihe " + r + ".\n\nBuchungen, Tickets und Zuordnungen ziehen mit. Das alte Etikett passt danach nicht mehr.")) return;
+    if(!confirm(x + " bekommt die nächste freie Nummer der Reihe " + r + ".\n\nBuchungen, Tickets und Zuordnungen ziehen mit. Das alte Etikett findet das Teil weiter.")) return;
     aktion(() => rpc("stueck_nummer_nachziehen", { p_nummer:x }), n => x + " → " + n)
       .then(n => { if(n && stueckNr(n)) etikettDialog([etikettStueck(stueckNr(n))], x + " → " + n + " — neues Etikett drucken?"); });
   },
@@ -1067,7 +1086,7 @@ const A = {
     if(!NUMMER_FORMAT.test(nr)){ toast("Nur Buchstaben, Ziffern und Bindestriche.", true); return; }
     if(art === "artikel" && !/^[A-Z]{2,3}-[A-Z]{1,3}-[0-9]+$/.test(nr)){ toast("Code im Format B-120.", true); return; }
     if(nummerVergeben(nr) || rad(nr)){ toast(nr + " ist schon vergeben.", true); return; }
-    if(!confirm(alt + " → " + nr + "\n\nNummer ändern? Das alte Etikett passt danach nicht mehr.")) return;
+    if(!confirm(alt + " → " + nr + "\n\nNummer ändern?" + (art === "artikel" ? " Das alte Etikett passt danach nicht mehr." : " Ältere Etiketten finden es weiter."))) return;
     aktion(() => rpc("nummer_aendern", { p_art:art, p_alt:alt, p_neu:nr }), n => alt + " → " + n)
       .then(n => {
         if(!n) return;

@@ -358,6 +358,7 @@ function mehrGruppen(){
   werkstatt.push(["tags", mkDa() ? "Kategorien, Tags &amp; Merkmale" : "Tags", () => !tagDa() ? "Datenbank noch nicht aktualisiert" : mkDa() ? "Radtypen, Kategorien, Merkmale wie Rahmengröße" : (DB.tags.length ? DB.tags.length + " angelegt" : "z. B. Laufrad &amp; Reifen → Schläuche")]);
   if(darf("manager")) werkstatt.push(["lagerorte", "Lagerorte", () => { const r = raumOrte().length, k = kofferOrte().length; return r + (r === 1 ? " Raum" : " Räume") + " · " + k + " Koffer/Werkzeugkästen"; }]);
   if(darf("manager")) werkstatt.push(["radnummern", "Rad-Nummern", () => radVorlage() ? "Vorlage " + radPraefix("Bahn") + "1".padStart(radStellen(), "0") + " …" : "Standard (" + radPraefix("Bahn") + "01) · eigene Vorlage möglich"]);
+  if(darf("manager") && STANDORT && "inventur_tage" in STANDORT) werkstatt.push(["invnebenbei", "Inventur nebenbei", () => invNebenbeiTage() ? "Beim Scannen nachfragen, wenn " + invNebenbeiTage() + " Tage nicht gezählt" : "ausgeschaltet"]);   // ab 22.14.0
   if(darf("arbeiten") && anhDa()) werkstatt.push(["anhaenger", "Defekt-Anhänger", () => { const a = anhaengerListe(), b = a.filter(x => anhTicket(x.nummer)).length; return a.length ? a.length + " Anhänger · " + b + " belegt · Druckdatei" : "Anhänger mit QR-Code für defektes Material"; }]);   // ab 22.8.0
   werkstatt.push(["termine", "Rennen &amp; Termine", () => { const t = (DB.termine||[])[0]; return t ? t.name + " · " + deLang(t.datum) : "Koffer-Warnung vor Rennen"; }]);
   sonst.push(["etiketten", "Etiketten &amp; Druckliste", () => { const n = drucklisteAnzahl(); return n ? "Druckliste · " + n + " Etikett" + (n === 1 ? "" : "en") : "QR-Codes für Räder, Teile, Regale"; }]);
@@ -374,7 +375,7 @@ function mehrView(){
     let h = '<button class="btn small zurueck" data-a="mehrZu">← Mehr</button><h2 class="sec" style="margin-top:0">' + (titel ? titel[1] : "") + '</h2>';
     if(offline) return h + '<div class="leer">Offline — erst wieder mit Netz.</div>';
     const v = view.mehr;
-    return h + (v === "rechnungen" ? rechnungenVerw() : v === "sportler" ? sportlerVerw() : v === "artikel" ? artikelVerw() : v === "tags" ? ukVerw() : v === "konten" ? kontenVerw() : v === "briefkopf" ? briefkopfVerw() : v === "radnummern" ? radNummernVerw() : v === "standorte" ? standorteVerw() : v === "werkstaetten" ? orgsVerw() : v === "vorgaben" ? vorgabenVerw() : v === "lagerorte" ? lagerorteVerw() : v === "benachrichtigungen" ? pushVerw() : v === "datenschutz" ? datenschutzHtml() : v === "impressum" ? impressumHtml() : v === "spenden" ? spendenHtml() : v === "verbrauch" ? verbrauchView() : v === "organisation" ? orgView() : v === "protokoll" ? protokollView() : v === "partner" ? partnerView() : v === "anhaenger" ? anhVerw() :
+    return h + (v === "rechnungen" ? rechnungenVerw() : v === "sportler" ? sportlerVerw() : v === "artikel" ? artikelVerw() : v === "tags" ? ukVerw() : v === "konten" ? kontenVerw() : v === "briefkopf" ? briefkopfVerw() : v === "radnummern" ? radNummernVerw() : v === "standorte" ? standorteVerw() : v === "werkstaetten" ? orgsVerw() : v === "vorgaben" ? vorgabenVerw() : v === "lagerorte" ? lagerorteVerw() : v === "benachrichtigungen" ? pushVerw() : v === "datenschutz" ? datenschutzHtml() : v === "impressum" ? impressumHtml() : v === "spenden" ? spendenHtml() : v === "verbrauch" ? verbrauchView() : v === "organisation" ? orgView() : v === "protokoll" ? protokollView() : v === "partner" ? partnerView() : v === "anhaenger" ? anhVerw() : v === "invnebenbei" ? invNebenbeiVerw() :
                 v === "etiketten" ? etikettenVerw() : v === "termine" ? termineView() : exportVerw());
   }
   let h = "";
@@ -1267,7 +1268,7 @@ function nummerAendernForm(art, alt){
             '<p class="sub" style="margin:6px 0 0">' + esc(kuerzel()) + '- wird ergänzt.' + (art === "artikel" ? ' Format wie B-120.' : '') + '</p>';
   }
   modal('<h3>' + (art === "artikel" ? "Code" : "Nummer") + ' ändern · ' + esc(alt) + '</h3>' +
-    '<p class="sub" style="margin-top:0">' + NR_ART_TEXT[art] + ': Buchungen, Tickets, Tags und Zuordnungen ziehen mit. Das alte Etikett passt danach nicht mehr — neues drucken.</p>' +
+    '<p class="sub" style="margin-top:0">' + NR_ART_TEXT[art] + ': Buchungen, Tickets, Tags und Zuordnungen ziehen mit. ' + (art === "artikel" ? 'Das alte Etikett passt danach nicht mehr — neues drucken.' : 'Ältere Etiketten finden es weiter; neue tragen die neue Nummer.') + '</p>' +
     '<div class="feld"><span class="lbl">Neue ' + (art === "artikel" ? "Code" : "Nummer") + '</span>' + feldH + '</div>' +
     (darf("manager") ? '' : '<p class="sub">Ist schon etwas gebucht oder ein Ticket abgeschlossen, ändert das nur der Werkstatt-Manager.</p>') +
     '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
@@ -1279,6 +1280,20 @@ function nummerAusFormular(art, alt){
   const eing = wert("nrEigenWert");
   if(art === "rad"){ const r = rad(alt); return radIdAusEingabe(eing, r ? r.typ : "Sonstiges", r ? r.eigentuemer_id : null); }
   return mitKuerzel(eing);
+}
+
+/* ---------- Mehr → Inventur nebenbei (Werkstatt-Manager, ab 22.14.0) ---------- */
+function invNebenbeiVerw(){
+  const t = invNebenbeiTage(), wahl = [0, 30, 60, 90, 120, 180, 365];
+  if(wahl.indexOf(t) < 0) wahl.push(t);
+  let h = '<div class="card"><p class="sub" style="margin-top:0">Wer einen Artikel scannt, der in einem Raum dieses Standorts länger nicht gezählt wurde, ' +
+          'bekommt auf der Artikel-Seite eine kurze Frage: „Stimmt“, „Andere Menge“ oder „Später“. So bleibt der Bestand aktuell, ohne große Inventur. ' +
+          'Koffer, Leistungen und Bekleidung sind ausgenommen.</p>';
+  h += '<div class="feld"><span class="lbl">Nachfragen, wenn nicht gezählt seit</span><select id="invTage">' +
+       wahl.sort((a, b) => a - b).map(n => '<option value="' + n + '"' + (n === t ? " selected" : "") + '>' + (n ? n + " Tagen" : "aus (nie nachfragen)") + '</option>').join("") + '</select></div>';
+  h += '<button class="btn primary" data-a="invIntervallSpeichern">Speichern</button>';
+  h += '<p class="sub" style="margin:12px 0 0">Gilt für alle an diesem Standort. „Später“ gilt 7 Tage auf dem jeweiligen Gerät.</p></div>';
+  return h;
 }
 
 /* ---------- Mehr → Rad-Nummern (Werkstatt-Manager) ---------- */

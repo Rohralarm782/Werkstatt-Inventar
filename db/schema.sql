@@ -7723,7 +7723,8 @@ begin
                        'id', x.id, 'name', x.name, 'kuerzel', x.kuerzel, 'aktiv', x.aktiv, 'rg_empfaenger', x.rg_empfaenger,
                        'rg_absender', x.rg_absender, 'rg_kopf', x.rg_kopf, 'rg_fuss', x.rg_fuss, 'rg_text', x.rg_text,
                        'iban', x.iban, 'bic', x.bic, 'bank', x.bank, 'zahlungsziel_tage', x.zahlungsziel_tage,
-                       'rad_vorlage', x.rad_vorlage, 'rad_stellen', x.rad_stellen)), '[]') from standort x),
+                       'rad_vorlage', x.rad_vorlage, 'rad_stellen', x.rad_stellen,
+                       'inventur_tage', x.inventur_tage)), '[]') from standort x),
     'rechnungen',   (select coalesce(jsonb_agg(to_jsonb(x) order by x.id desc), '[]')
                        from (select * from rechnung order by id desc limit 100) x),
     'offene_posten',(select coalesce(jsonb_agg(to_jsonb(x) order by x.zeit), '[]') from v_offene_posten x),
@@ -8252,6 +8253,26 @@ drop trigger if exists stueck_code_alt on stueck;
 create trigger stueck_code_alt after update of nummer on stueck
   for each row execute function code_alt_merken();
 
+
+-- ---------------------------------------------------------------------
+-- 21. Inventur nebenbei (ab 22.14.0)
+-- ---------------------------------------------------------------------
+-- Beim Scannen eines Artikels fragt die App nach, wenn er in einem Raum
+-- länger als inventur_tage nicht gezählt wurde (0 = aus). Gezählt wird
+-- über die vorhandene Funktion inventur(); hier nur die Einstellung.
+alter table standort add column inventur_tage integer not null default 90 check (inventur_tage between 0 and 730);
+
+create or replace function inventur_intervall_setzen(p_tage integer)
+returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_st bigint := recht_manager();
+begin
+  if p_tage is null or p_tage < 0 or p_tage > 730 then raise exception 'Intervall: 0 (aus) bis 730 Tage'; end if;
+  update standort set inventur_tage = p_tage where id = v_st;
+end $$;
+revoke execute on function inventur_intervall_setzen(integer) from public, anonymous, authenticated;
+grant execute on function inventur_intervall_setzen(integer) to anonymous;
 
 -- ---------------------------------------------------------------------
 --  Startdaten

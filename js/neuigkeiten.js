@@ -13,6 +13,14 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"22.14.0", datum:"2026-12-19", titel:"Inventur nebenbei", punkte:[
+    { art:"neu", fuer:"werkstatt", titel:"Kurz nachzählen beim Scannen",
+      text:"Scannst du einen Artikel, der länger nicht gezählt wurde, fragt die App oben auf der Artikel-Seite kurz nach: „Stimmt“, „Andere Menge“ oder „Später“. So bleibt der Bestand aktuell, ohne große Inventur." },
+    { art:"neu", fuer:"manager", titel:"Intervall einstellen",
+      text:"Unter Mehr › Inventur nebenbei legst du fest, nach wie vielen Tagen nachgefragt wird (Standard 90 Tage) oder schaltest es aus." },
+    { art:"besser", fuer:"werkstatt", titel:"Etiketten bleiben gültig",
+      text:"Neue Etiketten für Räder und Teile funktionieren auch dann weiter, wenn du später die Nummer änderst. Schon aufgeklebte Etiketten findet die App ebenfalls nach einer Nummernänderung." }
+  ]},
   { version:"22.12.0", datum:"2026-12-18", titel:"Passwort statt PIN", punkte:[
     { art:"neu", fuer:"alle", titel:"Anmelden mit Passwort",
       text:"Die App nutzt jetzt Passwörter statt PINs aus Ziffern. Wer noch eine PIN hat, tippt sie einfach ins Passwortfeld und legt danach gleich ein neues Passwort fest. Ändern geht jederzeit oben rechts unter deinem Namen › „Passwort ändern“." }
