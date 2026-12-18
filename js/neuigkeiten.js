@@ -13,9 +13,9 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
-  { version:"22.11.0", datum:"2026-12-18", titel:"Passwort statt PIN", punkte:[
+  { version:"22.12.0", datum:"2026-12-18", titel:"Passwort statt PIN", punkte:[
     { art:"neu", fuer:"alle", titel:"Anmelden mit Passwort",
-      text:"Die App nutzt jetzt Passwörter statt PINs aus Ziffern. Wer noch eine PIN hat, kann sich damit weiter anmelden (unten „Noch mit PIN anmelden“) und bekommt danach angeboten, auf ein Passwort umzusteigen. Ändern geht jederzeit oben rechts unter deinem Namen › „Passwort ändern“." }
+      text:"Die App nutzt jetzt Passwörter statt PINs aus Ziffern. Wer noch eine PIN hat, tippt sie einfach ins Passwortfeld und legt danach gleich ein neues Passwort fest. Ändern geht jederzeit oben rechts unter deinem Namen › „Passwort ändern“." }
   ]},
   { version:"22.9.0", datum:"2026-12-18", titel:"Demo-Werkstatt", punkte:[
     { art:"neu", fuer:"manager", titel:"Demo zum Ausprobieren",

@@ -73,7 +73,7 @@ function sitzungUebernehmen(r){
 /* ---------- Rollen in der Oberfläche ----------
    Die Datenbank prüft jede Änderung selbst. Die App blendet nur aus,
    was die Rolle nicht darf, damit niemand ins Leere tippt. */
-const IMMER_OK = ["demoStart","demoVerlassen","demoEigene","spendeSpaeter","orgStatus","regStart","regMailOk","regCodeOk","regZurueck","impressum","partnerVerbinden","linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSportler","anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmTaste","anmPwUmschalten","umstiegSpaeter","umstiegOk","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
+const IMMER_OK = ["demoStart","demoVerlassen","demoEigene","spendeSpaeter","orgStatus","regStart","regMailOk","regCodeOk","regZurueck","impressum","partnerVerbinden","linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSportler","anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmUmstiegOk","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
   "kontoMenue","kontoAktiv","kontoAustragen","kontoAlleAus","personEintragen","standortWechseln","standortWahl","pinAendern","pinAendernOk","abmelden",
   "geraetEinstellen","geraetModus","werWahl","werWahlAbbrechen","codeKopieren","codeTeilen",
   "kontNeu","kontNeuOk","kontBearbeiten","kontSpeichern","kontCode","kontAktiv","sportlerZugang","standortNeu","standortNeuOk","standortHin",
@@ -152,37 +152,12 @@ async function anmLaden(){
   finally{ if(anm){ anm.laedt = false; } }
   anmeldungZeigen();
 }
-function pinPunkte(n, min){
-  let h = '<div class="pinpunkte" aria-label="PIN, ' + n + ' Ziffern eingegeben">';
-  for(let i = 0; i < Math.max(min, n); i++) h += '<span class="' + (i < n ? "voll" : "") + '"></span>';
-  return h + '</div>';
-}
-function pinBlock(min){
-  let h = pinPunkte(anm.pin.length, min) + '<div class="pinfeld">';
-  ["1","2","3","4","5","6","7","8","9"].forEach(z => h += '<button class="btn" data-a="anmTaste" data-x="' + z + '">' + z + '</button>');
-  h += '<button class="btn" data-a="anmTaste" data-x="weg" aria-label="Ziffer löschen">←</button><button class="btn" data-a="anmTaste" data-x="0">0</button>' +
-       '<button class="btn primary" data-a="anmOk">OK</button></div>';
-  return h;
-}
-/* ---------- Passwort statt PIN (ab 22.10.0, ab 22.11.0 Pflicht für neue) ----------
-   Neu gesetzt werden nur noch Passwörter (die Datenbank prüft in
-   pin_fehler, gespeichert wird wie bisher bcrypt in pin_hash). Alte PINs
-   gelten weiter: Bei der Anmeldung steht „Mit PIN anmelden“ bereit, und
-   nach einer Anmeldung mit PIN bietet die App den Umstieg an.
-   Wer auf diesem Gerät noch mit PIN anmeldet, merkt sich nur das Gerät
-   (localStorage „wPinNutzer“), damit gleich die Zifferntasten kommen. */
-function pwId(konto, name){ return konto ? "k" + konto : "n:" + String(name || "").trim().toLowerCase(); }
-/** true = Passwortfeld zeigen (Standard), false = Person meldet sich hier noch mit PIN an */
-function pwGemerkt(konto, name){ const l = lies("wPinNutzer", []); return !(Array.isArray(l) && l.indexOf(pwId(konto, name)) >= 0); }
-function pwMerken(konto, name, pw){
-  if(!konto && !name) return;
-  const id = pwId(konto, name), l = lies("wPinNutzer", []);
-  const neu = (Array.isArray(l) ? l : []).filter(x => x !== id);
-  if(!pw) neu.push(id);
-  try{ localStorage.setItem("wPinNutzer", JSON.stringify(neu.slice(-50))); }catch(e){}
-}
-/** true, wenn die Eingabe keine reine Ziffern-PIN ist */
-function istPasswort(p){ return !/^[0-9]*$/.test(p || ""); }
+/* ---------- Passwort statt PIN (ab 22.10.0; ab 22.12.0 nur noch Passwortfeld) ----------
+   Neu gesetzt werden nur noch Passwörter (die Datenbank prüft in pin_fehler,
+   gespeichert wird wie bisher bcrypt in pin_hash). Alte PINs tippt man ins
+   selbe Passwortfeld: Stimmt sie, entspricht aber nicht den Regeln,
+   antwortet anmelden mit umstieg; die App fragt dann im Schritt „umstieg“
+   nach einem neuen Passwort und meldet mit anmelden_umstieg an. */
 function geheimRegel(n){
   return 'Mindestens ' + (n >= 6 ? 8 : 6) + ' Zeichen, nicht nur Ziffern und nicht nur Buchstaben (z. B. mit einer Zahl oder einem Sonderzeichen).';
 }
@@ -190,18 +165,6 @@ function geheimRegel(n){
 function geheimFelder(id1, id2){
   return '<div class="grid2"><div class="feld"><span class="lbl">Neues Passwort</span><input type="password" id="' + id1 + '" autocomplete="new-password" autocapitalize="off" spellcheck="false"></div>' +
     '<div class="feld"><span class="lbl">Wiederholen</span><input type="password" id="' + id2 + '" autocomplete="new-password" autocapitalize="off" spellcheck="false"></div></div>';
-}
-/* Umstieg PIN → Passwort (ab 22.11.0): nach einer Anmeldung mit PIN.
-   Die eben eingegebene PIN bleibt nur im Speicher, bis das Fenster zu ist. */
-let umstieg = null;   // { konto_id, pin }
-function umstiegZeigen(versuch){
-  if(!umstieg || !DB) return;
-  const s = aktiveSitzung(); if(!s || s.konto_id !== umstieg.konto_id){ umstieg = null; return; }
-  if(modalOffen()){ if((versuch || 0) < 300) setTimeout(() => umstiegZeigen((versuch || 0) + 1), 1000); else umstieg = null; return; }
-  modal('<h3>Neu: Passwort statt PIN</h3><p class="sub" style="margin-top:0">Die Werkstatt-App nutzt jetzt Passwörter. Deine PIN gilt noch, aber bitte steig auf ein Passwort um – das dauert nur einen Moment.</p>' +
-    geheimFelder("umPw1", "umPw2") + '<p class="sub" style="margin-top:-4px">' + geheimRegel(s.pin_laenge || 4) + '</p>' +
-    '<div class="row" style="gap:8px"><button class="btn" data-a="umstiegSpaeter">Später</button><span class="sp"></span><button class="btn primary" data-a="umstiegOk">Passwort speichern</button></div>');
-  setTimeout(() => { const f = $("umPw1"); if(f) f.focus(); }, 30);
 }
 function anmeldungHtml(){
   const a = anm, st = esc(GERAET.standortName || "");
@@ -238,15 +201,20 @@ function anmeldungHtml(){
       '<div class="row" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="anmNameOk">Weiter</button></div></div>';
   }
   if(a.schritt === "pin"){
-    if(a.pw){
-      h += '<div class="card"><div class="sub" style="text-align:center">Passwort für <strong style="color:var(--ink)">' + esc(a.name) + '</strong></div>' +
-           '<div class="feld" style="margin-top:10px"><input type="password" id="anmPw" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="Passwort"></div>' +
-           '<button class="btn primary voll" data-a="anmOk"' + (a.sendet ? ' disabled' : '') + '>Anmelden</button>';
-    } else h += '<div class="card" style="text-align:center"><div class="sub">PIN für <strong style="color:var(--ink)">' + esc(a.name) + '</strong></div>' + pinBlock(4);
-    h += '<p style="text-align:center;margin:10px 0 0"><button class="btn small link" data-a="anmPwUmschalten">' + (a.pw ? "Noch mit PIN anmelden (ältere Konten)" : "Mit Passwort anmelden") + '</button></p>';
+    h += '<div class="card"><div class="sub" style="text-align:center">Passwort für <strong style="color:var(--ink)">' + esc(a.name) + '</strong></div>' +
+         '<div class="feld" style="margin-top:10px"><input type="password" id="anmPw" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="Passwort (oder bisherige PIN)"></div>' +
+         '<button class="btn primary voll" data-a="anmOk"' + (a.sendet ? ' disabled' : '') + '>Anmelden</button>';
     if(GERAET.modus !== "werkstatt") h += '<label class="row" style="gap:8px;justify-content:center;margin-top:10px;font-size:14px"><input type="checkbox" id="anmBleiben"' + (a.bleiben ? " checked" : "") + ' style="width:20px;height:20px"> Auf diesem Gerät angemeldet bleiben</label>';
     else h += '<p class="sub" style="margin:10px 0 0">Werkstatt-Laptop: um 23 Uhr wirst du automatisch ausgetragen.</p>';
     return h + '</div><button class="btn voll" data-a="anmZurueck">Zurück</button>';
+  }
+  // Umstieg auf ein Passwort (ab 22.12.0): alte PIN war richtig
+  if(a.schritt === "umstieg"){
+    h += '<div class="card"><h3 style="margin:0 0 6px">Neues Passwort festlegen</h3>' +
+         '<p class="sub" style="margin-top:0">Hallo ' + esc(a.name) + ', die Werkstatt-App nutzt jetzt Passwörter statt PINs. Deine PIN war richtig – bitte leg jetzt dein Passwort fest. ' +
+         geheimRegel(a.pinLaenge || 4) + '</p>' + geheimFelder("anmPin1", "anmPin2");
+    if(GERAET.modus !== "werkstatt") h += '<label class="row" style="gap:8px;font-size:14px;margin-bottom:10px"><input type="checkbox" id="anmBleiben"' + (a.bleiben ? " checked" : "") + ' style="width:20px;height:20px"> Auf diesem Gerät angemeldet bleiben</label>';
+    return h + '<div class="row" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="anmUmstiegOk"' + (a.sendet ? ' disabled' : '') + '>Speichern und anmelden</button></div></div>';
   }
   if(a.schritt === "code"){
     return h + '<div class="card"><span class="lbl">Einladungscode</span><div class="feld"><input type="text" id="anmCodeFeld" autocomplete="off" autocapitalize="characters" value="' + esc(a.code || "") + '" placeholder="XXXX-XXXX" style="font-size:22px;letter-spacing:.12em;text-transform:uppercase"></div>' +
@@ -439,27 +407,21 @@ function anmFertig(r){
   toast("Angemeldet: " + r.konto.name);
   DB = null; ICH = null;
   app.innerHTML = '<div class="leer">Lädt…</div>';
-  frischLaden().then(() => { if(DB){ radAusLink(); anhAusLink(); umstiegZeigen(); } });
+  frischLaden().then(() => { if(DB){ radAusLink(); anhAusLink(); } });
 }
 async function anmPinSenden(){
   const a = anm; if(!a || a.sendet) return;
   const b = $("anmBleiben"); if(b) a.bleiben = b.checked;
-  const geheim = a.pw ? (($("anmPw") || {}).value || "") : a.pin;
-  if(a.pw ? !geheim : geheim.length < 4){ a.fehler = a.pw ? "Bitte das Passwort eingeben." : "Bitte die PIN eingeben."; anmeldungZeigen(); return; }
+  const geheim = ($("anmPw") || {}).value || "";
+  if(!geheim){ a.fehler = "Bitte das Passwort eingeben."; anmeldungZeigen(); return; }
   a.sendet = true;
   try{
     const r = await rpc("anmelden", { p_standort:GERAET.standort, p_pin:geheim, p_konto:a.konto || null, p_name:a.konto ? null : a.name,
                                       p_geraet:GERAET.modus, p_bleiben:a.bleiben });
-    a.pin = "";
-    if(!r || !r.ok){
-      a.fehler = (r && r.fehler) || "Anmeldung fehlgeschlagen.";
-      if(!a.pw) a.fehler = a.fehler.replace("Name oder Passwort falsch", "Name oder PIN falsch").replace("Passwort falsch", "PIN falsch");
-      a.sendet = false; anmeldungZeigen(); return;
-    }
-    // Gerät merkt sich, ob diese Person ein Passwort nutzt (ab 22.10.0)
-    pwMerken(a.konto, a.konto ? null : a.name, a.pw);
-    if(r.konto && r.konto.konto_id && r.konto.konto_id !== a.konto) pwMerken(r.konto.konto_id, null, a.pw);
-    umstieg = !a.pw && r.konto && r.konto.konto_id ? { konto_id:r.konto.konto_id, pin:geheim } : null;
+    a.sendet = false;
+    // Alte PIN richtig, aber kein gültiges Passwort mehr → neues festlegen (ab 22.12.0)
+    if(r && r.umstieg){ Object.assign(a, { schritt:"umstieg", altPin:geheim, pinLaenge:r.pin_laenge, name:r.name || a.name, fehler:"" }); anmeldungZeigen(); return; }
+    if(!r || !r.ok){ a.fehler = (r && r.fehler) || "Anmeldung fehlgeschlagen."; anmeldungZeigen(); return; }
     anmFertig(r);
   }catch(e){ a.sendet = false; a.pin = ""; a.fehler = e instanceof NetzFehler ? "Keine Verbindung." : e.message; anmeldungZeigen(); }
 }
@@ -527,17 +489,12 @@ function einladungAusLink(){
   return true;
 }
 document.addEventListener("keydown", ev => {
-  if(!anm || anm.schritt !== "pin" || (ev.target && /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName))) return;
-  if(/^[0-9]$/.test(ev.key)){ ev.preventDefault(); A.anmTaste(ev.key); }
-  else if(ev.key === "Backspace"){ ev.preventDefault(); A.anmTaste("weg"); }
-  else if(ev.key === "Enter"){ ev.preventDefault(); A.anmOk(); }
-});
-document.addEventListener("keydown", ev => {
   if(ev.key !== "Enter" || !anm || !ev.target) return;
   if(ev.target.id === "anmNameFeld"){ ev.preventDefault(); A.anmNameOk(); }
   if(ev.target.id === "anmPw"){ ev.preventDefault(); A.anmOk(); }
   if(ev.target.id === "anmCodeFeld"){ ev.preventDefault(); A.anmCodeOk(); }
   if(ev.target.id === "anmPin2" && anm.schritt === "codepin"){ ev.preventDefault(); A.anmCodePinOk(); }
+  if(ev.target.id === "anmPin2" && anm.schritt === "umstieg"){ ev.preventDefault(); A.anmUmstiegOk(); }
   if(ev.target.id === "anmMailFeld"){ ev.preventDefault(); A.anmMailOk(); }
   if(ev.target.id === "regMail"){ ev.preventDefault(); A.regMailOk(); }
   if(ev.target.id === "regCode"){ ev.preventDefault(); A.regCodeOk(); }
@@ -954,9 +911,9 @@ Object.assign(A, {
     GERAET.standort = s.id; GERAET.standortName = s.name; merkeGeraet();
     anm = { schritt:"wer", imModal:anm.imModal, pin:"", bleiben:true }; anmeldungZeigen();
   },
-  anmWahl: x => { const k = (anm.liste||[]).find(y => y.id === Number(x)); if(!k) return; Object.assign(anm, { schritt:"pin", konto:k.id, name:k.name, pin:"", fehler:"", pw:pwGemerkt(k.id) }); anmeldungZeigen(); },
+  anmWahl: x => { const k = (anm.liste||[]).find(y => y.id === Number(x)); if(!k) return; Object.assign(anm, { schritt:"pin", konto:k.id, name:k.name, pin:"", fehler:"" }); anmeldungZeigen(); },
   anmName: () => { Object.assign(anm, { schritt:"name", konto:null, pin:"", fehler:"" }); anmeldungZeigen(); },
-  anmNameOk: () => { const n = wert("anmNameFeld"); if(!n){ toast("Name fehlt.", true); return; } Object.assign(anm, { schritt:"pin", konto:null, name:n, pin:"", fehler:"", pw:pwGemerkt(null, n) }); anmeldungZeigen(); },
+  anmNameOk: () => { const n = wert("anmNameFeld"); if(!n){ toast("Name fehlt.", true); return; } Object.assign(anm, { schritt:"pin", konto:null, name:n, pin:"", fehler:"" }); anmeldungZeigen(); },
   anmCode: () => { Object.assign(anm, { schritt:"code", fehler:"" }); anmeldungZeigen(); },
   anmCodeOk: async () => {
     const c = wert("anmCodeFeld"); if(!c){ toast("Code fehlt.", true); return; }
@@ -976,39 +933,33 @@ Object.assign(A, {
       const r = await rpc("einladung_einloesen", { p_code:anm.code, p_pin:p1, p_geraet:GERAET.modus, p_bleiben:b ? b.checked : true });
       anm.sendet = false;
       if(!r.ok){ anm.fehler = r.fehler; anmeldungZeigen(); return; }
-      if(r.konto && r.konto.konto_id) pwMerken(r.konto.konto_id, null, istPasswort(p1));
       anmFertig(r);
     }catch(e){ anm.sendet = false; anm.fehler = e instanceof NetzFehler ? "Keine Verbindung." : e.message; anmeldungZeigen(); }
   },
-  umstiegSpaeter: () => { umstieg = null; modalZu(); },
-  umstiegOk: async () => {
-    const p1 = wert("umPw1");
-    if(!p1){ toast("Bitte ein Passwort eingeben.", true); return; }
-    if(p1 !== wert("umPw2")){ toast("Die beiden Eingaben sind nicht gleich.", true); return; }
-    if(!umstieg) { modalZu(); return; }
+  anmUmstiegOk: async () => {
+    const a = anm; if(!a || a.schritt !== "umstieg" || a.sendet) return;
+    const p1 = wert("anmPin1"), p2 = wert("anmPin2"), b = $("anmBleiben"); if(b) a.bleiben = b.checked;
+    if(!p1){ a.fehler = "Bitte ein Passwort eingeben."; anmeldungZeigen(); return; }
+    if(p1 !== p2){ a.fehler = "Die beiden Eingaben sind nicht gleich."; anmeldungZeigen(); return; }
+    a.sendet = true;
     try{
-      await rpc("pin_aendern", { p_alt:umstieg.pin, p_neu:p1 });
-      pwMerken(umstieg.konto_id, null, true); umstieg = null; modalZu(); toast("Passwort gespeichert – ab jetzt damit anmelden");
-    }catch(e){ toast(e.message, true); }
-  },
-  anmPwUmschalten: () => {
-    if(!anm || anm.schritt !== "pin") return;
-    const b = $("anmBleiben"); if(b) anm.bleiben = b.checked;
-    Object.assign(anm, { pw:!anm.pw, pin:"", fehler:"" }); anmeldungZeigen();
-  },
-  anmTaste: x => {
-    if(!anm || anm.schritt !== "pin") return;
-    const b = $("anmBleiben"); if(b) anm.bleiben = b.checked;
-    if(x === "weg") anm.pin = anm.pin.slice(0, -1); else if(anm.pin.length < 12) anm.pin += x;
-    anm.fehler = "";
-    const p = document.querySelector(".pinpunkte"); if(p) p.outerHTML = pinPunkte(anm.pin.length, 4);
-    const f = document.querySelector(".fehlerbox"); if(f) f.remove();
+      const r = await rpc("anmelden_umstieg", { p_standort:GERAET.standort, p_pin:a.altPin, p_neu:p1, p_konto:a.konto || null,
+                                                p_name:a.konto ? null : a.name, p_geraet:GERAET.modus, p_bleiben:a.bleiben });
+      a.sendet = false;
+      if(!r || !r.ok){
+        a.fehler = (r && r.fehler) || "Anmeldung fehlgeschlagen.";
+        if(!(r && r.umstieg)) Object.assign(a, { schritt:"pin", altPin:"" });   // z. B. inzwischen gesperrt
+        anmeldungZeigen(); return;
+      }
+      a.altPin = ""; toast("Passwort gespeichert");
+      anmFertig(r);
+    }catch(e){ a.sendet = false; a.fehler = e instanceof NetzFehler ? "Keine Verbindung." : e.message; anmeldungZeigen(); }
   },
   anmOk: () => anmPinSenden(),
   anmZurueck: () => {
     if(!anm) return;
     if(anm.laedtFehler){ anm.laedtFehler = false; anm.fehler = ""; anmeldungZeigen(); return; }
-    Object.assign(anm, { schritt: GERAET.standort ? "wer" : "standort", pin:"", fehler:"", konto:null });
+    Object.assign(anm, { schritt: GERAET.standort ? "wer" : "standort", pin:"", altPin:"", fehler:"", konto:null });
     anmeldungZeigen();
   },
   anmGeraet: () => geraetDialog(),
@@ -1080,7 +1031,6 @@ Object.assign(A, {
       const r = await rpc("anmelden_email", { p_token:t, p_geraet:GERAET.modus, p_bleiben:b ? b.checked : true, p_pin:neu ? p1 : null });
       anm.sendet = false;
       if(!r || !r.ok){ anm.fehler = (r && r.fehler) || "Anmeldung fehlgeschlagen."; anm.neuPin = neu; anmeldungZeigen(); return; }
-      if(neu && r.konto && r.konto.konto_id) pwMerken(r.konto.konto_id, null, istPasswort(p1));
       anmFertig(r);
     }catch(e){ anm.sendet = false; anm.neuPin = neu; anm.fehler = fehlerText(e); anmeldungZeigen(); }
   },
@@ -1186,8 +1136,8 @@ Object.assign(A, {
   },
   standortHin: x => { const s = aktiveSitzung(), z = ((s && s.standorte) || []).find(y => y.id === Number(x)); if(z) standortSetzen(z.id, z.name); },
   pinAendern: () => {
-    const s = aktiveSitzung() || {}, pw = pwGemerkt(s.konto_id);
-    modal('<h3>Passwort ändern</h3>' + feld(pw ? "Bisheriges Passwort" : "Bisherige PIN bzw. Passwort", "pinAlt", "", "password", ' inputmode="' + (pw ? "text" : "numeric") + '" autocomplete="current-password"') +
+    const s = aktiveSitzung() || {};
+    modal('<h3>Passwort ändern</h3>' + feld("Bisheriges Passwort (bzw. PIN)", "pinAlt", "", "password", ' autocomplete="current-password" autocapitalize="off"') +
     geheimFelder("pinNeu1", "pinNeu2") +
     '<p class="sub">' + geheimRegel(s.pin_laenge || 4) + ' Andere Geräte werden dabei abgemeldet.</p>' +
     '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="pinAendernOk">Speichern</button></div>');
@@ -1198,7 +1148,6 @@ Object.assign(A, {
     if(neu !== wert("pinNeu2")){ toast("Die beiden neuen Eingaben sind nicht gleich.", true); return; }
     try{
       await rpc("pin_aendern", { p_alt:wert("pinAlt"), p_neu:neu }); modalZu();
-      pwMerken((aktiveSitzung() || {}).konto_id, null, istPasswort(neu));
       toast("Passwort gespeichert");
     }
     catch(e){ toast(e.message, true); }

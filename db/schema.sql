@@ -1084,8 +1084,42 @@ begin
     return jsonb_build_object('ok', false, 'fehler', 'Der Zugang ist deaktiviert – bitte den Werkstatt-Manager fragen.');
   end if;
 
+  -- ab 22.12.0: Richtig, aber nach den heutigen Regeln kein gültiges Passwort
+  -- (z. B. alte PIN aus Ziffern) → noch keine Sitzung; die App fragt nach einem
+  -- neuen Passwort und meldet dann mit anmelden_umstieg an.
+  if pin_fehler(k.id, p_pin) is not null then
+    update konto set fehlversuche = 0 where id = k.id;
+    return jsonb_build_object('ok', false, 'umstieg', true, 'konto_id', k.id, 'name', k.name, 'pin_laenge', pin_laenge(k.id));
+  end if;
+
   v_s := sitzung_erzeugen(k.id, p_geraet, p_bleiben);
   return jsonb_build_object('ok', true) || v_s || jsonb_build_object('konto', konto_info(k.id));
+end $$;
+
+-- Umstieg auf ein Passwort (ab 22.12.0): bisheriges Geheimnis (z. B. alte PIN)
+-- und neues Passwort in einem Schritt. Prüft wie anmelden (Fehlversuche,
+-- Sperre), setzt das neue Passwort, meldet andere Geräte ab und gibt eine
+-- Sitzung zurück. Ganz oder gar nicht.
+create or replace function anmelden_umstieg(p_standort bigint, p_pin text, p_neu text, p_konto bigint default null,
+                                            p_name text default null, p_geraet text default 'handy',
+                                            p_bleiben boolean default true)
+returns jsonb
+language plpgsql volatile security definer set search_path = public, extensions, pg_temp as $$
+declare
+  v    jsonb;
+  v_k  bigint;
+  v_f  text;
+  v_s  jsonb;
+begin
+  v := anmelden(p_standort, p_pin, p_konto, p_name, p_geraet, p_bleiben);
+  if not coalesce((v ->> 'umstieg')::boolean, false) then return v; end if;   -- falsch, gesperrt oder schon gültig
+  v_k := (v ->> 'konto_id')::bigint;
+  v_f := pin_fehler(v_k, p_neu);
+  if v_f is not null then return v || jsonb_build_object('fehler', v_f); end if;
+  update konto set pin_hash = crypt(p_neu, gen_salt('bf', 8)), fehlversuche = 0, gesperrt_bis = null where id = v_k;
+  delete from sitzung where konto_id = v_k;
+  v_s := sitzung_erzeugen(v_k, p_geraet, p_bleiben);
+  return jsonb_build_object('ok', true) || v_s || jsonb_build_object('konto', konto_info(v_k));
 end $$;
 
 -- Vor dem PIN-Setzen: zu wem gehört der Code?
@@ -4879,6 +4913,7 @@ grant execute on function
   -- Anmelden und Konto
   standorte_liste(), anmelde_liste(bigint),
   anmelden(bigint, text, bigint, text, text, boolean),
+  anmelden_umstieg(bigint, text, text, bigint, text, text, boolean),   -- ab 22.12.0
   einladung_pruefen(text), einladung_einloesen(text, text, text, boolean),
   ich(), abmelden(), pin_aendern(text, text), neu_gesehen_setzen(text),
   konten_liste(), konto_anlegen(text, text, bigint, text[]), konto_neuer_code(bigint),
@@ -8269,5 +8304,5 @@ select demo_einrichten();
 commit;
 
 -- Einrichtungscode für den Gesamt-Admin (gilt 7 Tage, einmal).
--- In der App „Code“ wählen und eine PIN (6 Ziffern) setzen.
+-- In der App „Code“ wählen und ein Passwort (mindestens 8 Zeichen) setzen.
 select notfall_code('Hauke') as einrichtungscode;
