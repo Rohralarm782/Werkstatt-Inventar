@@ -13,13 +13,21 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
-  { version:"22.14.0", datum:"2026-12-19", titel:"Inventur nebenbei", punkte:[
+  { version:"22.14.0", datum:"2026-12-18", titel:"Inventur nebenbei, mehrere Räder", punkte:[
     { art:"neu", fuer:"werkstatt", titel:"Kurz nachzählen beim Scannen",
       text:"Scannst du einen Artikel, der länger nicht gezählt wurde, fragt die App oben auf der Artikel-Seite kurz nach: „Stimmt“, „Andere Menge“ oder „Später“. So bleibt der Bestand aktuell, ohne große Inventur." },
     { art:"neu", fuer:"manager", titel:"Intervall einstellen",
       text:"Unter Mehr › Inventur nebenbei legst du fest, nach wie vielen Tagen nachgefragt wird (Standard 90 Tage) oder schaltest es aus." },
     { art:"besser", fuer:"werkstatt", titel:"Etiketten bleiben gültig",
-      text:"Neue Etiketten für Räder und Teile funktionieren auch dann weiter, wenn du später die Nummer änderst. Schon aufgeklebte Etiketten findet die App ebenfalls nach einer Nummernänderung." }
+      text:"Neue Etiketten für Räder und Teile funktionieren auch dann weiter, wenn du später die Nummer änderst. Schon aufgeklebte Etiketten findet die App ebenfalls nach einer Nummernänderung." },
+    { art:"neu", fuer:"werkstatt", titel:"Mehrere Räder auf einmal",
+      text:"Unter Räder › „Mehrere auswählen“ kreuzt du Räder an (oder „alle angezeigten“ nach Filter/Suche) und legst dann für alle einen Check an, z. B. vor dem Trainingslager. Jedes Rad bekommt sein eigenes Ticket. Ebenso: verleihen, Zuständigen setzen, Etiketten drucken." }
+  ]},
+  { version:"22.13.0", datum:"2026-12-18", titel:"Anmeldung sicherer", punkte:[
+    { art:"besser", fuer:"alle", titel:"Kürzere Sperre nach falschen Passwörtern",
+      text:"Nach 5 falschen Passwörtern ist ein Konto erst 1 Minute gesperrt, beim nächsten Mal 5, danach höchstens 15 Minuten. Mit dem E-Mail-Code kommst du auch während einer Sperre sofort hinein, wenn deine E-Mail hinterlegt ist. Wer noch eine alte PIN hat: Sie gilt nur noch bis 31. Januar 2027 – einfach einmal anmelden und ein Passwort festlegen." },
+    { art:"neu", fuer:"manager", titel:"Konten entsperren",
+      text:"Unter Mehr › Team steht bei einem gesperrten Konto „Entsperren“. Das Passwort bleibt dabei gültig. Sperren erscheinen außerdem in der Glocke oben und im Änderungsprotokoll." }
   ]},
   { version:"22.12.0", datum:"2026-12-18", titel:"Passwort statt PIN", punkte:[
     { art:"neu", fuer:"alle", titel:"Anmelden mit Passwort",

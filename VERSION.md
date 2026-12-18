@@ -1,8 +1,8 @@
 # Version
 
-**22.12.2** — 18.12.2026
+**22.14.0** — 18.12.2026
 
-QR-Codes von Rädern und Einzelstücken tragen die interne ID; alte Etiketten finden ihr Rad bzw. Teil auch nach „Nummer ändern“ (Testumgebung, kleine Migration).
+Inventur nebenbei (Nachfrage beim Scannen, Intervall je Standort) und Mehrfachauswahl in der Radliste (Check für viele Räder, Verleihen, Zuständig, Etiketten) (Testumgebung, Migration).
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -24,6 +24,8 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.14.0 | 18.12.2026 | Inventur nebenbei (Wunsch Hauke, Idee Okt.): Scan eines Artikels, der in einem Raum länger als standort.inventur_tage (Standard 90, 0 = aus, Mehr › Inventur nebenbei) nicht gezählt wurde, zeigt auf der Artikel-Seite „Kurz nachzählen?“ mit Stimmt / Andere Menge / Später (7 Tage je Gerät); nie gezählte Artikel zählen als fällig; ohne Koffer, Leistungen, Bekleidung. Mehrfachauswahl in der Radliste: „Mehrere auswählen“ → Check anlegen (je Rad ein Ticket, neue Funktion tickets_fuer_raeder, alles oder nichts), Verleihen (Leih-Fenster mit Vorauswahl), Zuständig (für alle gewählten Räder), Etiketten. Hinweise bei „Nummer ändern“: Rad-/Teil-Etiketten bleiben gültig (seit 22.12.2). Migration 22.14.0 |
+| 22.13.0 | 18.12.2026 | Konten absichern (Sicherheitsprüfung 18.12.): email_nachweis nur mit emailVerified; Sperre nach 5 Fehlern bei Passwort-Konten 1/5/15 Min (alte PIN weiter 15 Min/24 h, neue Spalte konto.passwort); alte PINs bis 31.01.2027; Gesamt-Admin mit bestätigter E-Mail auf neuem Gerät Passwort + E-Mail-Code (Tabelle vertrautes_geraet, Geräteschlüssel in wVertraut); konto_entsperren + „Entsperren“ in Team und Standorte; Sperren im Protokoll (tabelle sperre) und in der Glocke; anmelden/anmelden_umstieg/anmelden_email mit neuem Parameter; Startfehler beim Demo-Start behoben; Migration 22.13.0 |
 | 22.12.2 | 18.12.2026 | QR-Code mit interner ID (Plan 22.0.0): neue Etiketten für Räder (Link …?rad=<uid>) und Einzelstücke tragen die uid statt der Nummer, Barcode und Schrift bleiben die Nummer; Scanner und Rad-Link übersetzen uid → Nummer (codeVonUid); unbekannte alte Nummer wird über code_alt nachgeschlagen (codeAltSuchen); Datenbank merkt alte Nummern bei jeder Nummernänderung per Trigger code_alt_merken, Änderungen seit 22.0.0 aus dem Protokoll nachgetragen; schema.sql enthält jetzt den Revoke-Block für „authenticated“ aus der Sicherheitsprüfung; Migration 22.12.2 |
 | 22.12.1 | 18.12.2026 | Kettenbreite in Kurztexten eindeutig (Wunsch Hauke): Merkmal-Wert bekommt dort den Kurznamen „Kette“ davor (Räderliste, Rad-Chips, Lager, Profil); neue Hilfsfunktion mkKurz/MK_KURZNAME in js/merkmale.js; keine Migration |
 | 22.12.0 | 18.12.2026 | Umstieg PIN → Passwort direkt in der Anmeldung (Vorschlag Hauke): nur noch Passwortfeld, keine Zifferntasten; anmelden antwortet bei richtigem, aber nicht mehr regelkonformem Geheimnis (alte PIN) mit umstieg statt Sitzung; neue Funktion anmelden_umstieg setzt das neue Passwort und meldet an (andere Geräte abgemeldet); Umstiegs-Fenster nach der Anmeldung, „Noch mit PIN anmelden“ und Gerätespeicher wPinNutzer aus 22.11.0 entfallen; Migration 22.12.0 |

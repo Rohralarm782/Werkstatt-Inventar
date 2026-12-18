@@ -1,8 +1,6 @@
 -- =====================================================================
 -- Migration 22.14.0 — Inventur nebenbei, Check für mehrere Räder
--- Vorher gelaufen sein muss: migration_22.12.2.sql
--- (und, falls schon auf test: migration_22.13.0.sql aus der Sicherheitsprüfung;
---  diese Migration fasst deren Funktionen nicht an).
+-- Vorher gelaufen sein muss: migration_22.13.0.sql
 --
 -- Inventur nebenbei: neue Spalte standort.inventur_tage (Standard 90, 0 = aus),
 -- Funktion inventur_intervall_setzen für den Werkstatt-Manager, app_daten
