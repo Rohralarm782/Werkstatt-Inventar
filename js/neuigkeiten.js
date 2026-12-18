@@ -13,6 +13,10 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"22.10.0", datum:"2026-12-18", titel:"Passwort statt PIN", punkte:[
+    { art:"neu", fuer:"alle", titel:"Anmelden mit Passwort",
+      text:"Statt der PIN aus Ziffern kannst du jetzt auch ein Passwort mit Buchstaben, Zahlen und Sonderzeichen nutzen. Umstellen geht oben rechts unter deinem Namen › „PIN / Passwort ändern“. Beim Anmelden tippst du dann auf „Mit Passwort anmelden“; dein Gerät merkt sich das für das nächste Mal." }
+  ]},
   { version:"22.9.0", datum:"2026-12-18", titel:"Demo-Werkstatt", punkte:[
     { art:"neu", fuer:"manager", titel:"Demo zum Ausprobieren",
       text:"Wer die App erst kennenlernen möchte, tippt auf der Anmeldeseite auf „Demo-Werkstatt ansehen“ (oder öffnet den Link mit #demo am Ende). Dort ist alles mit Beispieldaten gefüllt und lässt sich gefahrlos ausprobieren; jede Nacht wird die Demo zurückgesetzt. Mit euren echten Daten hat sie nichts zu tun." }

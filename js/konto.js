@@ -73,7 +73,7 @@ function sitzungUebernehmen(r){
 /* ---------- Rollen in der Oberfläche ----------
    Die Datenbank prüft jede Änderung selbst. Die App blendet nur aus,
    was die Rolle nicht darf, damit niemand ins Leere tippt. */
-const IMMER_OK = ["demoStart","demoVerlassen","demoEigene","spendeSpaeter","orgStatus","regStart","regMailOk","regCodeOk","regZurueck","impressum","partnerVerbinden","linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSportler","anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmTaste","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
+const IMMER_OK = ["demoStart","demoVerlassen","demoEigene","spendeSpaeter","orgStatus","regStart","regMailOk","regCodeOk","regZurueck","impressum","partnerVerbinden","linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSportler","anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmTaste","anmPwUmschalten","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
   "kontoMenue","kontoAktiv","kontoAustragen","kontoAlleAus","personEintragen","standortWechseln","standortWahl","pinAendern","pinAendernOk","abmelden",
   "geraetEinstellen","geraetModus","werWahl","werWahlAbbrechen","codeKopieren","codeTeilen",
   "kontNeu","kontNeuOk","kontBearbeiten","kontSpeichern","kontCode","kontAktiv","sportlerZugang","standortNeu","standortNeuOk","standortHin",
@@ -164,6 +164,39 @@ function pinBlock(min){
        '<button class="btn primary" data-a="anmOk">OK</button></div>';
   return h;
 }
+/* ---------- PIN oder Passwort (ab 22.10.0) ----------
+   Jedes Konto kann statt einer PIN aus Ziffern ein Passwort (Buchstaben,
+   Zahlen, Sonderzeichen) haben; die Datenbank prüft beides gleich
+   (pin_fehler, bcrypt). Welche Person ein Passwort nutzt, merkt sich nur
+   das Gerät (localStorage „wPasswort“), damit die Anmeldung gleich das
+   Passwortfeld statt der Zifferntasten zeigt. Umschalten geht immer. */
+function pwId(konto, name){ return konto ? "k" + konto : "n:" + String(name || "").trim().toLowerCase(); }
+function pwGemerkt(konto, name){ const l = lies("wPasswort", []); return Array.isArray(l) && l.indexOf(pwId(konto, name)) >= 0; }
+function pwMerken(konto, name, an){
+  if(!konto && !name) return;
+  const id = pwId(konto, name), l = lies("wPasswort", []);
+  const neu = (Array.isArray(l) ? l : []).filter(x => x !== id);
+  if(an) neu.push(id);
+  try{ localStorage.setItem("wPasswort", JSON.stringify(neu.slice(-50))); }catch(e){}
+}
+/** true, wenn die Eingabe kein reines Ziffern-PIN ist */
+function istPasswort(p){ return !/^[0-9]*$/.test(p || ""); }
+function geheimRegel(n){
+  return 'Entweder eine PIN: nur Ziffern, mindestens ' + n + ', keine einfache Folge wie 1234. ' +
+         'Oder ein Passwort: mindestens ' + (n >= 6 ? 10 : 8) + ' Zeichen, mit einer Zahl oder einem Sonderzeichen.';
+}
+/** Zwei Felder (neu + wiederholen) mit Schalter für die Buchstaben-Tastatur */
+function geheimFelder(id1, id2, pw){
+  const im = pw ? "text" : "numeric";
+  return '<div class="grid2"><div class="feld"><span class="lbl">Neue PIN oder Passwort</span><input type="password" id="' + id1 + '" inputmode="' + im + '" autocomplete="new-password"></div>' +
+    '<div class="feld"><span class="lbl">Wiederholen</span><input type="password" id="' + id2 + '" inputmode="' + im + '" autocomplete="new-password"></div></div>' +
+    '<label class="row" style="gap:8px;font-size:14px;margin:-4px 0 10px"><input type="checkbox" data-pwfelder="' + id1 + ',' + id2 + '"' + (pw ? " checked" : "") +
+    ' onchange="pwTastatur(this)" style="width:20px;height:20px"> Passwort mit Buchstaben (normale Tastatur)</label>';
+}
+function pwTastatur(cb){
+  String(cb.dataset.pwfelder || "").split(",").forEach(id => { const f = $(id); if(f) f.setAttribute("inputmode", cb.checked ? "text" : "numeric"); });
+  const f = $(String(cb.dataset.pwfelder || "").split(",")[0]); if(f){ f.blur(); setTimeout(() => f.focus(), 30); }
+}
 function anmeldungHtml(){
   const a = anm, st = esc(GERAET.standortName || "");
   let h = '';
@@ -185,7 +218,7 @@ function anmeldungHtml(){
       h += '<div class="kacheln">';
       a.liste.forEach(k => h += '<button class="btn kachel" data-a="anmWahl" data-x="' + k.id + '"><span>' + esc(k.name) + '</span><span class="sub">' + esc(rollenText(k)) + '</span></button>');
       h += '<button class="btn kachel" data-a="anmName"><span>Name eingeben</span><span class="sub">Sportler und andere</span></button>' +
-           '<button class="btn kachel" data-a="anmMail"><span>E-Mail</span><span class="sub">Code per Mail, PIN vergessen</span></button>' +
+           '<button class="btn kachel" data-a="anmMail"><span>E-Mail</span><span class="sub">Code per Mail, PIN/Passwort vergessen</span></button>' +
            '<button class="btn kachel" data-a="anmCode"><span>Code</span><span class="sub">Einladung</span></button></div>';
     }
     h += '</div><p class="sub" style="text-align:center">Standort ' + st + ' · ' + (GERAET.modus === "werkstatt" ? "Werkstatt-Laptop" : "persönliches Gerät") +
@@ -199,7 +232,12 @@ function anmeldungHtml(){
       '<div class="row" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="anmNameOk">Weiter</button></div></div>';
   }
   if(a.schritt === "pin"){
-    h += '<div class="card" style="text-align:center"><div class="sub">PIN für <strong style="color:var(--ink)">' + esc(a.name) + '</strong></div>' + pinBlock(4);
+    if(a.pw){
+      h += '<div class="card"><div class="sub" style="text-align:center">Passwort für <strong style="color:var(--ink)">' + esc(a.name) + '</strong></div>' +
+           '<div class="feld" style="margin-top:10px"><input type="password" id="anmPw" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="Passwort"></div>' +
+           '<button class="btn primary voll" data-a="anmOk"' + (a.sendet ? ' disabled' : '') + '>Anmelden</button>';
+    } else h += '<div class="card" style="text-align:center"><div class="sub">PIN für <strong style="color:var(--ink)">' + esc(a.name) + '</strong></div>' + pinBlock(4);
+    h += '<p style="text-align:center;margin:10px 0 0"><button class="btn small link" data-a="anmPwUmschalten">' + (a.pw ? "Mit PIN anmelden" : "Mit Passwort anmelden") + '</button></p>';
     if(GERAET.modus !== "werkstatt") h += '<label class="row" style="gap:8px;justify-content:center;margin-top:10px;font-size:14px"><input type="checkbox" id="anmBleiben"' + (a.bleiben ? " checked" : "") + ' style="width:20px;height:20px"> Auf diesem Gerät angemeldet bleiben</label>';
     else h += '<p class="sub" style="margin:10px 0 0">Werkstatt-Laptop: um 23 Uhr wirst du automatisch ausgetragen.</p>';
     return h + '</div><button class="btn voll" data-a="anmZurueck">Zurück</button>';
@@ -211,11 +249,10 @@ function anmeldungHtml(){
   }
   if(a.schritt === "codepin"){
     const n = a.codeInfo.pin_laenge;
-    return h + '<div class="card"><h3 style="margin:0 0 6px">Hallo ' + esc(a.codeInfo.name) + '</h3><p class="sub" style="margin-top:0">Wähle deine PIN: nur Ziffern, mindestens ' + n + '. Keine einfache Folge wie 1234.</p>' +
-      '<div class="grid2"><div class="feld"><span class="lbl">Neue PIN</span><input type="password" id="anmPin1" inputmode="numeric" autocomplete="new-password"></div>' +
-      '<div class="feld"><span class="lbl">Wiederholen</span><input type="password" id="anmPin2" inputmode="numeric" autocomplete="new-password"></div></div>' +
+    return h + '<div class="card"><h3 style="margin:0 0 6px">Hallo ' + esc(a.codeInfo.name) + '</h3><p class="sub" style="margin-top:0">Wähle, womit du dich anmeldest. ' + geheimRegel(n) + '</p>' +
+      geheimFelder("anmPin1", "anmPin2", false) +
       (GERAET.modus !== "werkstatt" ? '<label class="row" style="gap:8px;font-size:14px;margin-bottom:10px"><input type="checkbox" id="anmBleiben" checked style="width:20px;height:20px"> Auf diesem Gerät angemeldet bleiben</label>' : '') +
-      '<div class="row" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="anmCodePinOk">PIN speichern</button></div></div>';
+      '<div class="row" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="anmCodePinOk">Speichern</button></div></div>';
   }
   // Einladungs-Link (ab 22.1.0): persönlich (für einen Sportler) oder Gruppe (Sportler tragen sich selbst ein)
   if(a.schritt === "link" || a.schritt === "linkcode"){
@@ -275,9 +312,9 @@ function anmeldungHtml(){
   if(a.schritt === "mailcode"){
     return h + '<div class="card"><span class="lbl">Code aus der E-Mail</span><p class="sub" style="margin-top:0">Gerade an <strong style="color:var(--ink)">' + esc(a.mail) + '</strong> geschickt. Schau auch im Spam-Ordner nach.</p>' +
       '<div class="feld"><input type="text" id="anmMailCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" style="font-size:22px;letter-spacing:.2em"></div>' +
-      '<label class="row" style="gap:8px;font-size:14px;margin-bottom:10px"><input type="checkbox" id="anmNeuPin"' + (a.neuPin ? " checked" : "") + ' onchange="document.getElementById(\'anmNeuPinBox\').hidden=!this.checked" style="width:20px;height:20px"> PIN vergessen – neue PIN festlegen</label>' +
-      '<div class="grid2" id="anmNeuPinBox"' + (a.neuPin ? "" : " hidden") + '><div class="feld"><span class="lbl">Neue PIN</span><input type="password" id="anmPin1" inputmode="numeric" autocomplete="new-password"></div>' +
-      '<div class="feld"><span class="lbl">Wiederholen</span><input type="password" id="anmPin2" inputmode="numeric" autocomplete="new-password"></div></div>' +
+      '<label class="row" style="gap:8px;font-size:14px;margin-bottom:10px"><input type="checkbox" id="anmNeuPin"' + (a.neuPin ? " checked" : "") + ' onchange="document.getElementById(\'anmNeuPinBox\').hidden=!this.checked" style="width:20px;height:20px"> PIN oder Passwort vergessen – neu festlegen</label>' +
+      '<div id="anmNeuPinBox"' + (a.neuPin ? "" : " hidden") + '>' + geheimFelder("anmPin1", "anmPin2", false) +
+      '<p class="sub" style="margin-top:-4px">' + geheimRegel(4) + ' Für Werkstatt-Manager gilt mehr (6 Ziffern bzw. 10 Zeichen).</p></div>' +
       (GERAET.modus !== "werkstatt" ? '<label class="row" style="gap:8px;font-size:14px;margin-bottom:10px"><input type="checkbox" id="anmBleiben" checked style="width:20px;height:20px"> Auf diesem Gerät angemeldet bleiben</label>' : '') +
       '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-a="anmZurueck">Zurück</button><button class="btn small link" data-a="anmMailOk">Code neu schicken</button><span class="sp"></span>' +
       '<button class="btn primary" data-a="anmMailCodeOk"' + (a.sendet ? ' disabled' : '') + '>Anmelden</button></div></div>';
@@ -384,7 +421,7 @@ function anmeldungZeigen(){
     app.innerHTML = '<h2 class="sec" style="margin-top:4px">' + titel + '</h2>' + anmeldungHtml();
     zeigeStand();
   }
-  const f = $("anmNameFeld") || $("anmCodeFeld") || $("anmMailFeld") || $("anmMailCode") || $("lkName") || $("lkMail") || $("lkCode") || $("regOrg") || $("regCode") || $("anmPin1"); if(f) setTimeout(() => f.focus(), 30);
+  const f = $("anmNameFeld") || $("anmCodeFeld") || $("anmMailFeld") || $("anmMailCode") || $("lkName") || $("lkMail") || $("lkCode") || $("regOrg") || $("regCode") || $("anmPw") || $("anmPin1"); if(f) setTimeout(() => f.focus(), 30);
   if((anm.schritt === "standort" && !anm.standorte) || (anm.schritt === "wer" && !anm.liste) || (anm.schritt === "link" && !anm.linkInfo)) if(!anm.laedtFehler) anmLaden();
 }
 function anmFertig(r){
@@ -401,13 +438,21 @@ function anmFertig(r){
 async function anmPinSenden(){
   const a = anm; if(!a || a.sendet) return;
   const b = $("anmBleiben"); if(b) a.bleiben = b.checked;
-  if(a.pin.length < 4){ a.fehler = "Bitte die PIN eingeben."; anmeldungZeigen(); return; }
+  const geheim = a.pw ? (($("anmPw") || {}).value || "") : a.pin;
+  if(a.pw ? !geheim : geheim.length < 4){ a.fehler = a.pw ? "Bitte das Passwort eingeben." : "Bitte die PIN eingeben."; anmeldungZeigen(); return; }
   a.sendet = true;
   try{
-    const r = await rpc("anmelden", { p_standort:GERAET.standort, p_pin:a.pin, p_konto:a.konto || null, p_name:a.konto ? null : a.name,
+    const r = await rpc("anmelden", { p_standort:GERAET.standort, p_pin:geheim, p_konto:a.konto || null, p_name:a.konto ? null : a.name,
                                       p_geraet:GERAET.modus, p_bleiben:a.bleiben });
     a.pin = "";
-    if(!r || !r.ok){ a.fehler = (r && r.fehler) || "Anmeldung fehlgeschlagen."; a.sendet = false; anmeldungZeigen(); return; }
+    if(!r || !r.ok){
+      a.fehler = (r && r.fehler) || "Anmeldung fehlgeschlagen.";
+      if(a.pw) a.fehler = a.fehler.replace("Name oder PIN falsch", "Name oder Passwort falsch").replace("PIN falsch", "Passwort falsch");
+      a.sendet = false; anmeldungZeigen(); return;
+    }
+    // Gerät merkt sich, ob diese Person ein Passwort nutzt (ab 22.10.0)
+    pwMerken(a.konto, a.konto ? null : a.name, a.pw);
+    if(r.konto && r.konto.konto_id && r.konto.konto_id !== a.konto) pwMerken(r.konto.konto_id, null, a.pw);
     anmFertig(r);
   }catch(e){ a.sendet = false; a.pin = ""; a.fehler = e instanceof NetzFehler ? "Keine Verbindung." : e.message; anmeldungZeigen(); }
 }
@@ -483,6 +528,7 @@ document.addEventListener("keydown", ev => {
 document.addEventListener("keydown", ev => {
   if(ev.key !== "Enter" || !anm || !ev.target) return;
   if(ev.target.id === "anmNameFeld"){ ev.preventDefault(); A.anmNameOk(); }
+  if(ev.target.id === "anmPw"){ ev.preventDefault(); A.anmOk(); }
   if(ev.target.id === "anmCodeFeld"){ ev.preventDefault(); A.anmCodeOk(); }
   if(ev.target.id === "anmPin2" && anm.schritt === "codepin"){ ev.preventDefault(); A.anmCodePinOk(); }
   if(ev.target.id === "anmMailFeld"){ ev.preventDefault(); A.anmMailOk(); }
@@ -517,7 +563,7 @@ function kontoMenue(){
   }
   h += '<div style="display:grid;gap:8px">';
   if(GERAET.modus !== "werkstatt" && ((s.standorte || []).length > 1)) h += '<button class="btn" data-a="standortWechseln">Standort wechseln</button>';
-  h += '<button class="btn" data-a="pinAendern">PIN ändern</button>';
+  h += '<button class="btn" data-a="pinAendern">PIN / Passwort ändern</button>';
   h += '<button class="btn" data-a="mailHinterlegen">' + (ICH && ICH.email ? 'E-Mail ändern <span class="sub">· ' + esc(ICH.email) + '</span>' : 'E-Mail hinterlegen') + '</button>';
   h += GERAET.modus === "werkstatt" ? '<button class="btn" data-a="kontoAlleAus">Alle austragen</button>' : '<button class="btn" data-a="abmelden">Abmelden</button>';
   h += '<button class="btn" data-a="geraetEinstellen">Gerät einstellen</button><button class="btn" data-a="modalZu">Schließen</button></div>';
@@ -901,9 +947,9 @@ Object.assign(A, {
     GERAET.standort = s.id; GERAET.standortName = s.name; merkeGeraet();
     anm = { schritt:"wer", imModal:anm.imModal, pin:"", bleiben:true }; anmeldungZeigen();
   },
-  anmWahl: x => { const k = (anm.liste||[]).find(y => y.id === Number(x)); if(!k) return; Object.assign(anm, { schritt:"pin", konto:k.id, name:k.name, pin:"", fehler:"" }); anmeldungZeigen(); },
+  anmWahl: x => { const k = (anm.liste||[]).find(y => y.id === Number(x)); if(!k) return; Object.assign(anm, { schritt:"pin", konto:k.id, name:k.name, pin:"", fehler:"", pw:pwGemerkt(k.id) }); anmeldungZeigen(); },
   anmName: () => { Object.assign(anm, { schritt:"name", konto:null, pin:"", fehler:"" }); anmeldungZeigen(); },
-  anmNameOk: () => { const n = wert("anmNameFeld"); if(!n){ toast("Name fehlt.", true); return; } Object.assign(anm, { schritt:"pin", konto:null, name:n, pin:"", fehler:"" }); anmeldungZeigen(); },
+  anmNameOk: () => { const n = wert("anmNameFeld"); if(!n){ toast("Name fehlt.", true); return; } Object.assign(anm, { schritt:"pin", konto:null, name:n, pin:"", fehler:"", pw:pwGemerkt(null, n) }); anmeldungZeigen(); },
   anmCode: () => { Object.assign(anm, { schritt:"code", fehler:"" }); anmeldungZeigen(); },
   anmCodeOk: async () => {
     const c = wert("anmCodeFeld"); if(!c){ toast("Code fehlt.", true); return; }
@@ -916,14 +962,21 @@ Object.assign(A, {
   },
   anmCodePinOk: async () => {
     const p1 = wert("anmPin1"), p2 = wert("anmPin2"), b = $("anmBleiben");
-    if(p1 !== p2){ anm.fehler = "Die beiden PINs sind nicht gleich."; anmeldungZeigen(); return; }
+    if(!p1){ anm.fehler = "Bitte eine PIN oder ein Passwort eingeben."; anmeldungZeigen(); return; }
+    if(p1 !== p2){ anm.fehler = "Die beiden Eingaben sind nicht gleich."; anmeldungZeigen(); return; }
     if(anm.sendet) return; anm.sendet = true;
     try{
       const r = await rpc("einladung_einloesen", { p_code:anm.code, p_pin:p1, p_geraet:GERAET.modus, p_bleiben:b ? b.checked : true });
       anm.sendet = false;
       if(!r.ok){ anm.fehler = r.fehler; anmeldungZeigen(); return; }
+      if(r.konto && r.konto.konto_id) pwMerken(r.konto.konto_id, null, istPasswort(p1));
       anmFertig(r);
     }catch(e){ anm.sendet = false; anm.fehler = e instanceof NetzFehler ? "Keine Verbindung." : e.message; anmeldungZeigen(); }
+  },
+  anmPwUmschalten: () => {
+    if(!anm || anm.schritt !== "pin") return;
+    const b = $("anmBleiben"); if(b) anm.bleiben = b.checked;
+    Object.assign(anm, { pw:!anm.pw, pin:"", fehler:"" }); anmeldungZeigen();
   },
   anmTaste: x => {
     if(!anm || anm.schritt !== "pin") return;
@@ -1001,14 +1054,15 @@ Object.assign(A, {
     const c = wert("anmMailCode").replace(/\s+/g, ""), b = $("anmBleiben"), neu = $("anmNeuPin") && $("anmNeuPin").checked;
     const p1 = neu ? wert("anmPin1") : "", p2 = neu ? wert("anmPin2") : "";
     if(!/^[0-9]{4,8}$/.test(c)){ anm.fehler = "Bitte den Code aus der E-Mail eingeben."; anmeldungZeigen(); return; }
-    if(neu && !p1){ anm.fehler = "Bitte die neue PIN eingeben."; anm.neuPin = true; anmeldungZeigen(); return; }
-    if(neu && p1 !== p2){ anm.fehler = "Die beiden PINs sind nicht gleich."; anm.neuPin = true; anmeldungZeigen(); return; }
+    if(neu && !p1){ anm.fehler = "Bitte die neue PIN oder das neue Passwort eingeben."; anm.neuPin = true; anmeldungZeigen(); return; }
+    if(neu && p1 !== p2){ anm.fehler = "Die beiden Eingaben sind nicht gleich."; anm.neuPin = true; anmeldungZeigen(); return; }
     anm.sendet = true;
     try{
       const t = await mailCodeEinloesen(anm.mail, c);
       const r = await rpc("anmelden_email", { p_token:t, p_geraet:GERAET.modus, p_bleiben:b ? b.checked : true, p_pin:neu ? p1 : null });
       anm.sendet = false;
       if(!r || !r.ok){ anm.fehler = (r && r.fehler) || "Anmeldung fehlgeschlagen."; anm.neuPin = neu; anmeldungZeigen(); return; }
+      if(neu && r.konto && r.konto.konto_id) pwMerken(r.konto.konto_id, null, istPasswort(p1));
       anmFertig(r);
     }catch(e){ anm.sendet = false; anm.neuPin = neu; anm.fehler = fehlerText(e); anmeldungZeigen(); }
   },
@@ -1113,13 +1167,22 @@ Object.assign(A, {
       '</div><button class="btn voll" style="margin-top:12px" data-a="modalZu">Abbrechen</button>');
   },
   standortHin: x => { const s = aktiveSitzung(), z = ((s && s.standorte) || []).find(y => y.id === Number(x)); if(z) standortSetzen(z.id, z.name); },
-  pinAendern: () => modal('<h3>PIN ändern</h3>' + feld("Bisherige PIN", "pinAlt", "", "password", ' inputmode="numeric" autocomplete="current-password"') +
-    '<div class="grid2">' + feld("Neue PIN", "pinNeu1", "", "password", ' inputmode="numeric" autocomplete="new-password"') + feld("Wiederholen", "pinNeu2", "", "password", ' inputmode="numeric" autocomplete="new-password"') + '</div>' +
-    '<p class="sub">Mindestens ' + ((aktiveSitzung() || {}).pin_laenge || 4) + ' Ziffern. Andere Geräte werden dabei abgemeldet.</p>' +
-    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="pinAendernOk">Speichern</button></div>'),
+  pinAendern: () => {
+    const s = aktiveSitzung() || {}, pw = pwGemerkt(s.konto_id);
+    modal('<h3>PIN oder Passwort ändern</h3>' + feld("Bisherige PIN bzw. Passwort", "pinAlt", "", "password", ' inputmode="' + (pw ? "text" : "numeric") + '" autocomplete="current-password"') +
+    geheimFelder("pinNeu1", "pinNeu2", pw) +
+    '<p class="sub">' + geheimRegel(s.pin_laenge || 4) + ' Andere Geräte werden dabei abgemeldet.</p>' +
+    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="pinAendernOk">Speichern</button></div>');
+  },
   pinAendernOk: async () => {
-    if(wert("pinNeu1") !== wert("pinNeu2")){ toast("Die beiden neuen PINs sind nicht gleich.", true); return; }
-    try{ await rpc("pin_aendern", { p_alt:wert("pinAlt"), p_neu:wert("pinNeu1") }); modalZu(); toast("PIN geändert"); }
+    const neu = wert("pinNeu1");
+    if(!neu){ toast("Bitte eine neue PIN oder ein Passwort eingeben.", true); return; }
+    if(neu !== wert("pinNeu2")){ toast("Die beiden neuen Eingaben sind nicht gleich.", true); return; }
+    try{
+      await rpc("pin_aendern", { p_alt:wert("pinAlt"), p_neu:neu }); modalZu();
+      pwMerken((aktiveSitzung() || {}).konto_id, null, istPasswort(neu));
+      toast(istPasswort(neu) ? "Passwort gespeichert" : "PIN geändert");
+    }
     catch(e){ toast(e.message, true); }
   },
   geraetEinstellen: () => geraetDialog(),
