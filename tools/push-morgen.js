@@ -20,6 +20,9 @@
    entfernen (medien_loeschliste/medien_entfernt; die Lösch-Links signiert
    die Datenbank, der Lauf braucht keine eigenen Speicher-Zugangsdaten).
 
+   Ab 22.15.0 außerdem bei jedem Lauf: Mechaniker bekommen Bescheid, wenn
+   ihnen ein Ticket angeboten wird (push_anfrage_faellig), einmal je Anfrage.
+
    Ab 22.5.0 außerdem einmal am Tag: Verbrauch des Neon-Projekts (Rechenzeit,
    Datenübertragung) über die Neon-API holen und in die Datenbank eintragen
    (verbrauch_eintragen). Daraus zeigt die App dem Gesamt-Admin die Auslastung
@@ -203,6 +206,16 @@ function fahrerNachricht(f){
         url:APP_URL + (f.mehrere ? "?standort=" + f.standort_id : ""), tag:"fertig-" + f.ticket_id };
 }
 
+/** Nachricht an einen Mechaniker: ihm wurde ein Ticket angeboten (ab 22.15.0) */
+function anfrageNachricht(f){
+  let problem = String(f.problem || "").split("\n")[0].trim();
+  if(problem.length > 60) problem = problem.slice(0, 59).trim() + "…";
+  const nr = "T-" + String(f.ticket_id).padStart(4, "0");
+  return { title:(f.mehrere ? f.standort_name + ": " : "") + "Ticket für dich: " + (f.objekt || nr),
+           body:problem + " – " + (f.von ? f.von + " fragt" : "Anfrage") + ", ob du " + nr + " übernimmst. Bitte annehmen oder ablehnen.",
+           url:APP_URL + "?ziel=tickets" + (f.mehrere ? "&standort=" + f.standort_id : ""), tag:"anfrage-" + f.ticket_id };
+}
+
 /* ---------- Ablauf ---------- */
 async function main(){
   const jetzt = berlinJetzt();
@@ -346,6 +359,33 @@ async function main(){
         }
       }catch(x){ fehler++; console.log("✗ Nachrichten an Sportler: " + x.message); }
     }
+    // Ab 22.15.0: Mechaniker bekommt Bescheid, wenn ihm ein Ticket angeboten wird. Nicht im Test.
+    if(!TEST_NAME){
+      try{
+        const al = (await db.query("select * from push_anfrage_faellig()")).rows;
+        if(al.length) console.log("Anfragen an Mechaniker: " + al.length);
+        for(const f of al){
+          const n = anfrageNachricht(f);
+          console.log("· " + n.title + (TROCKEN ? "\n    " + n.body : ""));
+          if(TROCKEN) continue;
+          for(const g of (f.geraete || [])){
+            try{
+              await webpush.sendNotification({ endpoint:g.endpoint, keys:{ p256dh:g.p256dh, auth:g.auth } }, JSON.stringify(n), { TTL:12 * 3600, urgency:"normal" });
+              await db.query("select push_zugestellt($1, true)", [g.id]);
+            }catch(x){
+              const weg = x.statusCode === 404 || x.statusCode === 410;
+              console.log("    Gerät " + g.id + ": " + (weg ? "abgemeldet, wird entfernt" : "nicht zugestellt (" + (x.statusCode || x.message) + ")"));
+              await db.query("select push_zugestellt($1, false, $2)", [g.id, weg]);
+            }
+          }
+          await db.query("select push_anfrage_erledigt($1)", [f.ticket_id]);
+        }
+      }catch(x){
+        // Ältere Datenbank ohne Migration 22.15.0: still überspringen
+        if(/push_anfrage_faellig.*does not exist/.test(x.message)) console.log("Anfragen: Migration 22.15.0 noch nicht ausgeführt");
+        else { fehler++; console.log("✗ Anfragen an Mechaniker: " + x.message); }
+      }
+    }
   }finally{
     try{ const n = (await db.query("select push_aufraeumen() as n")).rows[0].n; if(n) console.log("Kurz-Sitzungen entfernt: " + n); }catch(x){ console.log("Aufräumen: " + x.message); }
     await db.end();
@@ -356,4 +396,4 @@ async function main(){
 if(require.main === module){
   main().then(code => process.exit(code), e => { console.error("✗ " + (e && e.message || e)); process.exit(1); });
 }
-module.exports = { main, neueApp, auswerten, nachricht, fahrerNachricht, berlinJetzt };
+module.exports = { main, neueApp, auswerten, nachricht, fahrerNachricht, anfrageNachricht, berlinJetzt };

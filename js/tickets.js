@@ -8,7 +8,7 @@ function boardView(){
   if(view.filter === "verlauf") return verlaufView();
   let liste = offeneTickets();
   const q = view.suche.toLowerCase();
-  const meins = t => t.status === "angenommen" && !!bearbeiter && t.uebernommen_von === bearbeiter;
+  const meins = t => (t.status === "angenommen" && !!bearbeiter && t.uebernommen_von === bearbeiter) || anfrageAnMich(t);
   if(q) liste = liste.filter(t => (wer(t) + " " + ticketObjekt(t) + " " + tStuecke(t).join(" ") + " " + t.problem + " " + schritte(t.id).map(schrittName).join(" ")).toLowerCase().indexOf(q) >= 0);
   if(view.filter === "ich") liste = liste.filter(meins);
   const alle = offeneTickets();
@@ -20,6 +20,9 @@ function boardView(){
   h += segBtn("filter", "ich",   "Ich · " + alle.filter(meins).length, view.filter);
   h += '</div><div class="feld"><input type="search" data-c="suche" placeholder="Fahrer, Rad, Problem, Schritt" value="' + esc(view.suche) + '"></div>';
 
+  const anMich = alle.filter(anfrageAnMich).length;   // ab 22.15.0
+  if(anMich && view.filter !== "ich") h += '<div class="card" style="border-color:var(--warn);padding:10px 14px;margin-bottom:8px"><div class="row"><span style="flex:1"><strong style="color:var(--warn)">' +
+       (anMich === 1 ? '1 Ticket wartet' : anMich + ' Tickets warten') + ' auf deine Annahme</strong></span><button class="btn small" data-a="filter" data-x="ich">ansehen</button></div></div>';
   volleTage().forEach(x => h += '<div class="card" style="border-color:var(--warn);padding:10px 14px;margin-bottom:8px"><strong style="color:var(--warn)">Tag zu voll</strong> — ' + esc(volleTageText(x)) + '</div>');
   const summe = liste.reduce((m, t) => { const x = schaetzung(positionen(t.id)); return m + (x ? x.min : 0); }, 0);
   if(summe) h += '<p class="sub" style="margin:0 0 4px">Noch offene Arbeit in dieser Auswahl: <strong>' + dauerText(summe) + '</strong> (nur Schritte mit Arbeitszeit)</p>';
@@ -183,6 +186,8 @@ function ticketKarte(t, steht){
   h += '<span class="chip grau">' + (t.naechstmoeglich ? "nächstmöglich" : t.soll_fertig ? de(t.soll_fertig) + (t.anlass ? " · " + esc(t.anlass) : "") : "kein Termin") + '</span>';
   if(t.arbeitsort !== "Werkstatt") h += '<span class="chip warn">' + esc(t.arbeitsort) + '</span>';
   if(t.status === "angenommen") h += '<span class="chip ok">in Arbeit' + (t.uebernommen_von ? ' · ' + esc(t.uebernommen_von) : '') + '</span>';
+  if(anfrageAnMich(t)) h += '<span class="chip warn">an dich · annehmen?</span>';
+  else if(t.status === "offen" && t.angefragt_konto_id) h += '<span class="chip grau">angefragt' + (wkName(t.angefragt_konto_id) ? ' · ' + esc(wkName(t.angefragt_konto_id)) : '') + '</span>';
   if(unbestaetigt(t)) h += '<span class="chip warn">zu bestätigen bis ' + esc(verfallText(t)) + '</span>';
   if(pr) h += '<span class="chip alarm">' + pr + ' zu prüfen</span>';
   h += '</span></button>';
@@ -229,6 +234,7 @@ function detailView(id){
        (t.uebernommen_von ? ' · übernommen von ' + esc(t.uebernommen_von) : '') + (t.anlass ? ' · ' + esc(t.anlass) : '') + '</p></div>';
 
   h += anhKarte(t, gesperrt);   // Defekt-Anhänger (ab 22.8.0)
+  h += anfrageKarte(t, gesperrt);   // An den Zuständigen geben (ab 22.15.0)
 
   // Vom Sportler gemeldet (ab 21.13.0): erst Schritte mit Zeit (und Teile) eintragen, dann bestätigen
   const zuBest = unbestaetigt(t);
@@ -619,7 +625,58 @@ function neuStueckUmschalten(nr){
   if(i >= 0){ neu.stuecke.splice(i, 1); render(); }
   else neuStueckWaehlen(nr);
 }
-async function ticketAnlegen(){
+/* ---------------------------------------------------------------
+   Ticket an den Zuständigen geben (ab 22.15.0). Er muss es erst
+   annehmen (Urlaub o. ä.), bis dahin bleibt es offen.
+----------------------------------------------------------------*/
+function anfrageDa(){ const l = DB.tickets || []; return !l.length || "angefragt_konto_id" in l[0]; }
+function anfrageAnMich(t){ return !!t && t.status === "offen" && !!t.angefragt_konto_id && t.angefragt_konto_id === aktivKonto; }
+/** Zuständiger Mechaniker: am Rad, sonst beim Sportler (Fahrer bzw. Besitzer aller Teile). */
+function zustFuer(radId, stuecke){
+  const r = radId ? rad(radId) : null;
+  if(r && r.zustaendig_konto_id) return r.zustaendig_konto_id;
+  let sid = r ? r.fahrer_id : null;
+  if(!r && stuecke && stuecke.length){
+    const l = stuecke.map(stueckNr).filter(Boolean).map(x => x.sportler_id);
+    if(l.length === stuecke.length && l[0] && l.every(x => x === l[0])) sid = l[0];
+  }
+  const sp = sid ? (DB.sportler || []).find(x => x.id === sid) : null;
+  return (sp && sp.zustaendig_konto_id) || null;
+}
+/** Zuständiger, dem man das Ticket anbieten kann (nicht ich, nur Werkstatt-Personen hier) */
+function zustAngebot(radId, stuecke){
+  if(!anfrageDa() || !darf("arbeiten")) return null;
+  const id = zustFuer(radId, stuecke);
+  return id && id !== aktivKonto && wkName(id) ? { id, name:wkName(id) } : null;
+}
+function anfrageKarte(t, gesperrt){
+  if(!("angefragt_konto_id" in t) || t.status !== "offen" || unbestaetigt(t) || !darf("arbeiten")) return "";
+  if(wkKonten === undefined && !offline) wkKontenLaden().then(render);
+  const an = t.angefragt_konto_id, von = wkName(t.angefragt_von);
+  if(an && an === aktivKonto)
+    return '<div class="card" style="border-color:var(--warn)"><strong style="color:var(--warn)">Für dich angefragt</strong>' +
+           '<p class="sub" style="margin:6px 0 10px">' + (von ? esc(von) + ' fragt' : 'Angefragt') + (t.angefragt_am ? ' am ' + esc(deLang(t.angefragt_am)) : '') +
+           ', ob du das Ticket übernimmst. Wenn du es nicht schaffst (Urlaub o. ä.), lehne ab, dann bleibt es für alle offen.</p>' +
+           '<div class="row" style="gap:8px"><button class="btn primary" style="flex:1" data-a="anfrageJa"' + gesperrt + '>Annehmen</button>' +
+           '<button class="btn" data-a="anfrageNein"' + gesperrt + '>Ablehnen</button></div></div>';
+  if(an)
+    return '<div class="card"><div class="row" style="gap:8px"><span style="flex:1">Angefragt bei <strong>' + esc(wkName(an) || "jemandem aus der Werkstatt") + '</strong>' +
+           '<br><span class="sub">wartet auf Annahme' + (t.angefragt_am ? ' · seit ' + esc(deLang(t.angefragt_am)) : '') + (von ? ' · gefragt von ' + esc(von) : '') + '</span></span>' +
+           '<button class="btn small" data-a="anfrageNein"' + gesperrt + '>Zurückziehen</button></div></div>';
+  const l = Array.isArray(wkKonten) ? wkKonten.filter(k => k.id !== aktivKonto) : [];
+  if(!l.length && !t.abgelehnt_von) return "";
+  const z = zustFuer(t.rad_id, tStuecke(t));
+  let h = '<div class="card"><span class="lbl">An jemanden geben</span>';
+  if(t.abgelehnt_von) h += '<p class="sub" style="margin:0 0 8px">Abgelehnt von ' + esc(t.abgelehnt_von) + (t.abgelehnt_am ? ' am ' + esc(deLang(t.abgelehnt_am)) : '') + '.</p>';
+  if(l.length){
+    h += '<div class="row" style="gap:8px"><select id="tAnfrageAn" style="flex:1">';
+    l.forEach(k => h += '<option value="' + k.id + '"' + (k.id === z ? ' selected' : '') + '>' + esc(k.name) + (k.id === z ? ' (zuständig)' : '') + '</option>');
+    h += '</select><button class="btn" data-a="anfrageStellen"' + gesperrt + '>Fragen</button></div>' +
+         '<p class="sub" style="margin:6px 0 0">Muss erst annehmen; bis dahin bleibt das Ticket offen.</p>';
+  }
+  return h + '</div>';
+}
+async function ticketAnlegen(anfrage){
   const allg = neu.art === "allgemein";
   if(!allg && !neu.rad && !neu.stuecke.length){ toast("Erst ein Rad oder Einzelstück wählen — oder oben „Allgemein“.", true); return; }
   if(!neu.problem.trim()){ toast(allg ? "Bitte kurz beschreiben, was zu tun ist." : "Bitte kurz beschreiben, was ist.", true); return; }
@@ -646,6 +703,21 @@ async function ticketAnlegen(){
   if(op.p_rad && offeneTickets().filter(t => t.rad_id === op.p_rad).length >= TICKETS_JE_RAD){
     toast("Für dieses Rad sind schon " + TICKETS_JE_RAD + " Tickets offen — erst eins abschließen oder dort ergänzen.", true); return;
   }
+  // Zuständigen fragen (ab 22.15.0): nur wenn nicht schon jemandem zugewiesen
+  if(!op.p_zuweisen && !allg){
+    if(anfrage === undefined){
+      if(!Array.isArray(wkKonten) && !offline && darf("arbeiten")){ try{ wkKonten = await rpc("werkstatt_konten"); }catch(e){} }
+      const z = zustAngebot(op.p_rad, neu.stuecke);
+      if(z){
+        modal('<h3>An ' + esc(z.name) + ' geben?</h3><p class="sub" style="margin-top:-6px">' + esc(z.name) + ' ist zuständig' + (name ? ' für ' + esc(name) : '') +
+              '. Das Ticket geht als Anfrage raus und ist erst bei ' + esc(z.name) + ' in Arbeit, wenn ' + esc(z.name) + ' es annimmt. Bis dahin bleibt es offen.</p>' +
+              '<button class="btn primary voll" data-a="nAnfrageJa" data-x="' + z.id + '">An ' + esc(z.name) + ' geben</button>' +
+              '<button class="btn voll" style="margin-top:8px" data-a="nAnfrageNein">Offen lassen</button>' +
+              '<div class="row" style="margin-top:8px"><span class="sp"></span><button class="btn small" data-a="modalZu">Zurück</button></div>');
+        return;
+      }
+    } else if(anfrage) op._anfrage = anfrage;
+  }
   if(offline){
     const mitFotos = inWarteschlange(op);
     neu = null; view.tab = "tickets"; render();
@@ -660,7 +732,8 @@ async function ticketAnlegen(){
     try{ return await ticketSenden(op); }
     catch(e){ if(e instanceof NetzFehler){ mitFotos = inWarteschlange(op); return "wartet"; } throw e; }
   }, x => x !== "wartet" ? (name ? "Ticket für " + name : "Allgemeines Ticket") + " angelegt" +
-        (op.p_zuweisen ? " · " + (op.p_zuweisen === bearbeiter ? "bei dir in Arbeit" : "zugewiesen an " + op.p_zuweisen) : "") + (op._fotos ? " · " + op._fotos.length + " Foto" + (op._fotos.length === 1 ? "" : "s") : "") + (op._anh ? " · " + anhName(op._anh) : "")
+        (op.p_zuweisen ? " · " + (op.p_zuweisen === bearbeiter ? "bei dir in Arbeit" : "zugewiesen an " + op.p_zuweisen) : "") + (op._fotos ? " · " + op._fotos.length + " Foto" + (op._fotos.length === 1 ? "" : "s") : "") + (op._anh ? " · " + anhName(op._anh) : "") +
+        (op._anfrage ? " · an " + (wkName(op._anfrage) || "den Zuständigen") + " gegeben, muss noch annehmen" : "")
         : mitFotos ? "Verbindung weg — Ticket gespeichert, wird nachgesendet" : "Verbindung weg — Ticket wird nachgesendet, Fotos passten nicht in den Gerätespeicher");
   if(erg !== undefined){ neu = null; view.tab = "tickets"; view.ticket = null; render(); }
 }
@@ -744,10 +817,14 @@ function fotoHochladen(ticketId, f, wer){
 }
 /** Ticket samt Fotos senden. Kennungen sorgen dafür, dass Wiederholungen nichts doppelt anlegen. */
 async function ticketSenden(op){
-  const daten = Object.assign({}, op); delete daten._fotos; delete daten._konto; delete daten._anh;
+  const daten = Object.assign({}, op); delete daten._fotos; delete daten._konto; delete daten._anh; delete daten._anfrage;
   const sz = (op._konto && sitzungFuer(op._konto)) || undefined;
   const id = await rpc("ticket_anlegen", daten, sz);
   if(op._anh) await anhNachAnlegen(id, op._anh, sz);   // ab 22.8.0
+  if(op._anfrage){   // ab 22.15.0: Anfrage an den Zuständigen
+    try{ await rpc("ticket_anfragen", { p_ticket:id, p_konto:op._anfrage }, sz); }
+    catch(e){ if(e instanceof NetzFehler) throw e; toast(tnr(id) + " angelegt, aber nicht weitergegeben: " + e.message, true); }
+  }
   for(const f of (op._fotos || [])) await rpc("foto_hochladen", { p_ticket:id, p_thumb:f.thumb, p_bild:f.bild, p_mime:"image/jpeg", p_client_id:f.client_id }, sz);
   return id;
 }

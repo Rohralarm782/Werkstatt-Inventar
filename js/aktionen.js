@@ -234,6 +234,26 @@ const A = {
     render(); const el = $("nSchritt"); if(el) el.focus();
   },
   anlegen: () => ticketAnlegen(),
+  /* Ticket an den Zuständigen geben (ab 22.15.0) */
+  nAnfrageJa: x => { modalZu(); ticketAnlegen(Number(x)); },
+  nAnfrageNein: () => { modalZu(); ticketAnlegen(null); },
+  anfrageStellen: () => {
+    const t = ticket(view.ticket), k = Number(wert("tAnfrageAn")); if(!t || !k) return;
+    aktion(() => rpc("ticket_anfragen", { p_ticket:t.id, p_konto:k }),
+           k === aktivKonto ? "Übernommen" : "An " + (wkName(k) || "die Person") + " gegeben — muss noch annehmen");
+  },
+  anfrageJa: () => {
+    const t = ticket(view.ticket); if(!t) return;
+    glockeStand = 0;
+    aktion(() => rpc("ticket_anfrage_antwort", { p_ticket:t.id, p_annehmen:true }), "Angenommen — " + tnr(t.id) + " ist bei dir in Arbeit");
+  },
+  anfrageNein: () => {
+    const t = ticket(view.ticket); if(!t) return;
+    const mir = anfrageAnMich(t);
+    if(!confirm(mir ? "Anfrage ablehnen? Das Ticket bleibt offen, und wer gefragt hat, sieht das." : "Anfrage zurückziehen?")) return;
+    glockeStand = 0;
+    aktion(() => rpc("ticket_anfrage_antwort", { p_ticket:t.id, p_annehmen:false }), mir ? "Abgelehnt — das Ticket bleibt offen" : "Anfrage zurückgezogen");
+  },
 
   /* Ticket-Detail */
   tTermin: x => { const w = terminWert(x); tAendern(w, "Termin geändert"); },

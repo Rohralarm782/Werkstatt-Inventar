@@ -497,6 +497,7 @@ function glockeAnzeigen(){
   p.hidden = !neu; p.textContent = neu > 9 ? "9+" : String(neu || "");
   g.setAttribute("aria-label", neu ? neu + " neue Hinweise" : "Hinweise");
 }
+function glockeKurz(t){ t = String(t || "").split("\n")[0].trim(); return t.length > 50 ? t.slice(0, 49).trim() + "…" : t; }
 function glockeZeigen(){
   const gesehen = glockeGesehen();
   let h = '<h3>Hinweise</h3>';
@@ -507,6 +508,8 @@ function glockeZeigen(){
       const wann = new Date(x.zeit).toLocaleString("de-DE", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" });
       // ab 22.3.0 auch Partner und Leihen
       const was = x.art === "gesperrt" ? "nach 5 falschen Passwörtern gesperrt" + (x.bis ? " bis " + uhr(new Date(x.bis)) + " Uhr" : "")
+                : x.art === "anfrage" ? "fragt, ob du " + (x.objekt ? x.objekt + " (" + tnr(x.ticket) + ")" : tnr(x.ticket)) + " übernimmst: " + glockeKurz(x.problem)
+                : x.art === "anfrage_abgelehnt" ? "hat " + (x.objekt ? x.objekt + " (" + tnr(x.ticket) + ")" : tnr(x.ticket)) + " abgelehnt, das Ticket ist wieder offen"
                 : x.art === "partner" ? "ist jetzt Partner-Werkstatt"
                 : x.art === "leihe_angenommen" ? "hat " + (x.anzahl === 1 ? "das Rad" : x.anzahl + " Räder") + " angenommen"
                 : x.art === "leihe_zurueck" ? "hat die Rückgabe bestätigt"
@@ -514,6 +517,7 @@ function glockeZeigen(){
                 : x.link === "gruppe" ? (x.neu ? "hat sich über den Gruppen-Link neu eingetragen" : "hat sich über den Gruppen-Link eingetragen") : "hat den Zugang eingerichtet";
       h += '<div class="eintrag"><div class="txt"><strong>' + esc(x.name) + '</strong>' + (String(x.zeit) > gesehen ? ' <span class="chip warn">neu</span>' : '') +
            '<br><span class="sub">' + esc(was) + ' · ' + wann + '</span></div>' +
+           (x.art === "anfrage" || x.art === "anfrage_abgelehnt" ? '<div class="knoepfe"><button class="btn small" data-a="glockeTicket" data-x="' + x.ticket + '">ansehen</button></div>' : '') +
            (x.art === "gesperrt" ? '<div class="knoepfe"><button class="btn small" data-a="glockeTeam">Team</button></div>' : '') +
            (x.art === "beitritt" && x.neu && darf("manager") ? '<div class="knoepfe"><button class="btn small" data-a="glockeSportler" data-x="' + x.sportler_id + '">ansehen</button></div>' : '') + '</div>';
     });
@@ -1018,6 +1022,7 @@ Object.assign(A, {
   },
   kontEntsperren: x => kontoRpc("konto_entsperren", { p_konto:Number(x) }, () => { toast("Entsperrt – das Passwort gilt weiter"); glockeStand = 0; standorteCache = undefined; render(); }),
   glockeTeam: () => { modalZu(); A.geheMehr("konten"); },
+  glockeTicket: x => { modalZu(); A.zumTicket(x); },   // ab 22.15.0
   anmZurueck: () => {
     if(!anm) return;
     if(anm.laedtFehler){ anm.laedtFehler = false; anm.fehler = ""; anmeldungZeigen(); return; }

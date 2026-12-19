@@ -13,6 +13,12 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"22.15.0", datum:"2026-12-18", titel:"Tickets an den Zuständigen", punkte:[
+    { art:"neu", fuer:"werkstatt", titel:"An den Zuständigen geben",
+      text:"Hat ein Rad oder Sportler einen zuständigen Mechaniker, fragt die App beim Anlegen eines Tickets kurz: an ihn geben oder offen lassen. Er muss es erst annehmen, bis dahin bleibt es für alle offen. Auch später im Ticket geht „An jemanden geben“." },
+    { art:"neu", fuer:"werkstatt", titel:"Annehmen oder ablehnen",
+      text:"Wurde dir ein Ticket angeboten, steht es oben in der Ticketliste und in der Glocke. Annehmen legt es zu dir in Arbeit. Bist du z. B. im Urlaub, lehnst du ab, dann bleibt es offen, und wer gefragt hat, sieht das in der Glocke." }
+  ]},
   { version:"22.14.0", datum:"2026-12-18", titel:"Inventur nebenbei, mehrere Räder", punkte:[
     { art:"neu", fuer:"werkstatt", titel:"Kurz nachzählen beim Scannen",
       text:"Scannst du einen Artikel, der länger nicht gezählt wurde, fragt die App oben auf der Artikel-Seite kurz nach: „Stimmt“, „Andere Menge“ oder „Später“. So bleibt der Bestand aktuell, ohne große Inventur." },
