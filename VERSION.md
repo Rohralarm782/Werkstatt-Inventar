@@ -1,8 +1,8 @@
 # Version
 
-**22.15.0** — 18.12.2026
+**22.16.0** — 19.12.2026
 
-Ticket an den zuständigen Mechaniker geben: beim Anlegen kurze Frage, der Mechaniker nimmt an oder lehnt ab; Glocke und Push (Testumgebung, Migration).
+Team-Einladung per Link (mit E-Mail statt Code) und Leih-Link für Werkstätten, die noch kein Partner sind (Testumgebung, Migration).
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -24,6 +24,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.16.0 | 19.12.2026 | Verleihen Teil 1 (Wunsch Hauke 18.12.): Team-Einladung per Link (Mehr › Team › Neues Konto › „Per Link einladen“, eine Rolle, einmalig, 7 Tage; Einlösen mit Name + E-Mail-Code, vorhandenes Konto mit derselben E-Mail bekommt die Rolle dazu; team_link, team_link_einloesen). Leih-Link: im Verleihen-Fenster „Andere Werkstatt (per Link)“ (leih_link, einmalig, 14 Tage); der Werkstatt-Manager der anderen Werkstatt öffnet ihn angemeldet und nimmt an (leih_link_annehmen): Partnerschaft wird angelegt, Leihe gleich „verliehen“ an seinen Standort. link_pruefen kennt Team- und Leih-Links, neue Spalte einladungslink.daten. Migration 22.16.0 |
 | 22.15.0 | 18.12.2026 | Zuständige mit Annahme (Wunsch Hauke 18.12.): beim Anlegen eines Tickets ohne „Wer macht es?“ fragt die App, wenn Rad oder Sportler einen Zuständigen hat (nicht man selbst): „An … geben (muss noch annehmen)“ oder „Offen lassen“; im Ticket „An jemanden geben“ (Auswahl Werkstatt-Personen, Zuständiger vorgewählt), „Annehmen“/„Ablehnen“ für den Gefragten, „Zurückziehen“ für andere; Hinweis oben in der Ticketliste, Chip, Filter „Ich“ enthält Anfragen; Glocke „anfrage“/„anfrage_abgelehnt“; Push an den Gefragten im 30-Minuten-Lauf (push_anfrage_faellig). Neue Spalten am Ticket, Funktionen ticket_anfragen, ticket_anfrage_antwort; Übernehmen durch jemand anderen beendet die Anfrage (Trigger ticket_uebernahme). Migration 22.15.0 |
 | 22.14.0 | 18.12.2026 | Inventur nebenbei (Wunsch Hauke, Idee Okt.): Scan eines Artikels, der in einem Raum länger als standort.inventur_tage (Standard 90, 0 = aus, Mehr › Inventur nebenbei) nicht gezählt wurde, zeigt auf der Artikel-Seite „Kurz nachzählen?“ mit Stimmt / Andere Menge / Später (7 Tage je Gerät); nie gezählte Artikel zählen als fällig; ohne Koffer, Leistungen, Bekleidung. Mehrfachauswahl in der Radliste: „Mehrere auswählen“ → Check anlegen (je Rad ein Ticket, neue Funktion tickets_fuer_raeder, alles oder nichts), Verleihen (Leih-Fenster mit Vorauswahl), Zuständig (für alle gewählten Räder), Etiketten. Hinweise bei „Nummer ändern“: Rad-/Teil-Etiketten bleiben gültig (seit 22.12.2). Migration 22.14.0 |
 | 22.13.0 | 18.12.2026 | Konten absichern (Sicherheitsprüfung 18.12.): email_nachweis nur mit emailVerified; Sperre nach 5 Fehlern bei Passwort-Konten 1/5/15 Min (alte PIN weiter 15 Min/24 h, neue Spalte konto.passwort); alte PINs bis 31.01.2027; Gesamt-Admin mit bestätigter E-Mail auf neuem Gerät Passwort + E-Mail-Code (Tabelle vertrautes_geraet, Geräteschlüssel in wVertraut); konto_entsperren + „Entsperren“ in Team und Standorte; Sperren im Protokoll (tabelle sperre) und in der Glocke; anmelden/anmelden_umstieg/anmelden_email mit neuem Parameter; Startfehler beim Demo-Start behoben; Migration 22.13.0 |

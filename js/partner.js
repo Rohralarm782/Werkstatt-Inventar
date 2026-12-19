@@ -121,12 +121,10 @@ function leihForm(radId, vor){
   vor = vor || [];   // schon angekreuzt (Mehrfachauswahl in der Radliste, ab 22.14.0)
   const r = rad(radId); if(!r) return;
   let h = '<h3>Verleihen</h3><p class="sub" style="margin-top:-6px">' + esc(r.bezeichnung + " (" + r.id + ")") + (r.fahrer ? ' · Fahrer ' + esc(r.fahrer) + ' geht mit' : '') + '</p>';
-  if(!partnerCache.length){
-    h += '<p>Ihr habt noch keine Partner-Werkstatt.</p><p class="sub">So verbindet ihr euch: Schickt der anderen Werkstatt euren Gruppen-Link (Sportler &amp; Kostenträger). Deren Werkstatt-Manager öffnet ihn und tippt „Als Partner verbinden“. Oder ihr öffnet deren Link.</p>' +
-         '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Schließen</button><span class="sp"></span>' + (darf("manager") ? '<button class="btn primary" data-a="gruppenLink">Unseren Link zeigen</button>' : '') + '</div>';
-    return modal(h);
-  }
-  h += '<div class="feld"><span class="lbl">An</span><select id="leihPartner">' + partnerCache.map(p => '<option value="' + p.id + '">' + esc(p.name) + ' (' + esc(p.kuerzel) + ')</option>').join("") + '</select></div>';
+  // Ab 22.16.0 auch an Werkstätten, die noch kein Partner sind: per Leih-Link
+  h += '<div class="feld"><span class="lbl">An</span><select id="leihPartner">' + partnerCache.map(p => '<option value="' + p.id + '">' + esc(p.name) + ' (' + esc(p.kuerzel) + ')</option>').join("") +
+       '<option value="link"' + (partnerCache.length ? '' : ' selected') + '>Andere Werkstatt (per Link)</option></select></div>' +
+       '<p class="sub" style="margin-top:-6px">Per Link: Der Werkstatt-Manager der anderen Werkstatt öffnet ihn und nimmt die Räder an. Damit seid ihr auch Partner. Nutzt sie die App noch nicht, meldet sie sich vorher kostenlos an.</p>';
   const weitere = (DB.raeder || []).filter(x => x.id !== r.id && x.aktiv && !x.leihe);
   if(weitere.length){
     h += '<div class="feld"><span class="lbl">Weitere Räder mitgeben (optional)</span><div class="wahl-liste" style="max-height:200px;overflow:auto">' +
@@ -136,6 +134,21 @@ function leihForm(radId, vor){
        '<p class="sub">Der Partner nimmt das Angebot an und sieht das Rad danach in seiner Liste. Weiterverleihen geht nicht.</p>' +
        '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="leihOk" data-x="' + esc(r.id) + '">Anbieten</button></div>';
   modal(h);
+}
+/** Anmeldeseite bei einem Leih-Link (ab 22.16.0) */
+function leihLinkKarte(L, wo){
+  const n = (L.raeder || []).length;
+  let h = '<div class="card"><h3 style="margin:0 0 6px">Räder zum Leihen</h3><p class="sub" style="margin-top:0">' + wo + ' möchte euch ' +
+          (n === 1 ? 'ein Rad' : n + ' Räder') + ' leihen' + (L.wunsch ? ', Rückgabe bis ' + deLang(L.wunsch) : '') + '.</p>';
+  if(n) h += '<div class="liste" style="margin-bottom:10px">' + L.raeder.map(r => '<div class="eintrag"><div class="txt"><strong>' + esc(r.bezeichnung) + '</strong> <span class="sub">' + esc(r.typ || "") + '</span></div></div>').join("") + '</div>';
+  if(L.notiz) h += '<p class="sub">Notiz: ' + esc(L.notiz) + '</p>';
+  if(sitzungen().length)
+    h += '<p class="sub">Annehmen kann der Werkstatt-Manager. Die Räder kommen an den gerade gewählten Standort, und eure Werkstätten sind danach Partner.</p>' +
+         '<div class="row" style="gap:8px"><button class="btn" data-a="linkWeg">Nicht jetzt</button><span class="sp"></span><button class="btn primary" data-a="leihLinkAnnehmen">Räder annehmen</button></div>';
+  else
+    h += '<p class="sub">Zum Annehmen bitte zuerst als Werkstatt-Manager anmelden und den Link danach noch einmal öffnen. Nutzt ihr die App noch nicht, könnt ihr eure Werkstatt kostenlos anmelden.</p>' +
+         '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-a="linkWeg">Zur Anmeldung</button><span class="sp"></span><button class="btn primary" data-a="regStart">Neue Werkstatt anmelden</button></div>';
+  return h + '</div>';
 }
 async function leihAktion(fn, args, meldung){
   if(offline){ toast("Offline — erst wieder mit Netz.", true); return false; }
@@ -216,6 +229,16 @@ Object.assign(A, {
     const raeder = [x].concat(Array.from(document.querySelectorAll(".leihRad:checked")).map(c => c.value));
     const wunsch = ($("leihWunsch") || {}).value || null, notiz = ($("leihNotiz") || {}).value || null;
     if(offline){ toast("Offline — erst wieder mit Netz.", true); return; }
+    if((($("leihPartner") || {}).value) === "link"){   // Leih-Link (ab 22.16.0)
+      sperren(true);
+      let r;
+      try{ r = await rpc("leih_link", { p_raeder:raeder, p_wunsch:wunsch, p_notiz:notiz }); }
+      catch(e){ toast(e.message, true); return; }
+      finally{ sperren(false); }
+      linkZeigen("Leih-Link für " + raeder.length + (raeder.length === 1 ? " Rad" : " Räder"), linkUrl(r.token),
+        'Gilt bis ' + de(r.gueltig_bis) + ' und nur einmal. Schick ihn dem Werkstatt-Manager der anderen Werkstatt. Wenn er annimmt, seid ihr Partner und die Räder stehen bei ihm unter „Geliehen“. Bis dahin bleiben sie bei euch.');
+      return;
+    }
     let id;
     sperren(true);
     try{ id = await rpc("leihe_anbieten", { p_partner:partner, p_raeder:raeder, p_wunsch:wunsch, p_notiz:notiz }); }
@@ -263,6 +286,20 @@ Object.assign(A, {
   fwNein: x => leihAktion("fahrerwechsel_entscheiden", { p_id:Number(x), p_ja:false }, "Abgelehnt"),
   partnerAuf: x => { partnerOffen = partnerOffen === Number(x) ? null : Number(x); render(); },
   partnerBeenden: x => { if(confirm("Partnerschaft beenden? Verleihen geht danach erst nach neuem Verbinden.")) leihAktion("partner_beenden", { p_org:Number(x) }, "Partnerschaft beendet"); },
+  /* Leih-Link annehmen (ab 22.16.0): angemeldet als Werkstatt-Manager der anderen Werkstatt */
+  leihLinkAnnehmen: async () => {
+    if(!anm || !anm.token) return;
+    sperren(true);
+    try{
+      const r = await rpc("leih_link_annehmen", { p_token:anm.token });
+      anm = null; try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
+      leihNeuLaden();
+      try{ await ladeAlles(); }catch(e){}
+      toast((r.anzahl === 1 ? "1 Rad" : r.anzahl + " Räder") + " von " + r.organisation + " angenommen");
+      view.tab = "raeder"; view.rad = null; render();
+    }catch(e){ anm.fehler = e.message; anmeldungZeigen(); }
+    finally{ sperren(false); }
+  },
   partnerVerbinden: async () => {
     if(!anm || !anm.token) return;
     sperren(true);

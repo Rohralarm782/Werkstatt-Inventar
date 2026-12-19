@@ -13,6 +13,12 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"22.16.0", datum:"2026-12-19", titel:"Einladen und Verleihen per Link", punkte:[
+    { art:"neu", fuer:"manager", titel:"Team per Link einladen",
+      text:"Unter Mehr › Team › Neues Konto gibt es „Per Link einladen“. Die Person öffnet den Link, gibt Namen und E-Mail ein und ist mit dem Code aus der E-Mail drin. Kein Code-Abtippen mehr." },
+    { art:"neu", fuer:"werkstatt", titel:"Verleihen an neue Werkstätten",
+      text:"Beim Verleihen gibt es „Andere Werkstatt (per Link)“. Den Link schickst du der anderen Werkstatt; nimmt deren Werkstatt-Manager an, seid ihr Partner und die Räder stehen bei ihr unter „Geliehen“." }
+  ]},
   { version:"22.15.0", datum:"2026-12-18", titel:"Tickets an den Zuständigen", punkte:[
     { art:"neu", fuer:"werkstatt", titel:"An den Zuständigen geben",
       text:"Hat ein Rad oder Sportler einen zuständigen Mechaniker, fragt die App beim Anlegen eines Tickets kurz: an ihn geben oder offen lassen. Er muss es erst annehmen, bis dahin bleibt es für alle offen. Auch später im Ticket geht „An jemanden geben“." },

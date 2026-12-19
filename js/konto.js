@@ -87,7 +87,7 @@ function sitzungUebernehmen(r){
 /* ---------- Rollen in der Oberfläche ----------
    Die Datenbank prüft jede Änderung selbst. Die App blendet nur aus,
    was die Rolle nicht darf, damit niemand ins Leere tippt. */
-const IMMER_OK = ["anmZweitOk","anmZweitSchicken","kontEntsperren","glockeTeam","demoStart","demoVerlassen","demoEigene","spendeSpaeter","orgStatus","regStart","regMailOk","regCodeOk","regZurueck","impressum","partnerVerbinden","linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSportler","anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmUmstiegOk","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
+const IMMER_OK = ["anmZweitOk","anmZweitSchicken","kontEntsperren","glockeTeam","demoStart","demoVerlassen","demoEigene","spendeSpaeter","orgStatus","regStart","regMailOk","regCodeOk","regZurueck","impressum","partnerVerbinden","leihLinkAnnehmen","linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSportler","anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmUmstiegOk","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
   "kontoMenue","kontoAktiv","kontoAustragen","kontoAlleAus","personEintragen","standortWechseln","standortWahl","pinAendern","pinAendernOk","abmelden",
   "geraetEinstellen","geraetModus","werWahl","werWahlAbbrechen","codeKopieren","codeTeilen",
   "kontNeu","kontNeuOk","kontBearbeiten","kontSpeichern","kontCode","kontAktiv","sportlerZugang","standortNeu","standortNeuOk","standortHin",
@@ -101,7 +101,7 @@ const LESEN_OK = ["partnerAuf","protFilter","protMehr","tab","filter","verlaufAr
   "artikelZu","lFilterAuf","lFilterWeg","rFilterAuf","rFilterWeg","radGrKlapp","radFilterTyp","radFilterOrt","etArt","etArtAendern"];
 const RECHNEN_NUR = ["rechnungErstellen","rechnungStatus","rStorno","rStornoOk"];
 const MANAGER_NUR = ["leihAnnehmen","leihAnnehmenOk","leihAblehnen","rueckgabeMelden","rueckgabeBestaetigen","fwJa","fwNein","partnerBeenden","ktPartner","ktPartnerOk","sportlerLink","gruppenLink","terminWeg","fotoLoeschen","ukHoch","ukUmbenennen","ukNameSpeichern","ukLoeschen","katUmbenennen","katNameSpeichern",
-  "stueckLoeschen","serieLoeschen","artikelLoeschen","radNrSpeichern","invIntervallSpeichern","ktKuerzel","ktKuerzelOk","anhAnlegen","anhAktiv"];
+  "stueckLoeschen","serieLoeschen","artikelLoeschen","radNrSpeichern","invIntervallSpeichern","ktKuerzel","ktKuerzelOk","anhAnlegen","anhAktiv","kontNeuLink"];
 const LESEN_C_OK = ["suche","uzTag","etVorlage","etMitCode","logoDatei","lOrtWahl"];
 function aktionErlaubt(a){
   if(IMMER_OK.indexOf(a) >= 0) return true;
@@ -259,16 +259,20 @@ function anmeldungHtml(){
     if(!L) return h + (a.laedtFehler ? '<button class="btn voll" data-a="anmZurueck">Nochmal versuchen</button>' : '<div class="leer">Lädt…</div>');
     if(!L.ok) return h + '<div class="card"><p style="margin-top:0">' + esc(L.fehler) + '</p><p class="sub">Frag in deiner Werkstatt nach einem neuen Link.</p>' +
       '<button class="btn voll" data-a="linkWeg">Zur Anmeldung</button></div>';
-    h += '<div class="card"><h3 style="margin:0 0 6px">' + (L.art === "persoenlich" ? 'Hallo ' + esc(L.name) + '!' : 'Willkommen!') + '</h3>' +
-         '<p class="sub" style="margin-top:0">' + esc(L.organisation) + (L.standort && L.standort !== L.organisation ? ' · ' + esc(L.standort) : '') +
-         ' lädt dich in die Werkstatt-App ein. Dort siehst du deine Räder und Material, meldest Probleme und siehst deine Rechnungen.</p>';
+    const wo = esc(L.organisation) + (L.standort && L.standort !== L.organisation ? ' · ' + esc(L.standort) : '');
+    // Leih-Link (ab 22.16.0): Räder einer anderen Werkstatt annehmen
+    if(L.art === "leih") return h + leihLinkKarte(L, wo);
+    h += '<div class="card"><h3 style="margin:0 0 6px">' + (L.art === "persoenlich" ? 'Hallo ' + esc(L.name) + '!' : L.art === "team" ? 'Einladung ins Team' : 'Willkommen!') + '</h3>' +
+         '<p class="sub" style="margin-top:0">' + wo +
+         (L.art === "team" ? ' lädt dich als <strong style="color:var(--ink)">' + esc(ROLLEN_TEXT[L.rolle] || L.rolle) + '</strong> in die Werkstatt-App ein. Gibt es deine E-Mail dort schon, bekommt dein Konto die Rolle dazu.</p>'
+          : ' lädt dich in die Werkstatt-App ein. Dort siehst du deine Räder und Material, meldest Probleme und siehst deine Rechnungen.</p>');
     // Werkstatt-Manager einer anderen Organisation: als Partner verbinden (ab 22.3.0)
     if(a.schritt === "link" && L.art === "gruppe" && sitzungen().length)
       h += '<div class="card" style="background:#F6F4F0"><strong>Du bist Werkstatt-Manager einer anderen Werkstatt?</strong>' +
            '<p class="sub" style="margin:4px 0 8px">Dann verbinde deine Werkstatt mit ' + esc(L.organisation) + ' als Partner. Danach könnt ihr euch Räder leihen.</p>' +
            '<button class="btn voll" data-a="partnerVerbinden">Als Partner verbinden</button></div>';
     if(a.schritt === "link"){
-      if(L.art === "gruppe") h += feld("Dein Vor- und Nachname", "lkName", a.name || "", "text", ' autocomplete="name"');
+      if(L.art === "gruppe" || L.art === "team") h += feld("Dein Vor- und Nachname", "lkName", a.name || "", "text", ' autocomplete="name"');
       h += feld("Deine E-Mail-Adresse", "lkMail", a.mail || "", "email", ' autocomplete="email" inputmode="email"') +
            '<p class="sub" style="margin-top:-4px">Wir schicken dir einen Code. Mit der E-Mail meldest du dich auch künftig an.</p>' +
            '<div class="row" style="gap:8px"><button class="btn" data-a="linkWeg">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="linkMailOk"' + (a.sendet ? ' disabled' : '') + '>Code schicken</button></div>';
@@ -1109,7 +1113,7 @@ Object.assign(A, {
       if($("lkName")) anm.name = wert("lkName");
       anm.mail = wert("lkMail").toLowerCase();
     }
-    if(anm.linkInfo && anm.linkInfo.art === "gruppe" && !(anm.name || "").includes(" ")){ anm.fehler = "Bitte Vor- und Nachnamen eingeben."; anmeldungZeigen(); return; }
+    if(anm.linkInfo && (anm.linkInfo.art === "gruppe" || anm.linkInfo.art === "team") && !(anm.name || "").includes(" ")){ anm.fehler = "Bitte Vor- und Nachnamen eingeben."; anmeldungZeigen(); return; }
     if(!mailGueltig(anm.mail || "")){ anm.fehler = "Bitte eine gültige E-Mail-Adresse eingeben."; anmeldungZeigen(); return; }
     anm.sendet = true;
     try{ await mailCodeSchicken(anm.mail); Object.assign(anm, { schritt:"linkcode", fehler:"", sendet:false }); anmeldungZeigen(); toast("Code geschickt"); }
@@ -1122,7 +1126,9 @@ Object.assign(A, {
     anm.sendet = true;
     try{
       const t = await mailCodeEinloesen(anm.mail, c);
-      const r = await rpc("link_einloesen", { p_token:anm.token, p_auth:t, p_name:anm.name || null, p_pin:null, p_geraet:GERAET.modus, p_bleiben:b ? b.checked : true });
+      const team = anm.linkInfo && anm.linkInfo.art === "team";   // ab 22.16.0
+      const r = team ? await rpc("team_link_einloesen", { p_token:anm.token, p_auth:t, p_name:anm.name || null, p_geraet:GERAET.modus, p_bleiben:b ? b.checked : true })
+                     : await rpc("link_einloesen", { p_token:anm.token, p_auth:t, p_name:anm.name || null, p_pin:null, p_geraet:GERAET.modus, p_bleiben:b ? b.checked : true });
       anm.sendet = false;
       if(!r || !r.ok){ anm.fehler = (r && r.fehler) || "Hat nicht geklappt."; anmeldungZeigen(); return; }
       anmFertig(r);
@@ -1247,7 +1253,18 @@ Object.assign(A, {
   kontNeu: () => {
     modal('<h3>Neues Konto</h3>' + feld("Name", "knName", "", "text", ' placeholder="bei Sportlern: leer = Name des Sportlers"') +
       rollenAuswahl("kn", ["trainer"], "") +
-      '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="kontNeuOk">Einladung erzeugen</button></div>');
+      '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
+      '<button class="btn" data-a="kontNeuLink">Per Link einladen</button><button class="btn primary" data-a="kontNeuOk">Einladung erzeugen</button></div>' +
+      '<p class="sub" style="margin:8px 0 0">„Per Link einladen“: Die Person öffnet den Link und richtet den Zugang selbst mit ihrer E-Mail ein (eine Rolle, nicht für Sportler).</p>');
+  },
+  /* Team-Einladung per Link (ab 22.16.0) */
+  kontNeuLink: async () => {
+    const l = rollenGewaehlt("kn").filter(r => r !== "sportler");
+    if(l.length !== 1){ toast("Für den Link genau eine Rolle wählen (nicht Sportler).", true); return; }
+    const r = await kontoRpc("team_link", { p_rolle:l[0] }, () => {});
+    if(!r) return;
+    linkZeigen("Einladung als " + esc(ROLLEN_TEXT[r.rolle] || r.rolle), linkUrl(r.token),
+      'Gilt bis ' + de(r.gueltig_bis) + ' und nur einmal. Die Person öffnet den Link, gibt Namen und E-Mail ein und bestätigt mit dem Code aus der E-Mail.');
   },
   kontNeuOk: () => {
     const l = rollenGewaehlt("kn"), sp = wert("knSportler");
