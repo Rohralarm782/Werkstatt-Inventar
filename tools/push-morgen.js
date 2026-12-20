@@ -23,6 +23,11 @@
    Ab 22.15.0 außerdem bei jedem Lauf: Mechaniker bekommen Bescheid, wenn
    ihnen ein Ticket angeboten wird (push_anfrage_faellig), einmal je Anfrage.
 
+   Ab 22.17.0 außerdem bei jedem Lauf: Werkstatt-Manager des Entleihers
+   bekommen zwei Tage vor dem Rückgabewunsch einer Leihe Bescheid
+   (push_leihe_faellig), Gesamt-Admins bei einer neu angemeldeten Werkstatt
+   (push_org_neu_faellig), jeweils einmal.
+
    Ab 22.5.0 außerdem einmal am Tag: Verbrauch des Neon-Projekts (Rechenzeit,
    Datenübertragung) über die Neon-API holen und in die Datenbank eintragen
    (verbrauch_eintragen). Daraus zeigt die App dem Gesamt-Admin die Auslastung
@@ -216,6 +221,21 @@ function anfrageNachricht(f){
            url:APP_URL + "?ziel=tickets" + (f.mehrere ? "&standort=" + f.standort_id : ""), tag:"anfrage-" + f.ticket_id };
 }
 
+/** Erinnerung an den Entleiher: Rückgabe gewünscht (ab 22.17.0) */
+function leiheNachricht(f){
+  const heute = berlinJetzt().tag, w = String(f.wunsch || "").slice(0, 10);
+  const wann = w < heute ? "war bis " : w === heute ? "heute, " : "bis ";
+  const datum = w ? w.slice(8, 10) + "." + w.slice(5, 7) + "." : "";
+  return { title:(f.mehrere ? f.standort_name + ": " : "") + "Rückgabe an " + f.partner,
+           body:(f.was || "Geliehenes") + " – Rückgabe gewünscht " + wann + datum + " Bitte zurückbringen und in der App „Rückgabe melden“.",
+           url:APP_URL + "?ziel=raeder" + (f.mehrere ? "&standort=" + f.standort_id : ""), tag:"leihe-" + f.leihe_id };
+}
+/** Hinweis an den Gesamt-Admin: neue Werkstatt angemeldet (ab 22.17.0) */
+function orgNeuNachricht(f){
+  return { title:"Neue Werkstatt: " + f.name, body:f.name + " (" + f.kuerzel + ")" + (f.kontakt_name ? ", angemeldet von " + f.kontakt_name : "") + " – im Probebetrieb.",
+           url:APP_URL, tag:"org-" + f.organisation_id };
+}
+
 /* ---------- Ablauf ---------- */
 async function main(){
   const jetzt = berlinJetzt();
@@ -386,6 +406,39 @@ async function main(){
         else { fehler++; console.log("✗ Anfragen an Mechaniker: " + x.message); }
       }
     }
+    // Ab 22.17.0: Rückgabe-Erinnerung an den Entleiher und neue Werkstatt an den Gesamt-Admin. Nicht im Test.
+    const einmal = async (titel, sql, bau, erledigt, schluessel) => {
+      try{
+        const liste = (await db.query("select * from " + sql + "()")).rows;
+        if(liste.length) console.log(titel + ": " + liste.length);
+        const fertig = new Set();
+        for(const f of liste){
+          const n = bau(f);
+          console.log("· " + n.title + (TROCKEN ? "\n    " + n.body : ""));
+          if(TROCKEN) continue;
+          for(const g of (f.geraete || [])){
+            try{
+              await webpush.sendNotification({ endpoint:g.endpoint, keys:{ p256dh:g.p256dh, auth:g.auth } }, JSON.stringify(n), { TTL:12 * 3600, urgency:"normal" });
+              await db.query("select push_zugestellt($1, true)", [g.id]);
+            }catch(x){
+              const weg = x.statusCode === 404 || x.statusCode === 410;
+              console.log("    Gerät " + g.id + ": " + (weg ? "abgemeldet, wird entfernt" : "nicht zugestellt (" + (x.statusCode || x.message) + ")"));
+              await db.query("select push_zugestellt($1, false, $2)", [g.id, weg]);
+            }
+          }
+          fertig.add(f[schluessel]);
+        }
+        // erst nach allen Empfängern abhaken (eine Leihe kann mehrere Manager haben)
+        for(const id of fertig) await db.query("select " + erledigt + "($1)", [id]);
+      }catch(x){
+        if(new RegExp(sql + ".*does not exist").test(x.message)) console.log(titel + ": Migration 22.17.0 noch nicht ausgeführt");
+        else { fehler++; console.log("✗ " + titel + ": " + x.message); }
+      }
+    };
+    if(!TEST_NAME){
+      await einmal("Rückgabe-Erinnerungen", "push_leihe_faellig", leiheNachricht, "push_leihe_erledigt", "leihe_id");
+      await einmal("Neue Werkstätten an Gesamt-Admin", "push_org_neu_faellig", orgNeuNachricht, "push_org_neu_erledigt", "organisation_id");
+    }
   }finally{
     try{ const n = (await db.query("select push_aufraeumen() as n")).rows[0].n; if(n) console.log("Kurz-Sitzungen entfernt: " + n); }catch(x){ console.log("Aufräumen: " + x.message); }
     await db.end();
@@ -396,4 +449,4 @@ async function main(){
 if(require.main === module){
   main().then(code => process.exit(code), e => { console.error("✗ " + (e && e.message || e)); process.exit(1); });
 }
-module.exports = { main, neueApp, auswerten, nachricht, fahrerNachricht, anfrageNachricht, berlinJetzt };
+module.exports = { main, neueApp, auswerten, nachricht, fahrerNachricht, anfrageNachricht, leiheNachricht, orgNeuNachricht, berlinJetzt };

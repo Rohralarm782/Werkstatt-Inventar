@@ -305,6 +305,10 @@ function detailView(id){
   if(!zuBest) h += '<button class="btn primary" data-a="erledigt"' + gesperrt + '>' + (offen ? "Rest erledigt &amp; Ticket schließen" : "Ticket schließen") + '</button>';
   h += '<div class="row" style="gap:8px">' + (t.status !== "angenommen" && !zuBest ? '<button class="btn" style="flex:1" data-a="annehmen"' + gesperrt + '>Übernehmen</button>' : '<span class="sp"></span>') +
        '<button class="btn small" data-a="stornieren"' + gesperrt + '>Stornieren</button></div></div>';
+  // Geliehenes Rad (ab 22.17.0): Ticket an den Eigentümer abgeben
+  const gl = t.rad_id && rad(t.rad_id) && rad(t.rad_id).leihe;
+  if(gl && gl.richtung === "geliehen" && !offline)
+    h += '<button class="btn small" style="margin-top:8px" data-a="anEigentuemer">An ' + esc(gl.partner_name) + ' abgeben …</button>';
   if(offen && !zuBest) h += '<p class="sub" style="margin:8px 0 0">Schließen bucht alle noch offenen Schritte auf einmal.</p>';
   if(fertigMat) h += '<p class="sub" style="margin:4px 0 0">Stornieren gibt nur die offenen Schritte frei — abgehaktes Material bleibt gebucht.</p>';
   h += '</div>';

@@ -13,6 +13,18 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"22.17.0", datum:"2026-12-20", titel:"Mehr beim Verleihen", punkte:[
+    { art:"neu", fuer:"werkstatt", titel:"Einzelstücke verleihen",
+      text:"Laufräder und andere Einzelstücke lassen sich jetzt auch ohne Rad an eine Partner-Werkstatt verleihen: am Stück auf „Verleihen …“. Es bleibt in eurer Liste und ist als verliehen markiert." },
+    { art:"neu", fuer:"werkstatt", titel:"Eigene Teile am Leihrad",
+      text:"An ein geliehenes Rad könnt ihr eure eigenen Teile bauen, z. B. Laufräder. Bei der Rückgabe kommen sie von selbst zurück in eure Werkstatt." },
+    { art:"neu", fuer:"werkstatt", titel:"Ticket an den Eigentümer abgeben",
+      text:"Ist an einem geliehenen Rad etwas, das der Eigentümer machen soll, gebt ihr das Ticket im Ticket mit „An … abgeben“ weiter. Dort entsteht ein neues Ticket, eures wird storniert." },
+    { art:"neu", fuer:"manager", titel:"Eigentum übertragen",
+      text:"Verliehenes kann ganz an den Partner übergehen: am Rad „Eigentum übertragen …“. Nimmt der Partner an, gehört es ihm und bekommt sein Kürzel. Die QR-Etiketten gelten weiter." },
+    { art:"neu", fuer:"manager", titel:"Erinnerung an die Rückgabe",
+      text:"Mit Benachrichtigungen bekommt ihr zwei Tage vor dem gewünschten Rückgabedatum eines geliehenen Rads einen Hinweis." }
+  ]},
   { version:"22.16.0", datum:"2026-12-19", titel:"Einladen und Verleihen per Link", punkte:[
     { art:"neu", fuer:"manager", titel:"Team per Link einladen",
       text:"Unter Mehr › Team › Neues Konto gibt es „Per Link einladen“. Die Person öffnet den Link, gibt Namen und E-Mail ein und ist mit dem Code aus der E-Mail drin. Kein Code-Abtippen mehr." },

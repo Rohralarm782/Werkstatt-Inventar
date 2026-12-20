@@ -100,7 +100,7 @@ const LESEN_OK = ["partnerAuf","protFilter","protMehr","tab","filter","verlaufAr
   "zeigAus","katFilter","ukFilter","gtFilter","gtOffen","katKlapp","katAlle","serieAuf","ukKatAuf","ukKatZu","fehlerZeigen","fehlerVerwerfen","invFilter",
   "artikelZu","lFilterAuf","lFilterWeg","rFilterAuf","rFilterWeg","radGrKlapp","radFilterTyp","radFilterOrt","etArt","etArtAendern"];
 const RECHNEN_NUR = ["rechnungErstellen","rechnungStatus","rStorno","rStornoOk"];
-const MANAGER_NUR = ["leihAnnehmen","leihAnnehmenOk","leihAblehnen","rueckgabeMelden","rueckgabeBestaetigen","fwJa","fwNein","partnerBeenden","ktPartner","ktPartnerOk","sportlerLink","gruppenLink","terminWeg","fotoLoeschen","ukHoch","ukUmbenennen","ukNameSpeichern","ukLoeschen","katUmbenennen","katNameSpeichern",
+const MANAGER_NUR = ["leihAnnehmen","eigentumAnbieten","eigentumAnbietenOk","eigentumZurueck","eigentumAnnehmen","eigentumAblehnen","leihAnnehmenOk","leihAblehnen","rueckgabeMelden","rueckgabeBestaetigen","fwJa","fwNein","partnerBeenden","ktPartner","ktPartnerOk","sportlerLink","gruppenLink","terminWeg","fotoLoeschen","ukHoch","ukUmbenennen","ukNameSpeichern","ukLoeschen","katUmbenennen","katNameSpeichern",
   "stueckLoeschen","serieLoeschen","artikelLoeschen","radNrSpeichern","invIntervallSpeichern","ktKuerzel","ktKuerzelOk","anhAnlegen","anhAktiv","kontNeuLink"];
 const LESEN_C_OK = ["suche","uzTag","etVorlage","etMitCode","logoDatei","lOrtWahl"];
 function aktionErlaubt(a){

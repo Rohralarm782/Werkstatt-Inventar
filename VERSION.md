@@ -1,8 +1,8 @@
 # Version
 
-**22.16.1** — 20.12.2026
+**22.17.0** — 20.12.2026
 
-Sicherheits-Fix E-Mail-Anmeldung: vorab bei Neon Auth angelegte Konten mit Passwort zählen nicht als E-Mail-Nachweis (Testumgebung, Migration).
+Verleihen Teil 2: Einzelstücke ohne Rad verleihen, eigene Teile am Leihrad, Ticket an den Eigentümer abgeben, Eigentum übertragen, Rückgabe-Erinnerung und Hinweis an den Gesamt-Admin bei neuer Werkstatt (Testumgebung, Migration).
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -24,6 +24,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.17.0 | 20.12.2026 | Verleihen Teil 2 (Wunsch Hauke 20.12.): Einzelstücke ohne Rad verleihen (leihe_anbieten mit p_stuecke, nur an Partner; „Verleihen …“ am Stück, Hinweis „verliehen an …“ mit Zurückholen); eigene Teile des Entleihers am Leihrad (Karte „Eigene Teile am Rad“, gehen bei Rückgabe melden/bestätigen zurück in seine Werkstatt, leihe_teile_abbauen); Ticket an den Eigentümer abgeben (ticket_an_eigentuemer: neues bestätigtes Ticket beim Eigentümer, Anfrage an dessen Zuständigen, eigenes storniert mit ticket.abgegeben_an); Tickets der Gegenseite in beiden Richtungen sichtbar; Eigentum übertragen (eigentum_anbieten/eigentum_annehmen, Status „uebertragen“, Räder samt Teilen und Einzelstücke wechseln Standort/Organisation und bekommen das neue Kürzel, alte Nummern bleiben über code_alt scanbar, Fahrer wird ausgetragen); Push: Rückgabe-Erinnerung zwei Tage vorher an die Manager des Entleihers (push_leihe_faellig) und neue Werkstatt an den Gesamt-Admin (push_org_neu_faellig). Migration 22.17.0 |
 | 22.16.1 | 20.12.2026 | Sicherheit S2 (Wunsch Hauke 20.12.): email_nachweis lehnt Neon-Auth-Nutzer mit Passwort ab (Schutz davor, dass jemand eine fremde Adresse vorab mit Passwort registriert und sich nach deren Bestätigung damit anmeldet); entfernt dabei das Passwort und beendet alle Sitzungen dieses Nutzers, der nächste Code klappt. Neon Auth im Branch test: Google aus, Passwort-Anmeldung nur mit bestätigter E-Mail. Migration 22.16.1 |
 | 22.16.0 | 19.12.2026 | Verleihen Teil 1 (Wunsch Hauke 18.12.): Team-Einladung per Link (Mehr › Team › Neues Konto › „Per Link einladen“, eine Rolle, einmalig, 7 Tage; Einlösen mit Name + E-Mail-Code, vorhandenes Konto mit derselben E-Mail bekommt die Rolle dazu; team_link, team_link_einloesen). Leih-Link: im Verleihen-Fenster „Andere Werkstatt (per Link)“ (leih_link, einmalig, 14 Tage); der Werkstatt-Manager der anderen Werkstatt öffnet ihn angemeldet und nimmt an (leih_link_annehmen): Partnerschaft wird angelegt, Leihe gleich „verliehen“ an seinen Standort. link_pruefen kennt Team- und Leih-Links, neue Spalte einladungslink.daten. Migration 22.16.0 |
 | 22.15.0 | 18.12.2026 | Zuständige mit Annahme (Wunsch Hauke 18.12.): beim Anlegen eines Tickets ohne „Wer macht es?“ fragt die App, wenn Rad oder Sportler einen Zuständigen hat (nicht man selbst): „An … geben (muss noch annehmen)“ oder „Offen lassen“; im Ticket „An jemanden geben“ (Auswahl Werkstatt-Personen, Zuständiger vorgewählt), „Annehmen“/„Ablehnen“ für den Gefragten, „Zurückziehen“ für andere; Hinweis oben in der Ticketliste, Chip, Filter „Ich“ enthält Anfragen; Glocke „anfrage“/„anfrage_abgelehnt“; Push an den Gefragten im 30-Minuten-Lauf (push_anfrage_faellig). Neue Spalten am Ticket, Funktionen ticket_anfragen, ticket_anfrage_antwort; Übernehmen durch jemand anderen beendet die Anfrage (Trigger ticket_uebernahme). Migration 22.15.0 |

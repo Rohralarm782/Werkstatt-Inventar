@@ -13,6 +13,10 @@
    leihe_anbieten, leihe_entscheiden, leihe_zurueckziehen, rueckgabe_melden,
    rueckgabe_bestaetigen, fahrerwechsel_anfragen, fahrerwechsel_entscheiden,
    leihen, kt_partner_verbinden; v_rad.leihe.
+   Ab 22.17.0: Einzelstücke ohne Rad verleihen (leihe_anbieten p_stuecke),
+   eigene Teile am Leihrad (gehen bei der Rückgabe zurück), Ticket an den
+   Eigentümer abgeben (ticket_an_eigentuemer, js/aktionen.js), Eigentum
+   übertragen (eigentum_anbieten, eigentum_annehmen).
    ===============================================================*/
 let leihCache;        // undefined | "laedt" | "fehler" | [Leihen aus eigener Sicht]
 let leihStand = 0;
@@ -20,7 +24,8 @@ let partnerCache;     // undefined | "laedt" | "fehler" | [Partner]
 let partnerOffen = null;   // aufgeklappter Partner (Mehr › Partner)
 let uebLeihe = null;  // nächste Übergabe gehört zu dieser Leihe (js/fotos.js)
 
-const LEIH_STATUS = { angeboten:"angeboten", verliehen:"verliehen", rueckgabe_gemeldet:"Rückgabe gemeldet", zurueck:"zurück", abgelehnt:"abgelehnt", zurueckgezogen:"zurückgezogen" };
+const LEIH_STATUS = { angeboten:"angeboten", verliehen:"verliehen", rueckgabe_gemeldet:"Rückgabe gemeldet", zurueck:"zurück", abgelehnt:"abgelehnt", zurueckgezogen:"zurückgezogen", uebertragen:"übernommen" };
+const LEIH_LAEUFT = ["angeboten", "verliehen", "rueckgabe_gemeldet"];
 
 function leihTeam(){ return darf("arbeiten") || rolle() === "geschaeftsstelle"; }
 function leihNeuLaden(){ leihCache = undefined; partnerCache = undefined; }
@@ -45,7 +50,14 @@ function leihListe(){
   if((leihCache === undefined || (Date.now() - leihStand > 5 * 60e3 && leihCache !== "laedt")) && DB) setTimeout(leihLaden, 0);
   return Array.isArray(leihCache) ? leihCache : [];
 }
-function leihRaederText(l){ return l.raeder.map(r => r.bezeichnung + " (" + r.id + ")").join(", "); }
+function leihRaederText(l){
+  return l.raeder.map(r => r.bezeichnung + " (" + r.id + ")")
+    .concat((l.teile || []).map(t => t.typ + (t.marke ? " " + t.marke : "") + " (" + t.nummer + ")")).join(", ");
+}
+/** Laufende Leihe eines eigenen Einzelstücks (ab 22.17.0) oder null */
+function stueckLeihe(nr){
+  return leihListe().find(l => LEIH_LAEUFT.indexOf(l.status) >= 0 && (l.teile || []).some(t => t.nummer === nr)) || null;
+}
 function meineStandorte(){
   const st = (aktiveSitzung() || {}).standorte || [], hier = st.find(x => x.id === GERAET.standort);
   return hier && hier.organisation_id ? st.filter(x => x.organisation_id === hier.organisation_id) : st.filter(x => x.id === GERAET.standort);
@@ -63,10 +75,22 @@ function leihEntscheidungen(){
       mgr ? '<button class="btn small primary" data-a="leihAnnehmen" data-x="' + x.id + '">Annehmen</button><button class="btn small" data-a="leihAblehnen" data-x="' + x.id + '">Ablehnen</button>'
           : '<span class="sub">Annehmen kann ein Werkstatt-Manager.</span>');
   });
+  l.filter(x => x.richtung === "geliehen" && x.status === "verliehen" && x.eigentum_angeboten).forEach(x => {
+    h += karte('<strong>' + esc(x.partner) + ' bietet euch das Geliehene zum Übernehmen an</strong><br><span class="sub">' + esc(leihRaederText(x)) +
+               ' · gehört danach euch und bekommt euer Kürzel. Die QR-Etiketten gelten weiter, der Fahrer wird ausgetragen.</span>',
+      mgr ? '<button class="btn small primary" data-a="eigentumAnnehmen" data-x="' + x.id + '">Übernehmen</button><button class="btn small" data-a="eigentumAblehnen" data-x="' + x.id + '">Nein, danke</button>'
+          : '<span class="sub">Entscheiden kann ein Werkstatt-Manager.</span>');
+  });
   l.filter(x => x.richtung === "verliehen" && x.status === "rueckgabe_gemeldet").forEach(x => {
     h += karte('<strong>' + esc(x.partner) + ' meldet die Rückgabe</strong><br><span class="sub">' + esc(leihRaederText(x)) + '</span>',
       mgr ? '<button class="btn small primary" data-a="rueckgabeBestaetigen" data-x="' + x.id + '">Empfang bestätigen</button>'
           : '<span class="sub">Bestätigen kann ein Werkstatt-Manager.</span>');
+  });
+  // Geliehene Einzelstücke ohne Rad (ab 22.17.0): stehen nicht in der Teile-Liste, darum hier
+  l.filter(x => x.richtung === "geliehen" && x.status === "verliehen" && !x.raeder.length && (x.teile || []).length).forEach(x => {
+    h += '<div class="card"><strong>Geliehen von ' + esc(x.partner) + '</strong><br><span class="sub">' + esc(leihRaederText(x)) +
+         (x.wunsch_rueckgabe ? ' · zurück bis ' + esc(deLang(x.wunsch_rueckgabe)) : '') + (x.notiz ? ' · ' + esc(x.notiz) : '') + '</span>' +
+         (mgr && !offline ? '<div class="row wrapr" style="gap:8px;margin-top:8px"><button class="btn small" data-a="rueckgabeMelden" data-x="' + x.id + '">Rückgabe melden</button></div>' : '') + '</div>';
   });
   l.filter(x => x.richtung === "verliehen").forEach(x => (x.fahrerwechsel || []).forEach(f => {
     const r = x.raeder.find(y => y.id === f.rad_id) || { id:f.rad_id, bezeichnung:"" };
@@ -91,13 +115,16 @@ function leihKarte(r){
     h += '<span class="lbl">Geliehen</span><strong>von ' + esc(L.partner_name) + ' (' + esc(L.partner) + ')</strong>' +
          '<p class="sub" style="margin:4px 0 0">' + esc([L.fahrer ? "Fahrer: " + L.fahrer : "ohne Fahrer", L.seit ? "seit " + deLang(L.seit) : "",
                                                      L.wunsch_rueckgabe ? "Rückgabe gewünscht bis " + deLang(L.wunsch_rueckgabe) : ""].filter(Boolean).join(" · ")) + '</p>';
+    const tkE = x ? (x.tickets || []).filter(t => t.rad_id === r.id) : [];
+    if(tkE.length) h += '<p class="sub" style="margin:8px 0 0"><strong>Tickets beim Eigentümer:</strong> ' + tkE.map(t => esc(t.problem.split("\n")[0]) + ' (' + esc(t.status) + ')').join(" · ") + '</p>';
+    if(L.eigentum_angeboten && L.status === "verliehen") h += '<p style="margin:6px 0 0"><span class="chip warn">Zum Übernehmen angeboten</span> <span class="sub">Entscheidung oben in der Räder-Liste.</span></p>';
     if(L.status === "rueckgabe_gemeldet") h += '<p class="sub" style="margin:6px 0 0">Rückgabe gemeldet — der Eigentümer bestätigt den Empfang.</p>';
     else if(!offline){
       h += '<div class="row wrapr" style="gap:8px;margin-top:8px">' +
            (darf("arbeiten") ? '<button class="btn small" data-a="fwAnfragen" data-x="' + L.id + '|' + esc(r.id) + '">Fahrerwechsel anfragen</button>' : '') +
            (mgr ? '<button class="btn small" data-a="rueckgabeMelden" data-x="' + L.id + '">Rückgabe melden</button>' : '') + '</div>';
     }
-    h += '<p class="sub" style="margin:8px 0 0">Nur lesen: Fahrer, Teile und Daten pflegt der Eigentümer. Tickets legt ihr wie gewohnt an.</p>';
+    h += '<p class="sub" style="margin:8px 0 0">Nur lesen: Fahrer und Daten pflegt der Eigentümer. Tickets legt ihr wie gewohnt an oder gebt sie an den Eigentümer ab. Eigene Teile könnt ihr unten anbauen, sie kommen bei der Rückgabe zurück in eure Werkstatt.</p>';
   } else {
     h += '<span class="lbl">' + (L.status === "angeboten" ? "Angeboten" : "Verliehen") + '</span><strong>an ' + esc(L.partner_name) + ' (' + esc(L.partner) + ')</strong>' +
          '<p class="sub" style="margin:4px 0 0">' + esc([L.seit ? "seit " + deLang(L.seit) : "wartet auf Annahme", x && x.standort ? "steht in " + x.standort : "",
@@ -109,7 +136,11 @@ function leihKarte(r){
       h += '<div class="row wrapr" style="gap:8px;margin-top:8px">';
       if(L.status === "angeboten") h += '<button class="btn small" data-a="leihZurueckziehen" data-x="' + L.id + '">Angebot zurückziehen</button>';
       else if(mgr) h += '<button class="btn small" data-a="rueckgabeBestaetigen" data-x="' + L.id + '">' + (L.status === "rueckgabe_gemeldet" ? "Empfang bestätigen" : "Zurückholen") + '</button>';
+      if(mgr && L.status === "verliehen")   // ab 22.17.0
+        h += L.eigentum_angeboten ? '<button class="btn small" data-a="eigentumZurueck" data-x="' + L.id + '">Übertragung zurückziehen</button>'
+                                  : '<button class="btn small" data-a="eigentumAnbieten" data-x="' + L.id + '">Eigentum übertragen …</button>';
       h += '</div>';
+      if(L.eigentum_angeboten && L.status === "verliehen") h += '<p class="sub" style="margin:6px 0 0">Übertragung angeboten — ' + esc(L.partner_name) + ' entscheidet.</p>';
     }
   }
   return h + '</div>';
@@ -135,6 +166,36 @@ function leihForm(radId, vor){
        '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="leihOk" data-x="' + esc(r.id) + '">Anbieten</button></div>';
   modal(h);
 }
+/** Einzelstück ohne Rad verleihen (ab 22.17.0), nur an Partner */
+function leihStueckForm(nr){
+  if(!Array.isArray(partnerCache)) return partnerLaden(() => leihStueckForm(nr));
+  const s = stueckNr(nr); if(!s) return;
+  let h = '<h3>Verleihen</h3><p class="sub" style="margin-top:-6px">' + esc(s.nummer + " · " + s.typ + (s.marke ? " · " + s.marke : "")) + '</p>';
+  if(!partnerCache.length)
+    return modal(h + '<p class="sub">Einzelstücke verleiht ihr an Partner-Werkstätten. Verbindet euch zuerst (Mehr › Partner) oder verleiht ein Rad per Link.</p><button class="btn voll" data-a="modalZu">Schließen</button>');
+  h += '<div class="feld"><span class="lbl">An</span><select id="leihPartner">' + partnerCache.map(p => '<option value="' + p.id + '">' + esc(p.name) + ' (' + esc(p.kuerzel) + ')</option>').join("") + '</select></div>';
+  const kat = stueckKategorie(nr);
+  const weitere = (DB.stueck || []).filter(x => x.nummer !== nr && !x.rad_id && !x.sportler_id && x.ort !== "ausgemustert" && stueckKategorie(x.nummer) === kat && !stueckLeihe(x.nummer));
+  if(weitere.length){
+    h += '<div class="feld"><span class="lbl">Weitere mitgeben (optional)</span><div class="wahl-liste" style="max-height:200px;overflow:auto">' +
+         weitere.map(x => '<label class="wahl-zeile"><input type="checkbox" class="leihStueck" value="' + esc(x.nummer) + '"> <strong>' + esc(x.nummer) + '</strong> ' + esc(x.typ) + (x.marke ? ' <span class="sub">· ' + esc(x.marke) + '</span>' : '') + '</label>').join("") + '</div></div>';
+  }
+  h += feld("Rückgabe gewünscht bis (optional)", "leihWunsch", "", "date") + feld("Notiz (optional)", "leihNotiz", "", "text", ' maxlength="200"') +
+       '<p class="sub">Das Stück bleibt in eurer Liste und ist als verliehen markiert. Der Partner nimmt an und meldet später die Rückgabe.</p>' +
+       '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="leihStueckOk" data-x="' + esc(nr) + '">Anbieten</button></div>';
+  modal(h);
+}
+/** Hinweis am Einzelstück (js/inventar.js): verliehen bzw. „Verleihen …“ */
+function stueckLeihHinweis(s){
+  const L = stueckLeihe(s.nummer);
+  if(L) return '<p style="margin:0 0 8px"><span class="chip warn">' + (L.status === "angeboten" ? "angeboten" : L.status === "rueckgabe_gemeldet" ? "Rückgabe gemeldet" : "verliehen") +
+               ' an ' + esc(L.kuerzel) + '</span> <span class="sub">' + esc(L.partner) + (L.wunsch_rueckgabe ? ' · zurück bis ' + esc(deLang(L.wunsch_rueckgabe)) : '') + '</span></p>' +
+               '<div class="row wrapr" style="gap:8px;margin:0 0 8px">' + (offline ? '' : L.status === "angeboten"
+                 ? '<button class="btn small" data-a="leihZurueckziehen" data-x="' + L.id + '">Angebot zurückziehen</button>'
+                 : darf("manager") ? '<button class="btn small" data-a="rueckgabeBestaetigen" data-x="' + L.id + '">' + (L.status === "rueckgabe_gemeldet" ? "Empfang bestätigen" : "Zurückholen") + '</button>' : '') + '</div>';
+  return "";
+}
+function stueckVerleihbar(s){ return darf("arbeiten") && !offline && !s.rad_id && !s.sportler_id && s.ort !== "ausgemustert" && !stueckLeihe(s.nummer); }
 /** Anmeldeseite bei einem Leih-Link (ab 22.16.0) */
 function leihLinkKarte(L, wo){
   const n = (L.raeder || []).length;
@@ -250,6 +311,27 @@ Object.assign(A, {
     toast(raeder.length === 1 ? "Angeboten" : raeder.length + " Räder angeboten");
     leihUebergabeFrage("ausgabe", id, x);
   },
+  leihStueck: x => leihStueckForm(x),
+  leihStueckOk: async x => {
+    const stuecke = [x].concat(Array.from(document.querySelectorAll(".leihStueck:checked")).map(c => c.value));
+    const ok = await leihAktion("leihe_anbieten", { p_partner:Number(($("leihPartner") || {}).value), p_raeder:[], p_stuecke:stuecke,
+                                                    p_wunsch:($("leihWunsch") || {}).value || null, p_notiz:($("leihNotiz") || {}).value || null },
+                                stuecke.length === 1 ? "Angeboten" : stuecke.length + " Stück angeboten");
+    if(ok) leihLaden();
+  },
+  eigentumAnbieten: x => {
+    const l = leihListe().find(y => y.id === Number(x));
+    modal('<h3>Eigentum übertragen?</h3><p class="sub">' + esc(l ? leihRaederText(l) : "") + '</p>' +
+          '<p class="sub">Nimmt ' + esc(l ? l.partner : "der Partner") + ' an, gehört alles danach dem Partner: Räder mit den Teilen daran und die Einzelstücke wandern zu ihm, bekommen sein Kürzel und verschwinden bei euch. Der Fahrer wird ausgetragen. Erledigte Tickets und Übergaben bleiben bei euch im Verlauf.</p>' +
+          '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="eigentumAnbietenOk" data-x="' + esc(x) + '">Anbieten</button></div>');
+  },
+  eigentumAnbietenOk: x => leihAktion("eigentum_anbieten", { p_leihe:Number(x), p_ja:true }, "Angeboten — der Partner entscheidet"),
+  eigentumZurueck: x => leihAktion("eigentum_anbieten", { p_leihe:Number(x), p_ja:false }, "Übertragung zurückgezogen"),
+  eigentumAnnehmen: x => {
+    if(!confirm("Übernehmen? Alles gehört danach euch und bekommt euer Kürzel.")) return;
+    leihAktion("eigentum_annehmen", { p_leihe:Number(x), p_annehmen:true }, "Übernommen — steht jetzt bei euch unter den eigenen Rädern bzw. Teilen");
+  },
+  eigentumAblehnen: x => leihAktion("eigentum_annehmen", { p_leihe:Number(x), p_annehmen:false }, "Abgelehnt — die Leihe läuft weiter"),
   leihUeb: x => { const p = x.split("|"); uebLeihe = Number(p[1]); A.uebNeu(p[0] + "|rad|" + p.slice(2).join("|")); },
   leihZurueckziehen: x => { if(confirm("Angebot zurückziehen?")) leihAktion("leihe_zurueckziehen", { p_leihe:Number(x) }, "Angebot zurückgezogen"); },
   leihAnnehmen: x => {

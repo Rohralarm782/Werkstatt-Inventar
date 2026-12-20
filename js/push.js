@@ -1,6 +1,6 @@
 /* js/push.js — Morgen-Benachrichtigungen (ab 20.2.0): Mehr → Benachrichtigungen,
    dieses Gerät an-/abmelden, Einstellungen je Standort, Probe-Nachricht,
-   Sprung aus einer Nachricht in die App (…?ziel=tickets|bestellen&standort=ID).
+   Sprung aus einer Nachricht in die App (…?ziel=tickets|bestellen|raeder&standort=ID).
    Verschickt werden die Nachrichten vom Morgenlauf (.github/workflows/push-morgen.yml,
    tools/push-morgen.js), nicht von der App.
    Teil der App, geladen von index.html (Reihenfolge dort beachten: nach aktionen.js
@@ -251,6 +251,7 @@ function zielAusLink(){
   if(!DB || rolle() === "sportler") return;
   modalZu();
   if(ziel === "bestellen"){ view.tab = "material"; view.mat = "bestellen"; view.koffer = null; }
+  else if(ziel === "raeder"){ view.tab = "raeder"; view.rad = null; view.suche = ""; }   // Rückgabe-Erinnerung (ab 22.17.0)
   else { view.tab = "tickets"; view.ticket = null; view.filter = "offen"; view.suche = ""; }
   render(); window.scrollTo(0,0);
 }

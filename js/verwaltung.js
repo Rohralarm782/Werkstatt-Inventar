@@ -329,20 +329,23 @@ function radSeite(id){
   h += mKarte("rad", id) + uebKarte("rad", id);   // Fotos und Übergaben (ab 22.2.0, js/fotos.js)
 
   const teile = stueckAm(id);
-  if(geliehen) return h + verlaufKarte(id);
-  h += '<div class="card"><span class="lbl">Teile am Rad</span>';
-  if(!teile.length) h += '<p class="sub" style="margin:0 0 8px">Keine nummerierten Teile am Rad.</p>';
+  // Geliehenes Rad (ab 22.17.0): eigene Teile anbauen, sie kommen bei der Rückgabe zurück in die Werkstatt
+  const tGesperrt = offline ? " disabled" : "";
+  if(geliehen && !darf("arbeiten")) return h + verlaufKarte(id);
+  h += '<div class="card"><span class="lbl">' + (geliehen ? 'Eigene Teile am Rad' : 'Teile am Rad') + '</span>';
+  if(!teile.length) h += '<p class="sub" style="margin:0 0 8px">' + (geliehen ? 'Keine eigenen Teile angebaut. Die Teile des Eigentümers seht ihr hier nicht.' : 'Keine nummerierten Teile am Rad.') + '</p>';
   else {
     h += '<div class="liste">';
     teile.forEach(s => {
       h += '<div class="eintrag"><div class="txt"><strong>' + esc(s.nummer) + '</strong> ' + esc(s.typ) + (s.marke ? ' · ' + esc(s.marke) : '') + '<br>' +
            (s.zustand === "frei" ? '<span class="chip ok">' + zustandText("frei") + '</span>' : '<span class="chip alarm">' + esc(s.zustand) + '</span>') + '</div>' +
-           '<div class="knoepfe"><button class="btn small" data-a="teilTausch" data-x="' + esc(s.nummer) + '"' + gesperrt + '>tauschen</button>' +
-           '<button class="btn small" data-a="teilAb" data-x="' + esc(s.nummer) + '"' + gesperrt + '>abnehmen</button></div></div>';
+           '<div class="knoepfe"><button class="btn small" data-a="teilTausch" data-x="' + esc(s.nummer) + '"' + tGesperrt + '>tauschen</button>' +
+           '<button class="btn small" data-a="teilAb" data-x="' + esc(s.nummer) + '"' + tGesperrt + '>abnehmen</button></div></div>';
     });
     h += '</div>';
   }
-  h += '<button class="btn small" style="margin-top:8px" data-a="teilTausch" data-x=""' + gesperrt + '>+ Teil anbauen</button></div>';
+  h += '<button class="btn small" style="margin-top:8px" data-a="teilTausch" data-x=""' + tGesperrt + '>+ Teil anbauen</button>' +
+       (geliehen ? '<p class="sub" style="margin:8px 0 0">Bei der Rückgabe kommen sie von selbst zurück in eure Werkstatt.</p>' : '') + '</div>';
 
   return h + verlaufKarte(id);
 }
@@ -372,7 +375,7 @@ function verlaufKarte(id){
 function teilWahl(alt){
   const r = rad(view.rad); if(!r) return;
   const kat = alt ? stueckKategorie(alt) : "";
-  const frei = (DB.stueck||[]).filter(s => !s.rad_id && s.ort !== "ausgemustert")
+  const frei = (DB.stueck||[]).filter(s => !s.rad_id && s.ort !== "ausgemustert" && !stueckLeihe(s.nummer))   // verliehene nicht (ab 22.17.0)
     .sort((a, b) => (stueckKategorie(a.nummer) === kat ? 0 : 1) - (stueckKategorie(b.nummer) === kat ? 0 : 1) || a.nummer.localeCompare(b.nummer, "de", { numeric:true }));
   let h = '<h3>' + (alt ? esc(stueckText(alt)) + ' tauschen' : 'Teil anbauen') + '</h3><p class="sub" style="margin-top:-6px">' +
           (alt ? 'Neues Teil wählen — ' + esc(alt) + ' geht zurück in die Werkstatt.' : 'Freies Teil an ' + esc(r.fahrer || r.bezeichnung) + ' anbauen.') + '</p>';

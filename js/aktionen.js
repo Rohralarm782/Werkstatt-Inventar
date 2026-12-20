@@ -326,6 +326,20 @@ const A = {
     aktion(() => rpc("ticket_stornieren", { p_ticket:id, p_bearbeiter:bearbeiter || null }), "Storniert · steht im Verlauf" + anhAbnehmenText(ticket(id))).then(() => { if(!ticket(id)){ view.ticket = null; render(); } });
   },
 
+  // Ab 22.17.0: Ticket an einem geliehenen Rad an den Eigentümer abgeben
+  anEigentuemer: () => {
+    const t = ticket(view.ticket), L = t && rad(t.rad_id) && rad(t.rad_id).leihe; if(!L) return;
+    modal('<h3>An ' + esc(L.partner_name) + ' abgeben?</h3><p class="sub">Die Werkstatt des Eigentümers bekommt ein neues Ticket mit derselben Beschreibung' +
+          ' (ist dort jemand für das Rad zuständig, wird er gefragt). Euer Ticket wird storniert, reservierte Teile werden frei.</p>' +
+          '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="anEigentuemerOk">Abgeben</button></div>');
+  },
+  anEigentuemerOk: () => {
+    const id = view.ticket;
+    modalZu();
+    aktion(async () => { const n = await rpc("ticket_an_eigentuemer", { p_ticket:id }); leihNeuLaden(); return n; },
+           n => "Abgegeben · beim Eigentümer als " + tnr(n)).then(() => { if(!ticket(id)){ view.ticket = null; render(); } });
+  },
+
   /* Lager */
   artikelMenue: x => artikelMenue(x),
   formZugang: x => formZugang(x),
