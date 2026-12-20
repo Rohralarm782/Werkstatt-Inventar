@@ -61,7 +61,7 @@ const NEUIGKEITEN = [
   ]},
   { version:"22.13.0", datum:"2026-12-18", titel:"Anmeldung sicherer", punkte:[
     { art:"besser", fuer:"alle", titel:"Kürzere Sperre nach falschen Passwörtern",
-      text:"Nach 5 falschen Passwörtern ist ein Konto erst 1 Minute gesperrt, beim nächsten Mal 5, danach höchstens 15 Minuten. Mit dem E-Mail-Code kommst du auch während einer Sperre sofort hinein, wenn deine E-Mail hinterlegt ist. Wer noch eine alte PIN hat: Sie gilt nur noch bis 31. Januar 2027 – einfach einmal anmelden und ein Passwort festlegen." },
+      text:"Nach 5 falschen Passwörtern ist ein Konto erst 1 Minute gesperrt, beim nächsten Mal 5, danach höchstens 15 Minuten. Mit dem E-Mail-Code kommst du auch während einer Sperre sofort hinein, wenn deine E-Mail hinterlegt ist. Wer noch eine alte PIN hat: Sie gilt nur noch bis 28. Februar 2027 – einfach einmal anmelden und ein Passwort festlegen." },
     { art:"neu", fuer:"manager", titel:"Konten entsperren",
       text:"Unter Mehr › Team steht bei einem gesperrten Konto „Entsperren“. Das Passwort bleibt dabei gültig. Sperren erscheinen außerdem in der Glocke oben und im Änderungsprotokoll." }
   ]},

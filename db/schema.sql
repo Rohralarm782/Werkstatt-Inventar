@@ -8407,10 +8407,10 @@ begin
   end if;
   update konto set fehlversuche = 0 where id = k.id;
 
-  -- Alte PIN nur noch bis 31.01.2027
-  if pin_fehler(k.id, p_pin) is not null and now() >= timestamptz '2027-02-01 00:00 Europe/Berlin' then
+  -- Alte PIN nur noch bis 28.02.2027 (ab 22.19.1)
+  if pin_fehler(k.id, p_pin) is not null and now() >= timestamptz '2027-03-01 00:00 Europe/Berlin' then
     return jsonb_build_object('ok', false, 'fehler',
-      'Deine alte PIN gilt seit dem 1. Februar 2027 nicht mehr. Bitte mit dem E-Mail-Code anmelden und dabei ein neues Passwort festlegen ' ||
+      'Deine alte PIN gilt seit dem 1. März 2027 nicht mehr. Bitte mit dem E-Mail-Code anmelden und dabei ein neues Passwort festlegen ' ||
       'oder beim Werkstatt-Manager einen neuen Einladungscode holen.');
   end if;
 
