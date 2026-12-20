@@ -1,8 +1,8 @@
 # Version
 
-**22.20.0** — 20.12.2026
+**22.20.2** — 20.12.2026
 
-Deutsche Anmelde-Mails: Neon Function `anmeldemail` (Testumgebung, noch nicht aktiv).
+Neues Symbol für den Reiter „Bedarf“: geschwungene Fahrradkette statt Paket.
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -24,6 +24,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.20.2 | 20.12.2026 | Symbol Reiter „Bedarf“ (Wahl Hauke 20.12., Variante T5): geschwungene Fahrradkette (drei Außenlaschen, Innenlaschen, sechs Rollen) statt Paket, passt zu Ersatzteilen und Verbrauchszeug wie Kettenöl. Nur index.html, ohne Migration. Unabhängig von 22.20.1 gebaut (Grundlage 22.20.0) |
 | 22.20.0 | 20.12.2026 | Deutsche Anmelde-Mails (Entscheidung Hauke 20.12.): neue Neon Function funktionen/anmeldemail/index.mjs empfängt die Neon-Auth-Webhooks send.otp und send.magic_link, prüft die Signatur (Ed25519, JWKS) und verschickt die Mail mit deutschem Text (Anmelden, E-Mail bestätigen, Passwort vergessen) über Resend, Absender Teamschrauber Werkstatt <noreply@teamschrauber.de>. Im Neon-Branch test bereitgestellt, Webhook noch AUS (wird erst nach verifizierter Domain und eingetragenem RESEND_API_KEY aktiviert). App unverändert, ohne Migration |
 | 22.19.1 | 20.12.2026 | Wunsch Hauke 20.12.: Übergangsfrist für alte PINs bis Ende Februar (anmelden lehnt PINs erst ab 01.03.2027 ab, Meldung „seit dem 1. März 2027“); Text im „Was ist neu?“-Eintrag 22.13.0 angepasst. Migration 22.19.1 |
 | 22.19.0 | 20.12.2026 | Umbenennung (Entscheidung Hauke 20.12.): Reiter „Material“ → „Bedarf“, Seitenüberschrift und Tour „Werkstattbedarf“ (Zurück-Knopf, Protokoll-Filter, Hinweise „Bedarf → Bekleidung“); „Einzelstücke“ → „Ausrüstung“ als Bereichsname (Räder & Teile, Kategorien, Export, Ticket, Koffer, Sportler „Meine Ausrüstung“), einzelne Teile „Ausrüstungsteil(e)“. Nur Texte der App; Meldungen aus der Datenbank, Code-Namen, Exportdatei-Spalten und Einträge alter Versionen unter „Was ist neu?“ bleiben. Ohne Migration |
