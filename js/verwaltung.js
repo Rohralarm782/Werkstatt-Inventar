@@ -38,7 +38,7 @@ function etikettenVerw(){
   const teile = (DB.stueck||[]).filter(s => s.ort !== "ausgemustert").sort((a, b) => a.nummer.localeCompare(b.nummer, "de", { numeric:true }));
   const gruppen = {}, reihe = [];
   teile.forEach(s => { const k = serienSchluessel(s); if(!gruppen[k]){ gruppen[k] = []; reihe.push(k); } gruppen[k].push(s); });
-  h += block("stueck", "Einzelstücke", reihe.map(k => { const g = gruppen[k];
+  h += block("stueck", "Ausrüstung", reihe.map(k => { const g = gruppen[k];
     return { wert:g.map(s => "stueck|" + s.nummer).join(","), html:(g.length > 1 ? '<strong>' + g.length + '×</strong> ' : '<strong>' + esc(g[0].nummer) + '</strong> ') + esc(g[0].typ) + (g[0].marke ? ' · ' + esc(g[0].marke) : '') +
              (g.length > 1 ? ' <span class="sub">· ' + esc(nummernText(g.map(s => s.nummer))) + '</span>' : '') }; }));
   h += block("artikel", "Lager-Artikel (Regal-Etiketten)", (DB.artikel||[]).filter(a => a.aktiv && a.art !== "Pauschale").map(a => ({ wert:"artikel|" + a.code, html:'<strong>' + esc(a.code) + '</strong> ' + esc(a.name) })));
@@ -180,7 +180,7 @@ function raederView(){
   if(!radFilterGeladen) radFilterLaden();
   const nTeile = (DB.stueck||[]).filter(s => s.ort !== "ausgemustert").length;
   let h = '<div class="seg" style="margin-bottom:12px">' + segBtn("rt", "raeder", "Räder · " + (DB.raeder||[]).filter(r => r.aktiv).length, view.rt) +
-          segBtn("rt", "teile", "Einzelstücke · " + nTeile, view.rt) + '</div>';
+          segBtn("rt", "teile", "Ausrüstung · " + nTeile, view.rt) + '</div>';
   if(view.rt === "teile") return h + inventarView();
   h += leihEntscheidungen();   // Leihangebote, gemeldete Rückgaben, Fahrerwechsel (ab 22.3.0)
   const gesperrt = offline ? " disabled" : "";
@@ -379,7 +379,7 @@ function teilWahl(alt){
     .sort((a, b) => (stueckKategorie(a.nummer) === kat ? 0 : 1) - (stueckKategorie(b.nummer) === kat ? 0 : 1) || a.nummer.localeCompare(b.nummer, "de", { numeric:true }));
   let h = '<h3>' + (alt ? esc(stueckText(alt)) + ' tauschen' : 'Teil anbauen') + '</h3><p class="sub" style="margin-top:-6px">' +
           (alt ? 'Neues Teil wählen — ' + esc(alt) + ' geht zurück in die Werkstatt.' : 'Freies Teil an ' + esc(r.fahrer || r.bezeichnung) + ' anbauen.') + '</p>';
-  if(!frei.length) h += '<div class="leer">Kein freies Einzelstück vorhanden.</div>';
+  if(!frei.length) h += '<div class="leer">Kein freies Ausrüstungsteil vorhanden.</div>';
   else {
     h += '<div class="wahl-liste" style="margin-bottom:12px">';
     frei.forEach(s => h += '<button class="wahl-zeile" data-a="teilTauschOk" data-x="' + esc((alt || "") + "|" + s.nummer) + '"><strong>' + esc(s.nummer) + '</strong> ' + esc(s.typ) +
@@ -453,7 +453,7 @@ function lagerorteVerw(){
   const alle = lagerorte(true);
   let h = "";
   [["raum", "Räume", "Lagerbestand: daraus kommt „frei“, Reservierungen und Nachbestellen."],
-   ["bekleidung", "Bekleidung", "Wie ein Raum, dazu Ausleihe an Sportler mit Größen (Material → Bekleidung)."],
+   ["bekleidung", "Bekleidung", "Wie ein Raum, dazu Ausleihe an Sportler mit Größen (Bedarf → Bekleidung)."],
    ["koffer", "Koffer &amp; Werkzeugkästen", "Zum Mitnehmen: Packliste mit Soll/Ist, Warnung vor Rennen."]].forEach(([art, titel, text]) => {
     const l = alle.filter(o => o.art === art && o.aktiv);
     h += '<h2 class="sec">' + titel + '</h2><p class="sub" style="margin-top:-6px">' + text + '</p><div class="card liste">';
@@ -464,7 +464,7 @@ function lagerorteVerw(){
       const pl = (DB.koffer||[]).filter(k => k.ort === o.name).length;
       h += '<div class="eintrag"><div class="txt"><strong>' + esc(o.name) + '</strong>' +
            (o.haupt ? ' <span class="chip grau">Hauptraum</span>' : '') + (o.aktiv ? '' : ' <span class="chip grau">deaktiviert</span>') +
-           '<br><span class="sub">' + n + ' Artikel' + (st ? ' · ' + st + ' Einzelstück' + (st === 1 ? '' : 'e') : '') + (art === "koffer" ? ' · Packliste ' + pl : '') + '</span></div>';
+           '<br><span class="sub">' + n + ' Artikel' + (st ? ' · ' + st + ' Ausrüstungsteil' + (st === 1 ? '' : 'e') : '') + (art === "koffer" ? ' · Packliste ' + pl : '') + '</span></div>';
       if(!o.haupt){
         h += '<div class="knoepfe">';
         if(i > 0 && !l[i - 1].haupt) h += '<button class="btn small" data-a="ortHoch" data-x="' + o.id + '" aria-label="Nach oben: ' + esc(o.name) + '"' + g + '>↑</button>';
@@ -548,7 +548,7 @@ function ukVerw(){
   if(k && k.indexOf("@mk:") === 0 && mkDa()) return merkmalVerw(Number(k.slice(4)));
   if(k && k.charAt(0) === "@"){ view.ukKat = null; return ukVerw(); }
   if(!k){
-    let h = mkDa() ? radtypenAbschnitt() + '<h2 class="sec">Kategorien · Artikel &amp; Einzelstücke</h2>' : '';
+    let h = mkDa() ? radtypenAbschnitt() + '<h2 class="sec">Kategorien · Artikel &amp; Ausrüstung</h2>' : '';
     h += '<div class="card" style="padding-top:0;padding-bottom:0">';
     kategorien("artikel").forEach(([b, name]) => {
       const l = tagListe(b);
@@ -568,7 +568,7 @@ function ukVerw(){
     });
     h += '</div>';
     if(mkDa() && darf("manager")) h += '<div class="row wrapr" style="gap:8px;margin:-4px 0 10px"><button class="btn small" data-a="tgForm" data-x="">+ eigene Tag-Gruppe</button></div>';
-    return h + '<p class="sub">Übergreifende Tags passen zu jeder Kategorie — z. B. ein Schlauch mit „Straße“, „Cross“ und „Schwalbe“. Marken entstehen aus dem Feld „Marke“ an Artikeln und Einzelstücken, Disziplinen aus den Radtypen.' +
+    return h + '<p class="sub">Übergreifende Tags passen zu jeder Kategorie — z. B. ein Schlauch mit „Straße“, „Cross“ und „Schwalbe“. Marken entstehen aus dem Feld „Marke“ an Artikeln und Ausrüstungsteilen, Disziplinen aus den Radtypen.' +
            (mkDa() ? ' Mit Schloss: zentrale Vorgabe — gilt an allen Standorten und lässt sich hier nur ausblenden.' : '') + '</p>';
   }
   const l = tagListe(k);
@@ -576,7 +576,7 @@ function ukVerw(){
   let h = '<button class="btn small zurueck" data-a="ukKatZu">← ' + (mkDa() ? 'Kategorien, Tags &amp; Merkmale' : 'alle Kategorien') + '</button>' +
           '<div class="row wrapr" style="gap:8px;align-items:center;margin:4px 0 10px"><h3 style="margin:0">' + esc(kategorieName(k)) + ' <span class="sub">· ' + esc(k) + '</span></h3>' +
           (kk ? kk.chip + '<span class="sp"></span>' + kk.knoepfe : katDa() ? '<span class="sp"></span><button class="btn small" data-a="katUmbenennen" data-x="' + esc(k) + '">Name ändern</button>' : '') +
-          '</div>' + (kk && katAusgeblendet(k) ? '<p class="sub" style="margin:-4px 0 10px">Ausgeblendet: für neue Artikel und Einzelstücke nicht mehr wählbar; vorhandene bleiben.</p>' : '') +
+          '</div>' + (kk && katAusgeblendet(k) ? '<p class="sub" style="margin:-4px 0 10px">Ausgeblendet: für neue Artikel und Ausrüstungsteile nicht mehr wählbar; vorhandene bleiben.</p>' : '') +
           '<h2 class="sec" style="margin-top:4px">Tags</h2><div class="card"><div class="liste">';
   if(!l.length) h += '<div class="sub">Noch keine Tags.</div>';
   l.forEach((t, i) => {
@@ -596,7 +596,7 @@ function ukVerw(){
     const ohneS = (DB.stueck||[]).filter(s => s.ort !== "ausgemustert" && stueckKategorie(s.nummer) === k && !tagsVon("stueck", s.nummer).length).length;
     h += '<h2 class="sec">Zuordnen</h2><div class="card" style="padding-top:0;padding-bottom:0">' +
          '<button class="zeile-btn" data-a="ukZuordnen" data-x="artikel|' + esc(k) + '"><span class="txt"><span class="titel">Lager-Artikel</span><span class="sub">' + (ohneA ? ohneA + " ohne Tag" : "alle haben Tags") + '</span></span>' + SVG_PFEIL + '</button>' +
-         '<button class="zeile-btn" data-a="ukZuordnen" data-x="stueck|' + esc(k) + '"><span class="txt"><span class="titel">Einzelstücke</span><span class="sub">' + (ohneS ? ohneS + " ohne Tag" : "alle haben Tags") + '</span></span>' + SVG_PFEIL + '</button></div>';
+         '<button class="zeile-btn" data-a="ukZuordnen" data-x="stueck|' + esc(k) + '"><span class="txt"><span class="titel">Ausrüstung</span><span class="sub">' + (ohneS ? ohneS + " ohne Tag" : "alle haben Tags") + '</span></span>' + SVG_PFEIL + '</button></div>';
   }
   if(mkDa() && (DB.kategorien || []).some(x => x.buchstabe === k)) h += zielAbschnitt({ buchstabe:k }) + nrMerkmalAbschnitt(k);
   return h;
@@ -619,14 +619,14 @@ function globVerw(g){
            : '<div class="txt"><strong>' + esc(t.name) + '</strong><br><span class="sub">' + txt + ausTxt + '</span></div>') +
          '<button class="btn small" data-a="gzAuf" data-x="' + t.id + '|artikel">zuordnen</button></div>';
   });
-  h += '</div><p class="sub" style="margin:8px 0 0">' + (mgr ? 'Name antippen: umbenennen' + (g === "Marke" ? ' oder zusammenführen' : '') + ', löschen. ' : '') + '„zuordnen“: vielen Artikeln oder Einzelstücken auf einmal geben.</p>' +
+  h += '</div><p class="sub" style="margin:8px 0 0">' + (mgr ? 'Name antippen: umbenennen' + (g === "Marke" ? ' oder zusammenführen' : '') + ', löschen. ' : '') + '„zuordnen“: vielen Artikeln oder Ausrüstungsteilen auf einmal geben.</p>' +
        (diszi ? '' : '<div class="row" style="gap:8px;margin-top:10px"><input type="text" id="ukNeuName" placeholder="' + (g === "Marke" ? "Neue Marke, z. B. Campagnolo" : "Neu, z. B. Winter") + '" style="flex:1">' +
        '<button class="btn primary" data-a="ukNeu" data-x="#' + esc(g) + '">Hinzufügen</button></div>') + '</div>';
   h += diszi
     ? '<p class="sub">Die Disziplinen sind die Radtypen dieses Standorts (außer „Sonstiges“). Eine neue Disziplin entsteht mit einem neuen Radtyp, umbenannt wird beim Radtyp. Ein Teil kann mehrere Disziplinen haben; ohne Disziplin passt es zu allem.</p>'
     : g === "Marke"
-    ? '<p class="sub">Marken setzt das Feld „Marke“ an Artikeln und Einzelstücken. Umbenennen ändert das Feld überall mit. Heißt der neue Name wie eine vorhandene Marke, werden beide zusammengeführt — so lassen sich Schreibweisen wie „shimano“ und „Shimano“ vereinen. Eine Marke, die noch eingetragen ist, lässt sich nicht löschen.</p>'
-    : '<p class="sub">Vergeben im Formular des Artikels bzw. Einzelstücks (unter „Übergreifend“) oder für viele auf einmal über eine Kategorie → Zuordnen.</p>';
+    ? '<p class="sub">Marken setzt das Feld „Marke“ an Artikeln und Ausrüstungsteilen. Umbenennen ändert das Feld überall mit. Heißt der neue Name wie eine vorhandene Marke, werden beide zusammengeführt — so lassen sich Schreibweisen wie „shimano“ und „Shimano“ vereinen. Eine Marke, die noch eingetragen ist, lässt sich nicht löschen.</p>'
+    : '<p class="sub">Vergeben im Formular des Artikels bzw. Ausrüstungsteils (unter „Übergreifend“) oder für viele auf einmal über eine Kategorie → Zuordnen.</p>';
   return h;
 }
 /** Einen Tag vielen Artikeln/Einzelstücken einer Kategorie auf einmal geben oder wegnehmen:
@@ -653,8 +653,8 @@ function ukZuordnenDialog(x){
                     (g.length > 1 ? ' <span class="sub">' + esc(nummernText(g.map(s => s.nummer))) + '</span>' : '') };
     });
   }
-  if(!uzZeilen.length){ toast("In " + kategorieName(k) + " gibt es keine " + (tab === "artikel" ? "Artikel." : "Einzelstücke."), true); return; }
-  let h = '<h3>Zuordnen · ' + esc(kategorieName(k)) + '</h3><p class="sub" style="margin-top:-6px">Tag wählen, dann ' + (tab === "artikel" ? "Lager-Artikel" : "Einzelstücke") + ' an- oder abhaken. Angehakt = hat den Tag.</p>' +
+  if(!uzZeilen.length){ toast("In " + kategorieName(k) + " gibt es keine " + (tab === "artikel" ? "Artikel." : "Ausrüstungsteile."), true); return; }
+  let h = '<h3>Zuordnen · ' + esc(kategorieName(k)) + '</h3><p class="sub" style="margin-top:-6px">Tag wählen, dann ' + (tab === "artikel" ? "Lager-Artikel" : "Ausrüstungsteile") + ' an- oder abhaken. Angehakt = hat den Tag.</p>' +
           '<div class="feld"><span class="lbl">Tag</span><select id="uzZiel" data-c="uzTag">' +
             (gl.length && l.length ? '<optgroup label="' + esc(kategorieName(k)) + '">' : '') + l.map(t => '<option value="' + t.id + '">' + esc(t.name) + '</option>').join("") + (gl.length && l.length ? '</optgroup>' : '') +
             tagGruppenWahl().map(g => { const gl2 = globListe(g).filter(globWaehlbar); return gl2.length ? '<optgroup label="' + g + ' (übergreifend)">' + gl2.map(t => '<option value="' + t.id + '">' + esc(t.name) + '</option>').join("") + '</optgroup>' : ''; }).join("") +
@@ -756,7 +756,7 @@ function gzZeigen(){
   const t = tagNachId(gz.tagId), marke = t.gruppe === "Marke";
   modal('<h3>' + esc(t.name) + ' zuordnen</h3><p class="sub" style="margin-top:-6px">' + esc(t.gruppe) + ' · über alle Kategorien. Angehakt = ' +
         (marke ? 'hat diese Marke. Anhaken setzt das Feld „Marke“, abhaken leert es.' : 'hat den Tag.') + '</p>' +
-        '<div class="feld"><div class="seg">' + segBtn("gzArt", "artikel", "Lager-Artikel", gz.art) + segBtn("gzArt", "stueck", "Einzelstücke", gz.art) + '</div></div>' +
+        '<div class="feld"><div class="seg">' + segBtn("gzArt", "artikel", "Lager-Artikel", gz.art) + segBtn("gzArt", "stueck", "Ausrüstung", gz.art) + '</div></div>' +
         '<div class="feld"><input type="search" id="gzSuche" data-c="gzSuche" placeholder="Name, Nummer, Marke, Tag" value="' + esc(gz.q) + '" autocomplete="off"></div>' +
         '<div id="gzKopf">' + gzKopfHtml() + '</div>' +
         '<div class="liste" id="gzListe" style="max-height:50vh;overflow:auto;margin-bottom:10px">' + gzListeHtml() + '</div>' +
@@ -798,7 +798,7 @@ function exportVerw(){
     '<div style="display:grid;gap:8px"><button class="btn" data-a="export" data-x="bestand">Bestand</button>' +
     '<button class="btn" data-a="export" data-x="buchungen">Alle Buchungen</button>' +
     '<button class="btn" data-a="export" data-x="tickets">Alle Tickets</button>' +
-    '<button class="btn" data-a="export" data-x="stueck">Einzelstücke</button>' +
+    '<button class="btn" data-a="export" data-x="stueck">Ausrüstung</button>' +
     '<button class="btn" data-a="export" data-x="raeder">Räder</button></div></div>';
 }
 
@@ -1026,7 +1026,7 @@ function nrReiheFalsch(s){
 function nrMerkmalAbschnitt(k){
   if(!nrMerkmalDa() || !(DB.kategorien || []).some(x => x.buchstabe === k)) return "";
   const akt = nrMerkmalVon(k), bsp = kuerzel() + "-" + k + "-";
-  let h = '<h2 class="sec">Nummern der Einzelstücke</h2><div class="card">';
+  let h = '<h2 class="sec">Nummern der Ausrüstungsteile</h2><div class="card">';
   if(darf("manager")){
     const l = mkZiele({ buchstabe:k }).map(z => mkMerkmal(z.merkmal_id)).filter(m => m && m.typ !== "janein");
     if(akt && !l.some(m => m.id === akt.id)) l.push(akt);
@@ -1035,7 +1035,7 @@ function nrMerkmalAbschnitt(k){
          l.map(m => '<option value="' + m.id + '"' + (akt && akt.id === m.id ? " selected" : "") + '>' + esc(m.name) + '</option>').join("") + '</select>' +
          (l.length ? '' : '<p class="sub" style="margin:6px 0 0">Dafür zuerst unten ein Merkmal hinzufügen, z. B. „Zähnezahl“.</p>');
   } else h += '<p style="margin:0">' + (akt ? 'Fortlaufend je „' + esc(akt.name) + '“' : 'Eine Reihe für alle') + '</p>';
-  h += '<p class="sub" style="margin:6px 0 0">' + (akt ? 'Neue Einzelstücke heißen z. B. <span class="mono">' + esc(bsp) + '56-01</span>, <span class="mono">' + esc(bsp) + '56-02</span> … und <span class="mono">' + esc(bsp) + '57-01</span> … — der Wert von „' + esc(akt.name) + '“ steht in der Nummer, jeder Wert zählt für sich weiter. Vorhandene Nummern bleiben; im Einzelstück lassen sie sich mit „Nummer anpassen“ einreihen.'
+  h += '<p class="sub" style="margin:6px 0 0">' + (akt ? 'Neue Ausrüstungsteile heißen z. B. <span class="mono">' + esc(bsp) + '56-01</span>, <span class="mono">' + esc(bsp) + '56-02</span> … und <span class="mono">' + esc(bsp) + '57-01</span> … — der Wert von „' + esc(akt.name) + '“ steht in der Nummer, jeder Wert zählt für sich weiter. Vorhandene Nummern bleiben; am Ausrüstungsteil lassen sie sich mit „Nummer anpassen“ einreihen.'
                                                  : 'Mit einem Merkmal (z. B. Zähnezahl) bekommt jeder Wert eine eigene, fortlaufende Nummernreihe: ' + esc(bsp) + '56-01 … und ' + esc(bsp) + '57-01 …') + '</p></div>';
   return h;
 }
@@ -1287,7 +1287,7 @@ function zuordnungFeld(s, neu){
 function stueckForm(nr){
   const s = nr ? (DB.stueck||[]).find(x => x.nummer === nr) : { nummer:"", typ:"", marke:"", detail:"", seriennummer:"", kaufdatum:"", wert:"", notiz:"" };
   if(nr) nrForm = null;
-  modal('<h3>' + (nr ? "Einzelstück bearbeiten · " + esc(nr) : "Neues Einzelstück") + '</h3>' +
+  modal('<h3>' + (nr ? "Ausrüstungsteil bearbeiten · " + esc(nr) : "Neues Ausrüstungsteil") + '</h3>' +
     (nr ? "" : nummernWahl("stueck", 2)) +
     ukBox(nr ? stueckKategorie(nr) : "", nr ? alleTagsVon("stueck", nr) : []) +
     mkBox("stueck", nr ? zielVon("stueck", s) : null, s.merkmale, nr ? stueckKategorie(nr) : "") +
@@ -1311,7 +1311,7 @@ function stueckForm(nr){
    (nummer_aendern). Trainer/Mechaniker dürfen das, solange noch nichts
    gebucht bzw. kein Ticket abgeschlossen ist — sonst der Werkstatt-Manager.
 ----------------------------------------------------------------*/
-const NR_ART_TEXT = { artikel:"Artikel", stueck:"Einzelstück", rad:"Rad" };
+const NR_ART_TEXT = { artikel:"Artikel", stueck:"Ausrüstungsteil", rad:"Rad" };
 function nummerAendernForm(art, alt){
   const r = art === "rad" ? rad(alt) : null;
   if(art === "rad" && !r) return;
@@ -1650,7 +1650,7 @@ const PROT_TABELLEN = { rad:"Rad", stueck:"Teil", sportler:"Sportler", artikel:"
   rechnung:"Rechnung", buchung:"Buchung", lagerort:"Lagerort", konto:"Konto", sperre:"Anmeldesperre", konto_rolle:"Rolle", mitglied:"Mitglied",
   organisation:"Organisation", leihe:"Leihe", leihe_teil:"Leihe", fahrerwechsel:"Fahrerwechsel", partnerschaft:"Partner",
   uebergabe:"Übergabe", kategorie:"Kategorie", tag:"Tag", termin:"Termin", koffer_soll:"Packliste" };
-const PROT_FILTER = [["", "alles"], ["rad,stueck,zuordnung,uebergabe,leihe,leihe_teil,fahrerwechsel", "Räder & Teile"], ["artikel,buchung,koffer_soll,lagerort", "Material"],
+const PROT_FILTER = [["", "alles"], ["rad,stueck,zuordnung,uebergabe,leihe,leihe_teil,fahrerwechsel", "Räder & Teile"], ["artikel,buchung,koffer_soll,lagerort", "Werkstattbedarf"],
   ["ticket", "Tickets"], ["sportler,rechnung", "Sportler & Rechnungen"], ["konto,konto_rolle,mitglied,organisation,sperre", "Team"]];
 let protCache = null;   // { filter, liste, mehr, laedt }
 async function protLaden(mehr){

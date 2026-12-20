@@ -280,9 +280,9 @@ function detailView(id){
   h += fotoKarte(t);
 
   const sa = ticketStuecke(t), eigen = tStuecke(t);
-  h += '<div class="card"><div class="row"><span class="lbl" style="margin:0;flex:1">Einzelstücke' + (t.rad_id ? ' · am Rad und am Ticket' : '') + '</span>' +
+  h += '<div class="card"><div class="row"><span class="lbl" style="margin:0;flex:1">Ausrüstung' + (t.rad_id ? ' · am Rad und am Ticket' : '') + '</span>' +
        (DB.tsDa !== false ? '<button class="btn small" data-a="tsDazu"' + gesperrt + '>+ dazu</button>' : '') + '</div>';
-  if(!sa.length) h += '<p class="sub" style="margin:6px 0 0">' + (istAllgemein(t) ? 'Allgemeines Ticket — bei Bedarf Einzelstücke dazunehmen.' : 'Kein nummeriertes Teil zugeordnet.') + '</p>';
+  if(!sa.length) h += '<p class="sub" style="margin:6px 0 0">' + (istAllgemein(t) ? 'Allgemeines Ticket — bei Bedarf Ausrüstungsteile dazunehmen.' : 'Kein nummeriertes Teil zugeordnet.') + '</p>';
   else {
     h += '<div class="liste" style="margin-top:6px">';
     sa.forEach(s => {
@@ -319,7 +319,7 @@ function detailView(id){
 let tsSuche = "";
 function tsDazuForm(){
   const t = ticket(view.ticket); if(!t) return;
-  modal('<h3>Einzelstück dazunehmen</h3><p class="sub" style="margin-top:-6px">' + esc(tnr(t.id) + " · " + wer(t)) + ' — antippen nimmt es ins Ticket, es wird „zu prüfen“.</p>' +
+  modal('<h3>Ausrüstungsteil dazunehmen</h3><p class="sub" style="margin-top:-6px">' + esc(tnr(t.id) + " · " + wer(t)) + ' — antippen nimmt es ins Ticket, es wird „zu prüfen“.</p>' +
         '<input type="search" data-c="tsSuche" placeholder="Nummer, Typ oder Marke" value="' + esc(tsSuche) + '">' +
         '<div id="tsListe" class="wahl-liste" style="margin-top:8px">' + tsListe(t) + '</div>' +
         '<button class="btn voll" style="margin-top:12px" data-a="modalZu">Fertig</button>');
@@ -330,7 +330,7 @@ function tsListe(t){
   const frei = (DB.stueck||[]).filter(s => s.ort !== "ausgemustert" && eigen.indexOf(s.nummer) < 0 && !s.rad_id &&
                                          (!q || [s.nummer, s.typ, s.marke, s.detail].join(" ").toLowerCase().indexOf(q) >= 0))
     .sort((a, b) => a.nummer.localeCompare(b.nummer, "de", { numeric:true }));
-  if(!frei.length) return '<p class="sub" style="margin:8px 10px">' + (q ? "Nichts gefunden." : "Keine weiteren Einzelstücke ohne Rad.") + '</p>';
+  if(!frei.length) return '<p class="sub" style="margin:8px 10px">' + (q ? "Nichts gefunden." : "Keine weiteren Ausrüstungsteile ohne Rad.") + '</p>';
   const gruppen = {}, reihe = [];
   frei.forEach(s => { const k = serienSchluessel(s); if(!gruppen[k]){ gruppen[k] = []; reihe.push(k); } gruppen[k].push(s); });
   return reihe.map(k => { const g = gruppen[k], s0 = g[0];
@@ -407,8 +407,8 @@ function neuView(){
   if(neu.wahlSuche === undefined) neu.wahlSuche = "";
   // 1. Worum geht es: Rad/Material oder allgemein (ohne Rad, z. B. Werkstatt aufräumen)
   h += '<div class="feld"><span class="lbl">Worum geht es?</span><div class="seg">' +
-       segBtn("nArt", "rad", "Rad / Einzelstück", neu.art) + segBtn("nArt", "allgemein", "Allgemein", neu.art) + '</div></div>';
-  if(allg) h += '<p class="sub" style="margin:-4px 0 12px">Für Aufgaben ohne Rad oder Einzelstück — z. B. Werkstatt aufräumen, Koffer packen, Bestellung einräumen.</p>';
+       segBtn("nArt", "rad", "Rad / Ausrüstung", neu.art) + segBtn("nArt", "allgemein", "Allgemein", neu.art) + '</div></div>';
+  if(allg) h += '<p class="sub" style="margin:-4px 0 12px">Für Aufgaben ohne Rad oder Ausrüstungsteil — z. B. Werkstatt aufräumen, Koffer packen, Bestellung einräumen.</p>';
   else h += '<div class="feld">' + wahlFeld() + '</div>';
   // 2. Was ist los
   h += '<div class="feld"><span class="lbl">' + (allg ? 'Was ist zu tun?' : 'Was ist passiert?') + '</span><textarea data-c="nProblem" placeholder="' +
@@ -519,7 +519,7 @@ function wahlFeld(){
       h += '<p class="sub" style="margin:6px 0 0">' + esc(st.join(", ")) + (st.length === 1 ? ' wird' : ' werden') + ' beim Anlegen auf „zu prüfen“ gesetzt.' +
            (schon.length ? ' <strong style="color:var(--warn)">Schon in einem offenen Ticket: ' + esc(schon.join(", ")) + '.</strong>' : '') + '</p>';
     }
-    if(!neu.pickerOffen) return h + '<button class="btn small" style="margin-top:8px" data-a="nPickerAuf">+ ' + (r ? 'Laufrad / Einzelstück dazu' : 'weiteres Einzelstück') + '</button>';
+    if(!neu.pickerOffen) return h + '<button class="btn small" style="margin-top:8px" data-a="nPickerAuf">+ ' + (r ? 'Laufrad / Ausrüstungsteil dazu' : 'weiteres Ausrüstungsteil') + '</button>';
     h += '<div class="row" style="margin:12px 0 6px"><span class="sub" style="flex:1">Weitere dazu — Nummer antippen wählt sie an oder ab.</span><button class="btn small" data-a="nPickerZu">Liste zu</button></div>';
   }
   return h + '<div class="row" style="gap:8px"><button class="btn small" data-a="scan" data-x="neuRad">Scannen</button>' +
@@ -554,7 +554,7 @@ function wahlListe(){
   if(q){
     // Suche: alle passenden Einzelstücke, auch die an einem Rad
     const treffer = aktiv.filter(s => passt([s.nummer, s.typ, s.marke, s.detail, s.rad_id ? ((rad(s.rad_id)||{}).fahrer || "") : ""].join(" ")));
-    if(treffer.length) h += '<div class="wahl-kopf">Einzelstücke · ' + treffer.length + '</div>' + wahlSerien(treffer);
+    if(treffer.length) h += '<div class="wahl-kopf">Ausrüstung · ' + treffer.length + '</div>' + wahlSerien(treffer);
     return h || '<p class="sub" style="margin:8px 10px">Nichts gefunden.</p>';
   }
 
@@ -562,7 +562,7 @@ function wahlListe(){
   // stehen zugeklappt nach Kategorie, damit die Liste kurz bleibt.
   const lose = aktiv.filter(s => !s.rad_id);
   if(lose.length){
-    h += '<div class="wahl-kopf">Einzelstücke ohne Rad · ' + lose.length + (neu.stuecke.length ? ' · ' + neu.stuecke.length + ' gewählt' : '') + '</div>';
+    h += '<div class="wahl-kopf">Ausrüstung ohne Rad · ' + lose.length + (neu.stuecke.length ? ' · ' + neu.stuecke.length + ' gewählt' : '') + '</div>';
     const kats = {};
     lose.forEach(s => (kats[stueckKategorie(s.nummer)] = kats[stueckKategorie(s.nummer)] || []).push(s));
     Object.keys(kats).sort().forEach(k => {
@@ -613,7 +613,7 @@ function neuStueckWaehlen(nr, ohneRender){
     return false;
   }
   if(neu.stuecke.indexOf(nr) < 0){
-    if(neu.stuecke.length && DB.tsDa === false){ toast("Mehrere Einzelstücke je Ticket gehen erst nach dem Datenbank-Update 12.0.0.", true); return false; }
+    if(neu.stuecke.length && DB.tsDa === false){ toast("Mehrere Ausrüstungsteile je Ticket gehen erst nach dem Datenbank-Update 12.0.0.", true); return false; }
     neu.stuecke.push(nr);
   }
   if(s.rad_id && !neu.rad){
@@ -683,7 +683,7 @@ function anfrageKarte(t, gesperrt){
 }
 async function ticketAnlegen(anfrage){
   const allg = neu.art === "allgemein";
-  if(!allg && !neu.rad && !neu.stuecke.length){ toast("Erst ein Rad oder Einzelstück wählen — oder oben „Allgemein“.", true); return; }
+  if(!allg && !neu.rad && !neu.stuecke.length){ toast("Erst ein Rad oder Ausrüstungsteil wählen — oder oben „Allgemein“.", true); return; }
   if(!neu.problem.trim()){ toast(allg ? "Bitte kurz beschreiben, was zu tun ist." : "Bitte kurz beschreiben, was ist.", true); return; }
   const op = { p_rad:(!allg && neu.rad) || null, p_problem:neu.problem.trim(), p_fahrbereit:neu.fahrbereit,
     p_soll_fertig:neu.soll_fertig, p_naechstmoeglich:neu.naechstmoeglich, p_anlass:neu.anlass || null,

@@ -177,8 +177,8 @@ const A = {
     const st = (DB.stueck||[]).filter(s => s.ort === o.name).map(s => s.nummer);
     if(da.length || st.length){
       alert(o.name + " lässt sich nicht löschen: Dort " + (da.length ? "liegt " + da.slice(0, 3).join(", ") + (da.length > 3 ? " u. a." : "") : "") +
-            (da.length && st.length ? " und " : "") + (st.length ? "liegen Einzelstücke (" + st.slice(0, 3).join(", ") + ")" : "") +
-            ".\n\nGebuchte Orte bleiben für die Buchungsgeschichte erhalten. Zum Aufräumen: Bestand umbuchen oder per Inventur auf 0 setzen, Einzelstücke umlagern, dann „aktiv“ ausschalten — der Ort verschwindet aus allen Listen.");
+            (da.length && st.length ? " und " : "") + (st.length ? "liegen Ausrüstungsteile (" + st.slice(0, 3).join(", ") + ")" : "") +
+            ".\n\nGebuchte Orte bleiben für die Buchungsgeschichte erhalten. Zum Aufräumen: Bestand umbuchen oder per Inventur auf 0 setzen, Ausrüstungsteile umlagern, dann „aktiv“ ausschalten — der Ort verschwindet aus allen Listen.");
       return;
     }
     if(!confirm(o.name + " löschen?" + (o.art === "koffer" ? " Packliste und Termin-Zuordnung gehen mit." : ""))) return;
@@ -994,7 +994,7 @@ const A = {
       // Marke: über die Datenbank, damit das Feld „Marke“ mitzieht (und zusammenführen geht)
       const ziel = globListe("Marke").find(y => y.id !== t.id && y.name.toLowerCase() === n.toLowerCase());
       if(ziel){
-        const z = tagAnzahl(t.id), betr = [z.a ? z.a + " Artikel" : "", z.s ? z.s + (z.s === 1 ? " Einzelstück" : " Einzelstücke") : ""].filter(Boolean).join(" und ");
+        const z = tagAnzahl(t.id), betr = [z.a ? z.a + " Artikel" : "", z.s ? z.s + (z.s === 1 ? " Ausrüstungsteil" : " Ausrüstungsteile") : ""].filter(Boolean).join(" und ");
         if(!confirm("„" + ziel.name + "“ gibt es schon. „" + t.name + "“ damit zusammenführen?" + (betr ? "\n\n" + betr + " bekommen die Marke „" + ziel.name + "“." : ""))) return;
         if(view.lGt === String(t.id)) view.lGt = String(ziel.id);
         if(view.invGt === String(t.id)) view.invGt = String(ziel.id);
@@ -1012,7 +1012,7 @@ const A = {
     if(t.gruppe === "Marke" && (n.a || n.s)){ toast("„" + t.name + "“ ist noch eingetragen — erst dort ändern oder mit einer anderen Marke zusammenführen.", true); return; }
     if(view.lGt === String(t.id)) view.lGt = "";
     if(view.invGt === String(t.id)) view.invGt = "";
-    const betr = [n.a ? n.a + " Artikel" : "", n.s ? n.s + (n.s === 1 ? " Einzelstück" : " Einzelstücke") : ""].filter(Boolean).join(" und ");
+    const betr = [n.a ? n.a + " Artikel" : "", n.s ? n.s + (n.s === 1 ? " Ausrüstungsteil" : " Ausrüstungsteile") : ""].filter(Boolean).join(" und ");
     if(!confirm("„" + t.name + "“ löschen?" + (betr ? "\n\n" + betr + " verlieren nur diesen Tag, sonst bleibt alles wie es ist." : ""))) return;
     if(view.lUk === String(t.id)) view.lUk = "";
     if(view.invUk === String(t.id)) view.invUk = "";
@@ -1242,7 +1242,7 @@ const C = {
   katNrMk: (v, x) => {
     const m = v ? mkMerkmal(v) : null;
     aktion(() => aendern("kategorie", "buchstabe=eq." + encodeURIComponent(x), { nummer_merkmal_id:m ? m.id : null }),
-           m ? "Neue Einzelstücke: Nummer je „" + m.name + "“" : "Wieder eine Nummernreihe für alle");
+           m ? "Neue Ausrüstungsteile: Nummer je „" + m.name + "“" : "Wieder eine Nummernreihe für alle");
   },
   etVorlage: v => {
     const vo = vorlage(v), f = $("etStartFeld"), i = $("etStart"), c = $("etCodeFeld"), mc = $("etMitCodeFeld"), cb = $("etMitCode");

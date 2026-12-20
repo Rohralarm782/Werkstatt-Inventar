@@ -383,22 +383,22 @@ function katZuSpeichern(l, key){ try{ localStorage.setItem(key || "wInvKatZu", J
 /** Einzelstücke endgültig löschen — gedacht für Fehleingaben. Ausgemusterte Teile besser auf „ausgemustert“ setzen. */
 function stueckeLoeschen(nummern){
   if(!nummern.length) return;
-  const text = nummern.length === 1 ? nummern[0] : nummern.length + " Einzelstücke (" + nummernText(nummern) + ")";
+  const text = nummern.length === 1 ? nummern[0] : nummern.length + " Ausrüstungsteile (" + nummernText(nummern) + ")";
   if(!confirm(text + " endgültig löschen?\n\nNur für Fehleingaben. Teile, die es gab und die weg sind, besser auf Ort „ausgemustert“ setzen — dann bleibt nachvollziehbar, was mit ihnen war.")) return;
   aktion(async () => {
     let weg;
     try{ weg = await rest("/stueck?nummer=in.(" + nummern.map(encodeURIComponent).join(",") + ")", { method:"DELETE", headers:{ Prefer:"return=representation" } }); }
-    catch(e){ if(/foreign key|ticket/i.test(e.message)) throw new Error("Zu diesem Einzelstück gibt es Tickets — statt löschen auf Ort „ausgemustert“ setzen."); throw e; }
+    catch(e){ if(/foreign key|ticket/i.test(e.message)) throw new Error("Zu diesem Ausrüstungsteil gibt es Tickets — statt löschen auf Ort „ausgemustert“ setzen."); throw e; }
     if(!weg || !weg.length) throw new Error("Nichts gelöscht.");
     return weg.length;
-  }, n => (n === 1 ? text : n + " Einzelstücke") + " gelöscht");
+  }, n => (n === 1 ? text : n + " Ausrüstungsteile") + " gelöscht");
 }
 
 function inventarView(){
   const gesperrt = offline ? " disabled" : "";
   if(!view.serieOffen) view.serieOffen = {};
   let h = '<div class="row wrapr" style="gap:8px;margin-bottom:10px">' +
-          '<button class="btn" data-a="stueckNeu"' + gesperrt + '>+ Neues Einzelstück</button>' +
+          '<button class="btn" data-a="stueckNeu"' + gesperrt + '>+ Neues Ausrüstungsteil</button>' +
           (drucklisteAnzahl() ? '<button class="btn warnwahl" data-a="zurDruckliste">Druckliste · ' + drucklisteAnzahl() + '</button>' : '') + '</div>';
 
   const roh = DB.stueck || [], qRoh = view.suche.toLowerCase().trim();
@@ -413,7 +413,7 @@ function inventarView(){
   h += sortZeile("inv", "Kategorie");
   const liste = katFilterAnwenden("inv", gesucht);
   const ausKnopf = nAus ? '<p style="text-align:center;margin-top:14px"><button class="btn small link" data-a="zeigAus">' + (view.zeigAus ? "ausgemusterte ausblenden" : "ausgemusterte zeigen (" + nAus + ")") + '</button></p>' : '';
-  if(!liste.length) return h + '<div class="leer">' + (alle.length ? "Nichts gefunden." : roh.length ? "Nur ausgemusterte Einzelstücke vorhanden." : "Noch keine Einzelstücke erfasst.") + '</div>' + ausKnopf;
+  if(!liste.length) return h + '<div class="leer">' + (alle.length ? "Nichts gefunden." : roh.length ? "Nur ausgemusterte Ausrüstung vorhanden." : "Noch keine Ausrüstung erfasst.") + '</div>' + ausKnopf;
 
   // Serien bilden — Reihenfolge: Kategorie, erster Tag, kleinste Nummer (Standard),
   // sonst nach Nummer bzw. neuester Änderung in der Serie

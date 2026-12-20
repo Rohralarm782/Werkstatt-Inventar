@@ -13,6 +13,12 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"22.19.0", datum:"2026-12-20", titel:"Neue Namen", punkte:[
+    { art:"neu", fuer:"team", titel:"„Bedarf“ statt „Material“",
+      text:"Der Bereich unten heißt jetzt kurz „Bedarf“, als Überschrift „Werkstattbedarf“: Lager, Bekleidung, Bestellen und Inventur wie bisher." },
+    { art:"neu", fuer:"alle", titel:"„Ausrüstung“ statt „Einzelstücke“",
+      text:"Nummerierte Teile wie Laufräder oder Rahmen heißen jetzt Ausrüstung bzw. Ausrüstungsteil. Unter Räder & Teile steht dafür „Ausrüstung“." }
+  ]},
   { version:"22.18.0", datum:"2026-12-20", titel:"Erste Schritte", punkte:[
     { art:"neu", fuer:"manager", titel:"Einrichtungstour",
       text:"Neue Werkstätten führt die App in sechs Schritten zum Start: Lagerorte, erstes Rad, erstes Einzelstück (z. B. ein Laufrad), Material, Team und erstes Ticket. Den Fortschritt seht ihr oben in den Tickets, alle Schritte unter Mehr › Erste Schritte." },

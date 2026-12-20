@@ -11,7 +11,7 @@ function materialView(){
   if(view.artikel && artikel(view.artikel)) return artikelSeite(view.artikel);   // Artikel-Seite (ab 21.14.0)
   view.artikel = null;
   const nb = bestellBedarf().filter(x => x.rest > 0).length;
-  let h = '<div class="seg" style="margin-bottom:12px">';
+  let h = '<h2 class="sec" style="margin-top:4px">Werkstattbedarf</h2><div class="seg" style="margin-bottom:12px">';   // Name ab 22.19.0 (Menü „Bedarf“)
   h += segBtn("mat", "lager", "Lager", view.mat);
   if(kleiderOrte().length || view.mat === "kleidung") h += segBtn("mat", "kleidung", "Bekleidung", view.mat);
   h += segBtn("mat", "bestellen", "Bestellen" + (nb ? " · " + nb : ""), view.mat);
@@ -203,7 +203,7 @@ async function artikelBuchungenLaden(code){
 function artikelSeite(code){
   const a = artikel(code), b = bestand(code), leistung = a.art === "Pauschale", wm = istWMat(code) && !leistung;
   const gesperrt = offline ? " disabled" : "";
-  let h = '<button class="btn small zurueck" data-a="artikelZu">← Material</button>';
+  let h = '<button class="btn small zurueck" data-a="artikelZu">← Werkstattbedarf</button>';
   h += '<h2 class="seitentitel">' + esc(a.name) + (a.aktiv === false ? ' <span class="chip grau">inaktiv</span>' : '') + '</h2>';
   h += '<p class="sub" style="margin:0 0 10px">' + esc(code) + ' · ' + esc(kategorieName(stueckKategorie(code))) + (leistung ? ' · Leistung' : wm ? ' · Werkstattmaterial' : '') +
        tagChips(alleTagsVon("artikel", code)) + mkZeile(a) + '</p>';
@@ -516,7 +516,7 @@ function kofferDetail(ort){
   h += '</select></div></div>';
   const st = (DB.stueck||[]).filter(s => s.ort === ort);
   if(st.length){
-    h += '<h2 class="sec">Einzelstücke im Koffer</h2><div class="card">';
+    h += '<h2 class="sec">Ausrüstung im Koffer</h2><div class="card">';
     st.forEach(s => h += '<div class="sub" style="color:var(--ink)">' + esc(s.nummer) + ' · ' + esc(s.typ) + '</div>');
     h += '</div>';
   }

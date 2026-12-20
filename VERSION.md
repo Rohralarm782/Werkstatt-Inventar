@@ -1,8 +1,8 @@
 # Version
 
-**22.18.0** — 20.12.2026
+**22.19.0** — 20.12.2026
 
-Einrichtungstour für neue Werkstätten (sechs Schritte, mit Einzelstück) und Mini-Tour für neue Sportler und Mechaniker (Testumgebung, ohne Migration).
+Neue Namen: „Material“ heißt im Menü „Bedarf“ (Überschrift „Werkstattbedarf“), „Einzelstücke“ heißen „Ausrüstung“ bzw. „Ausrüstungsteil“ (Testumgebung, ohne Migration).
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -24,6 +24,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.19.0 | 20.12.2026 | Umbenennung (Entscheidung Hauke 20.12.): Reiter „Material“ → „Bedarf“, Seitenüberschrift und Tour „Werkstattbedarf“ (Zurück-Knopf, Protokoll-Filter, Hinweise „Bedarf → Bekleidung“); „Einzelstücke“ → „Ausrüstung“ als Bereichsname (Räder & Teile, Kategorien, Export, Ticket, Koffer, Sportler „Meine Ausrüstung“), einzelne Teile „Ausrüstungsteil(e)“. Nur Texte der App; Meldungen aus der Datenbank, Code-Namen, Exportdatei-Spalten und Einträge alter Versionen unter „Was ist neu?“ bleiben. Ohne Migration |
 | 22.18.0 | 20.12.2026 | Einrichtungstour (Wunsch Hauke 18./20.12., Mockup 19.12.): neue Datei js/tour.js. Nach „Neue Werkstatt anmelden“ Willkommen mit sechs Schritten (Lagerorte prüfen, erstes Rad, Einzelstück z. B. Laufrad, Material, Team, erstes Ticket); Fortschrittskarte oben in den Tickets (ausblendbar), Mehr › Erste Schritte; „Zeigen“ springt zur Stelle und hebt den Knopf mit Sprechblase hervor; Schritte gelten erst als erledigt, wenn es das Angelegte gibt (Lagerorte und Team per „Passt so“), am Ende Fertig-Fenster mit Tipps. Mini-Tour mit drei Hinweisen für neue Konten (noch nie „Was ist neu?“ gesehen): Sportler (Problem melden, Stand, Konto) bzw. Werkstatt (Neues Ticket, „Ich“, Scanner). Stand nur im Browser (localStorage wTour), keine Migration |
 | 22.17.0 | 20.12.2026 | Verleihen Teil 2 (Wunsch Hauke 20.12.): Einzelstücke ohne Rad verleihen (leihe_anbieten mit p_stuecke, nur an Partner; „Verleihen …“ am Stück, Hinweis „verliehen an …“ mit Zurückholen); eigene Teile des Entleihers am Leihrad (Karte „Eigene Teile am Rad“, gehen bei Rückgabe melden/bestätigen zurück in seine Werkstatt, leihe_teile_abbauen); Ticket an den Eigentümer abgeben (ticket_an_eigentuemer: neues bestätigtes Ticket beim Eigentümer, Anfrage an dessen Zuständigen, eigenes storniert mit ticket.abgegeben_an); Tickets der Gegenseite in beiden Richtungen sichtbar; Eigentum übertragen (eigentum_anbieten/eigentum_annehmen, Status „uebertragen“, Räder samt Teilen und Einzelstücke wechseln Standort/Organisation und bekommen das neue Kürzel, alte Nummern bleiben über code_alt scanbar, Fahrer wird ausgetragen); Push: Rückgabe-Erinnerung zwei Tage vorher an die Manager des Entleihers (push_leihe_faellig) und neue Werkstatt an den Gesamt-Admin (push_org_neu_faellig). Migration 22.17.0 |
 | 22.16.1 | 20.12.2026 | Sicherheit S2 (Wunsch Hauke 20.12.): email_nachweis lehnt Neon-Auth-Nutzer mit Passwort ab (Schutz davor, dass jemand eine fremde Adresse vorab mit Passwort registriert und sich nach deren Bestätigung damit anmeldet); entfernt dabei das Passwort und beendet alle Sitzungen dieses Nutzers, der nächste Code klappt. Neon Auth im Branch test: Google aus, Passwort-Anmeldung nur mit bestätigter E-Mail. Migration 22.16.1 |

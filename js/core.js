@@ -567,7 +567,7 @@ function ticketObjekt(t){
   if(t.rad_id) teile.push(radName(t.rad_id));
   const st = tStuecke(t);
   if(st.length && (t.rad_id || t.fahrer_id)) teile.push(st.length === 1 ? stueckText(st[0]) : st.join(", "));
-  if(!t.rad_id && !t.fahrer_id) teile.push(st.length > 1 ? st.join(", ") : "Einzelstück");
+  if(!t.rad_id && !t.fahrer_id) teile.push(st.length > 1 ? st.join(", ") : "Ausrüstungsteil");
   return teile.join(" · ");
 }
 /** Offenes Ticket zu einem Einzelstück (nur offene stehen in DB.tickets). */

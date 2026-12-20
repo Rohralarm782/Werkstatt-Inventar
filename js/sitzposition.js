@@ -239,7 +239,7 @@ function sitzSeite(radId){
   // Montierter Lenker mit Jig-Haken
   const st = sp.lenker[sp.modus];
   h += '<div class="card"><span class="lbl">' + (sp.modus === "tt" ? "Montierter Aufsatz" : "Lenker") + '</span><strong>' + esc(spLenkerName(st, sp.modus)) + '</strong>' +
-       (sp.modus === "bahn" && !st ? '<p class="sub" style="margin:2px 0 0">Ein Einzelstück mit Tag „Lenker“ am Rad ersetzt den Standard-Lenker.</p>' : '') +
+       (sp.modus === "bahn" && !st ? '<p class="sub" style="margin:2px 0 0">Ein Ausrüstungsteil mit Tag „Lenker“ am Rad ersetzt den Standard-Lenker.</p>' : '') +
        '<label class="sp-jig"><input type="checkbox" data-spjig="1"' + (sp.jig[sp.modus] ? " checked" : "") + aus + '>' +
        '<span><strong>Lenker am Laserjig bestätigt</strong><span class="sub" id="spJigHinweis" style="display:block">' + spJigHinweis() + '</span></span></label></div>';
   // Grafik (bleibt beim Scrollen oben) und Prüf-Hinweise

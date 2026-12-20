@@ -172,7 +172,7 @@ function leihStueckForm(nr){
   const s = stueckNr(nr); if(!s) return;
   let h = '<h3>Verleihen</h3><p class="sub" style="margin-top:-6px">' + esc(s.nummer + " · " + s.typ + (s.marke ? " · " + s.marke : "")) + '</p>';
   if(!partnerCache.length)
-    return modal(h + '<p class="sub">Einzelstücke verleiht ihr an Partner-Werkstätten. Verbindet euch zuerst (Mehr › Partner) oder verleiht ein Rad per Link.</p><button class="btn voll" data-a="modalZu">Schließen</button>');
+    return modal(h + '<p class="sub">Ausrüstungsteile verleiht ihr an Partner-Werkstätten. Verbindet euch zuerst (Mehr › Partner) oder verleiht ein Rad per Link.</p><button class="btn voll" data-a="modalZu">Schließen</button>');
   h += '<div class="feld"><span class="lbl">An</span><select id="leihPartner">' + partnerCache.map(p => '<option value="' + p.id + '">' + esc(p.name) + ' (' + esc(p.kuerzel) + ')</option>').join("") + '</select></div>';
   const kat = stueckKategorie(nr);
   const weitere = (DB.stueck || []).filter(x => x.nummer !== nr && !x.rad_id && !x.sportler_id && x.ort !== "ausgemustert" && stueckKategorie(x.nummer) === kat && !stueckLeihe(x.nummer));
@@ -322,7 +322,7 @@ Object.assign(A, {
   eigentumAnbieten: x => {
     const l = leihListe().find(y => y.id === Number(x));
     modal('<h3>Eigentum übertragen?</h3><p class="sub">' + esc(l ? leihRaederText(l) : "") + '</p>' +
-          '<p class="sub">Nimmt ' + esc(l ? l.partner : "der Partner") + ' an, gehört alles danach dem Partner: Räder mit den Teilen daran und die Einzelstücke wandern zu ihm, bekommen sein Kürzel und verschwinden bei euch. Der Fahrer wird ausgetragen. Erledigte Tickets und Übergaben bleiben bei euch im Verlauf.</p>' +
+          '<p class="sub">Nimmt ' + esc(l ? l.partner : "der Partner") + ' an, gehört alles danach dem Partner: Räder mit den Teilen daran und die Ausrüstungsteile wandern zu ihm, bekommen sein Kürzel und verschwinden bei euch. Der Fahrer wird ausgetragen. Erledigte Tickets und Übergaben bleiben bei euch im Verlauf.</p>' +
           '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="eigentumAnbietenOk" data-x="' + esc(x) + '">Anbieten</button></div>');
   },
   eigentumAnbietenOk: x => leihAktion("eigentum_anbieten", { p_leihe:Number(x), p_ja:true }, "Angeboten — der Partner entscheidet"),

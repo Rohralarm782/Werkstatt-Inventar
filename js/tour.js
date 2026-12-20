@@ -23,12 +23,12 @@ const TOUR_SCHRITTE = [
     text:"Legt euer erstes Rad an: Typ, Bezeichnung, Fahrer. Die Nummer schlägt die App vor, das QR-Etikett druckt ihr später.",
     gehe:() => { view.tab = "raeder"; view.rt = "raeder"; view.rad = null; view.suche = ""; },
     fertig:() => (DB.raeder || []).some(r => !(r.leihe && r.leihe.richtung === "geliehen")) },
-  { id:"stueck", titel:"Einzelstück anlegen (z. B. Laufrad)", ziel:'[data-a="stueckNeu"]',
-    text:"Einzelstücke sind Teile mit eigener Nummer, z. B. ein Laufrad oder ein Rahmen. Legt eins an. Danach könnt ihr es an ein Rad bauen, einem Sportler geben oder verleihen.",
+  { id:"stueck", titel:"Ausrüstung anlegen (z. B. Laufrad)", ziel:'[data-a="stueckNeu"]',
+    text:"Zur Ausrüstung gehören Teile mit eigener Nummer, z. B. ein Laufrad oder ein Rahmen. Legt ein Teil an. Danach könnt ihr es an ein Rad bauen, einem Sportler geben oder verleihen.",
     gehe:() => { view.tab = "raeder"; view.rt = "teile"; view.rad = null; view.suche = ""; },
     fertig:() => (DB.stueck || []).length > 0 },
-  { id:"material", titel:"Material ins Lager", ziel:'[data-a="artikelNeu"]',
-    text:"Legt einen Artikel an, z. B. Schläuche oder Kettenöl. Den Bestand bucht ihr danach unter Material › Zugang.",
+  { id:"material", titel:"Werkstattbedarf anlegen", ziel:'[data-a="artikelNeu"]',
+    text:"Legt einen Artikel an, z. B. Schläuche oder Kettenöl. Den Bestand bucht ihr danach unter Bedarf am Artikel mit „Zugang“.",
     gehe:() => { view.tab = "mehr"; view.mehr = "artikel"; },
     fertig:() => (DB.artikel || []).length > 0 },
   { id:"team", titel:"Team einladen", ziel:'[data-a="kontNeu"]', selbst:true,
@@ -41,7 +41,7 @@ const TOUR_SCHRITTE = [
 ];
 const TOUR_MINI = {
   sportler:[
-    { ziel:'#app [data-a="spProblem"]', titel:"Problem melden", text:"Ist etwas an deinem Rad oder Material, tippst du hier. Die Werkstatt bekommt ein Ticket." },
+    { ziel:'#app [data-a="spProblem"]', titel:"Problem melden", text:"Ist etwas an deinem Rad oder deiner Ausrüstung, tippst du hier. Die Werkstatt bekommt ein Ticket." },
     { ziel:"#app .card .chip", titel:"Stand auf einen Blick", text:"Hier siehst du, ob alles in Ordnung ist oder ein Ticket offen ist. Ist es erledigt, steht es unten unter „Meine Tickets“." },
     { ziel:"#wer", titel:"Dein Konto", text:"Über deinen Namen oben: Benachrichtigungen, Passwort und Abmelden." }
   ],
@@ -49,7 +49,7 @@ const TOUR_MINI = {
     { ziel:'#app [data-a="tab"][data-x="neu"]', titel:"Neues Ticket", text:"Hier legst du eine Reparatur an: Rad oder Teil wählen, Problem beschreiben, fertig.",
       gehe:() => { view.tab = "tickets"; view.ticket = null; view.filter = "offen"; } },
     { ziel:'#app [data-a="filter"][data-x="ich"]', titel:"Deine Tickets", text:"„Ich“ zeigt, was du übernommen hast und was dir angeboten wurde. Angebote nimmst du an oder lehnst sie ab." },
-    { ziel:"#scanBtn", titel:"Scannen", text:"QR-Code an Rad, Teil oder Regal scannen öffnet es direkt. Auch zum Buchen von Material." }
+    { ziel:"#scanBtn", titel:"Scannen", text:"QR-Code an Rad, Teil oder Regal scannen öffnet es direkt. Auch zum Buchen von Werkstattbedarf." }
   ]
 };
 

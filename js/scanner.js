@@ -133,7 +133,7 @@ function scanTreffer(ziel, code, nachgeschlagen){
   if(ziel === "global") return scanErgebnis(code);
   if(mRad && ziel !== "neuRad" && ziel !== "neuStueck"){ piep(false); toast("Das ist der QR-Code von Rad " + code + " — oben mit dem Scan-Knopf scannen.", true); return; }
   if(ziel === "neuStueck" || (ziel === "neuRad" && stueckNr(code) && !rad(code))){
-    if(!stueckNr(code)){ piep(false); toast("Unbekanntes Einzelstück: " + code, true); return; }
+    if(!stueckNr(code)){ piep(false); toast("Unbekanntes Ausrüstungsteil: " + code, true); return; }
     neu.wahlSuche = ""; if(neuStueckWaehlen(code, true)) toast(code + " gewählt"); render(); return;
   }
   if(ziel === "neuRad"){
@@ -173,7 +173,7 @@ function scanErgebnis(code){
   const st = !r && stueckNr(code), a = !r && !st && artikel(code);
   if(a) return artikelMenue(code, true);
   if(!r && !st){ piep(false); toast("Unbekannter Code: " + code, true); return; }
-  let h = '<span class="lbl">Erkannt: ' + (r ? "Rad" : "Einzelstück") + '</span>';
+  let h = '<span class="lbl">Erkannt: ' + (r ? "Rad" : "Ausrüstungsteil") + '</span>';
   if(r){
     const tk = (DB.tickets||[]).filter(t => t.rad_id === r.id);
     h += '<h3 style="margin:0">' + esc(r.fahrer || r.bezeichnung) + '</h3><p class="sub" style="margin:2px 0 12px">' + esc(r.id + " · " + r.bezeichnung) + (tk.length ? ' · ' + tk.length + ' offene' + (tk.length === 1 ? 's Ticket' : ' Tickets') : '') + '</p>';

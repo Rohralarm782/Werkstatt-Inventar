@@ -820,7 +820,7 @@ function sportlerView(){
   // Zugeordnetes Material (ab 21.5.0; ab 21.11.0 auch Teile an den eigenen Rädern), z. B. Laufräder in der Laufradtasche
   const ich = ICH && ICH.sportler_id, fest = ich ? (DB.stueck || []).filter(x => stueckSportlerId(x) === ich && x.ort !== "ausgemustert") : [];
   if(fest.length){
-    h += '<h2 class="sec">Mein Material</h2><div class="card liste">';
+    h += '<h2 class="sec">Meine Ausrüstung</h2><div class="card liste">';
     fest.forEach(x => {
       const n = spOffeneTickets("stueck:" + x.nummer).length;
       const st = n ? '<span class="chip warn">' + (n === 1 ? 'Ticket offen' : n + ' Tickets offen') + '</span>' : x.zustand === "defekt" ? '<span class="chip alarm">defekt</span>' : x.zustand === "zu prüfen" ? '<span class="chip warn">wird geprüft</span>' : '<span class="chip ok">ok</span>';
@@ -828,7 +828,7 @@ function sportlerView(){
            esc([anzeigeNummer(x.nummer), x.detail, x.rad_id ? "am Rad " + ((rad(x.rad_id) || {}).bezeichnung || x.rad_id) : x.ort].filter(Boolean).join(" · ")) + '</span></div>' + st +
            (n < SPORTLER_TICKETS_JE_ZIEL ? '<button class="btn small' + (n ? '' : ' rot') + '" data-a="spProblem" data-x="stueck:' + esc(x.nummer) + '">Problem melden</button>' : '') + '</div>';
     });
-    h += '</div><p class="sub">Offene Tickets zu deinem Material stehen unten unter „Meine Tickets“.</p>';
+    h += '</div><p class="sub">Offene Tickets zu deiner Ausrüstung stehen unten unter „Meine Tickets“.</p>';
   }
   h += spPushKarte();
   const leih = (DB.ausgeliehen || []).filter(z => num(z.menge) > 0);
