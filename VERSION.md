@@ -1,16 +1,18 @@
 # Version
 
-**22.20.2** — 20.12.2026
+**22.20.3** — 20.12.2026
 
-Neues Symbol für den Reiter „Bedarf“: geschwungene Fahrradkette statt Paket.
+„Was ist neu?“ aufgeräumt: nur noch neue Funktionen, keine Fixes, Umbenennungen und Kleinigkeiten.
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
 `?v=…`-Angaben an den eingebundenen Dateien auf die neue Version setzen,
 damit Browser keine alten Dateien aus dem Zwischenspeicher mischen.
-Bei neuen X.Y.0-Versionen außerdem oben in `js/neuigkeiten.js` einen Eintrag
-für „Was ist neu?“ ergänzen (für Nutzer geschrieben, ohne Technik). Patches
-(X.Y.Z mit Z > 0) bekommen keinen Eintrag und lösen kein Fenster aus.
+Bringt eine X.Y.0-Version echte neue Funktionen, die man sonst leicht übersieht,
+oben in `js/neuigkeiten.js` einen Eintrag für „Was ist neu?“ ergänzen (für Nutzer
+geschrieben, ohne Technik). Keinen Eintrag für Fixes, Patches, Umbenennungen,
+Textänderungen, Fristen oder kleine Anpassungen (Vorgabe Hauke 20.12.2026).
+Patches (X.Y.Z mit Z > 0) bekommen nie einen Eintrag und lösen kein Fenster aus.
 
 Nummernschema (ab 20.1.0 bewusst sparsamer):
 
@@ -24,6 +26,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.20.3 | 20.12.2026 | „Was ist neu?“ aufgeräumt (Wunsch Hauke 20.12.): nur noch echte neue Funktionen. Entfernt: Eintrag 22.19.0 (Umbenennung Bedarf/Ausrüstung), 21.2.0 (Tempo, Schriften), 21.1.0 (Tags aufgeräumt) sowie Einzelpunkte zu Sperrzeit/PIN-Frist (22.13.0), Etiketten bleiben gültig (22.14.0), Übergaben im Protokoll (22.6.0), Impressum (22.4.0), Mehr neu sortiert und Rennen-Hinweis (21.14.0), Puffer (21.12.0), kürzere Etikettnummern und Sportler-Material-Tickets (21.6.0), Packliste-Fix (21.5.0). Text 22.18.0 auf neue Namen. Regel in VERSION.md und js/neuigkeiten.js geschärft. Ohne Migration |
 | 22.20.2 | 20.12.2026 | Symbol Reiter „Bedarf“ (Wahl Hauke 20.12., Variante T5): geschwungene Fahrradkette (drei Außenlaschen, Innenlaschen, sechs Rollen) statt Paket, passt zu Ersatzteilen und Verbrauchszeug wie Kettenöl. Nur index.html, ohne Migration. Unabhängig von 22.20.1 gebaut (Grundlage 22.20.0) |
 | 22.20.0 | 20.12.2026 | Deutsche Anmelde-Mails (Entscheidung Hauke 20.12.): neue Neon Function funktionen/anmeldemail/index.mjs empfängt die Neon-Auth-Webhooks send.otp und send.magic_link, prüft die Signatur (Ed25519, JWKS) und verschickt die Mail mit deutschem Text (Anmelden, E-Mail bestätigen, Passwort vergessen) über Resend, Absender Teamschrauber Werkstatt <noreply@teamschrauber.de>. Im Neon-Branch test bereitgestellt, Webhook noch AUS (wird erst nach verifizierter Domain und eingetragenem RESEND_API_KEY aktiviert). App unverändert, ohne Migration |
 | 22.19.1 | 20.12.2026 | Wunsch Hauke 20.12.: Übergangsfrist für alte PINs bis Ende Februar (anmelden lehnt PINs erst ab 01.03.2027 ab, Meldung „seit dem 1. März 2027“); Text im „Was ist neu?“-Eintrag 22.13.0 angepasst. Migration 22.19.1 |

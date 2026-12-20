@@ -4,24 +4,21 @@
    Konto auf dem Gerät (localStorage „wNeuGesehen“: { konto_id: Version }).
    Alle Neuigkeiten: unten bei der Versionsnummer → „Was ist neu?“.
 
-   Bei jedem Update mit spürbaren Änderungen oben in NEUIGKEITEN einen Eintrag
-   ergänzen: für Nutzer geschrieben (was ändert sich für mich?), ohne Technik.
+   Nur echte neue Funktionen eintragen, die man sonst leicht übersieht (Vorgabe
+   Hauke 20.12.2026, sonst wird das Fenster überflutet). KEIN Eintrag für Fixes,
+   Patches, Umbenennungen, Textänderungen, Fristen, Tempo oder kleine Umbauten
+   bestehender Funktionen. Ein Eintrag gehört oben in NEUIGKEITEN, nur zu X.Y.0,
+   für Nutzer geschrieben (was kann ich jetzt Neues?), ohne Technik.
    art: "neu" | "besser" | "behoben"
    fuer: "alle" | "werkstatt" (Manager, Trainer/Mechaniker) | "manager" | "rechnen"
          (Manager, Geschäftsstelle) | "sportler" | "team" (alle außer Sportlern, ab 21.14.0)
-   Reine Technik-Updates brauchen keinen Eintrag; dann erscheint nichts.
+   Versionen ohne Eintrag lösen kein Fenster aus.
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
-  { version:"22.19.0", datum:"2026-12-20", titel:"Neue Namen", punkte:[
-    { art:"neu", fuer:"team", titel:"„Bedarf“ statt „Material“",
-      text:"Der Bereich unten heißt jetzt kurz „Bedarf“, als Überschrift „Werkstattbedarf“: Lager, Bekleidung, Bestellen und Inventur wie bisher." },
-    { art:"neu", fuer:"alle", titel:"„Ausrüstung“ statt „Einzelstücke“",
-      text:"Nummerierte Teile wie Laufräder oder Rahmen heißen jetzt Ausrüstung bzw. Ausrüstungsteil. Unter Räder & Teile steht dafür „Ausrüstung“." }
-  ]},
   { version:"22.18.0", datum:"2026-12-20", titel:"Erste Schritte", punkte:[
     { art:"neu", fuer:"manager", titel:"Einrichtungstour",
-      text:"Neue Werkstätten führt die App in sechs Schritten zum Start: Lagerorte, erstes Rad, erstes Einzelstück (z. B. ein Laufrad), Material, Team und erstes Ticket. Den Fortschritt seht ihr oben in den Tickets, alle Schritte unter Mehr › Erste Schritte." },
+      text:"Neue Werkstätten führt die App in sechs Schritten zum Start: Lagerorte, erstes Rad, erstes Ausrüstungsteil (z. B. ein Laufrad), Bedarf, Team und erstes Ticket. Den Fortschritt seht ihr oben in den Tickets, alle Schritte unter Mehr › Erste Schritte." },
     { art:"neu", fuer:"alle", titel:"Kurze Einführung für Neue",
       text:"Wer sich zum ersten Mal anmeldet, bekommt drei kurze Hinweise: Sportler, wo sie Probleme melden, Mechaniker, wo Tickets, „Ich“ und der Scanner sind." }
   ]},
@@ -54,14 +51,10 @@ const NEUIGKEITEN = [
       text:"Scannst du einen Artikel, der länger nicht gezählt wurde, fragt die App oben auf der Artikel-Seite kurz nach: „Stimmt“, „Andere Menge“ oder „Später“. So bleibt der Bestand aktuell, ohne große Inventur." },
     { art:"neu", fuer:"manager", titel:"Intervall einstellen",
       text:"Unter Mehr › Inventur nebenbei legst du fest, nach wie vielen Tagen nachgefragt wird (Standard 90 Tage) oder schaltest es aus." },
-    { art:"besser", fuer:"werkstatt", titel:"Etiketten bleiben gültig",
-      text:"Neue Etiketten für Räder und Teile funktionieren auch dann weiter, wenn du später die Nummer änderst. Schon aufgeklebte Etiketten findet die App ebenfalls nach einer Nummernänderung." },
     { art:"neu", fuer:"werkstatt", titel:"Mehrere Räder auf einmal",
       text:"Unter Räder › „Mehrere auswählen“ kreuzt du Räder an (oder „alle angezeigten“ nach Filter/Suche) und legst dann für alle einen Check an, z. B. vor dem Trainingslager. Jedes Rad bekommt sein eigenes Ticket. Ebenso: verleihen, Zuständigen setzen, Etiketten drucken." }
   ]},
-  { version:"22.13.0", datum:"2026-12-18", titel:"Anmeldung sicherer", punkte:[
-    { art:"besser", fuer:"alle", titel:"Kürzere Sperre nach falschen Passwörtern",
-      text:"Nach 5 falschen Passwörtern ist ein Konto erst 1 Minute gesperrt, beim nächsten Mal 5, danach höchstens 15 Minuten. Mit dem E-Mail-Code kommst du auch während einer Sperre sofort hinein, wenn deine E-Mail hinterlegt ist. Wer noch eine alte PIN hat: Sie gilt nur noch bis 28. Februar 2027 – einfach einmal anmelden und ein Passwort festlegen." },
+  { version:"22.13.0", datum:"2026-12-18", titel:"Gesperrte Konten", punkte:[
     { art:"neu", fuer:"manager", titel:"Konten entsperren",
       text:"Unter Mehr › Team steht bei einem gesperrten Konto „Entsperren“. Das Passwort bleibt dabei gültig. Sperren erscheinen außerdem in der Glocke oben und im Änderungsprotokoll." }
   ]},
@@ -89,15 +82,11 @@ const NEUIGKEITEN = [
     { art:"besser", fuer:"werkstatt", titel:"Mitgegebene Teile im Blick",
       text:"Teile, die bei einer Ausgabe mitgegeben und bei der Rücknahme nicht zurückgebucht wurden, stehen am Teil und am Rad als „laut Übergabe noch bei …“. Die Rücknahme lässt sich dort auch einzeln festhalten." },
     { art:"neu", fuer:"werkstatt", titel:"Verlauf je Teil",
-      text:"Unter „Fotos, Übergaben & Verlauf“ am Einzelstück stehen jetzt alle Übergaben, an denen es beteiligt war (auch mit dem Rad), dazu Änderungen wie Rad, Ort oder Zustand und die Tickets." },
-    { art:"besser", fuer:"manager", titel:"Übergaben im Änderungsprotokoll",
-      text:"Das Änderungsprotokoll zeigt bei Übergaben, was an wen ausgegeben oder von wem zurückgenommen wurde, mit Zustand, Teilen und Notiz." }
+      text:"Unter „Fotos, Übergaben & Verlauf“ am Einzelstück stehen jetzt alle Übergaben, an denen es beteiligt war (auch mit dem Rad), dazu Änderungen wie Rad, Ort oder Zustand und die Tickets." }
   ]},
-  { version:"22.4.0", datum:"2026-12-10", titel:"Neue Werkstätten, Impressum", punkte:[
+  { version:"22.4.0", datum:"2026-12-10", titel:"Neue Werkstätten", punkte:[
     { art:"neu", fuer:"alle", titel:"Neue Werkstatt anmelden",
-      text:"Andere Vereine und Teams können sich auf der Anmeldeseite unter „Neue Werkstatt anmelden“ selbst anmelden: Name, Kürzel, Kontaktperson und E-Mail-Code. Sie können sofort loslegen und sind danach als Partner für das Verleihen erreichbar." },
-    { art:"neu", fuer:"alle", titel:"Impressum",
-      text:"Unten auf jeder Seite und unter Mehr › Ich steht jetzt das Impressum neben dem Datenschutz." }
+      text:"Andere Vereine und Teams können sich auf der Anmeldeseite unter „Neue Werkstatt anmelden“ selbst anmelden: Name, Kürzel, Kontaktperson und E-Mail-Code. Sie können sofort loslegen und sind danach als Partner für das Verleihen erreichbar." }
   ]},
   { version:"22.3.0", datum:"2026-12-10", titel:"Partner-Werkstätten, Räder verleihen", punkte:[
     { art:"neu", fuer:"manager", titel:"Partner-Werkstatt verbinden",
@@ -145,11 +134,7 @@ const NEUIGKEITEN = [
     { art:"besser", fuer:"werkstatt", titel:"Räder nach Typ gruppiert",
       text:"Unter Räder stehen die Räder nach Radtyp, jede Gruppe lässt sich zuklappen. Der gewählte Filter bleibt auf dem Gerät gespeichert, so siehst du beim nächsten Öffnen gleich deine Gruppe." },
     { art:"besser", fuer:"werkstatt", titel:"Etiketten in zwei Schritten",
-      text:"Beim Drucken wählst du zuerst, worauf du druckst, mit verständlichen Namen wie „A4-Bogen mit 24 Etiketten“ oder „Schmales Band für Lagerkästen“. Danach folgen Inhalt, Anzahl und Drucken. Die Kopfzeile der Laufradtaschen-Anhänger ist frei einstellbar." },
-    { art:"besser", fuer:"team", titel:"Mehr neu sortiert",
-      text:"Unter Mehr gibt es jetzt die Gruppen Ich, Personen, Abrechnung, Werkstatt einrichten und Sonstiges. Konten & Rollen heißen jetzt „Team“." },
-    { art:"besser", fuer:"werkstatt", titel:"Rennen-Hinweis kürzer",
-      text:"Fehlt vor einem Rennen etwas im Koffer, steht das nur noch als eine Zeile oben. Die Koffer stehen als kurze Zeile über der Materialliste." }
+      text:"Beim Drucken wählst du zuerst, worauf du druckst, mit verständlichen Namen wie „A4-Bogen mit 24 Etiketten“ oder „Schmales Band für Lagerkästen“. Danach folgen Inhalt, Anzahl und Drucken. Die Kopfzeile der Laufradtaschen-Anhänger ist frei einstellbar." }
   ]},
   { version:"21.13.0", datum:"2026-12-05", titel:"Tickets von Sportlern bestätigen", punkte:[
     { art:"neu", fuer:"werkstatt", titel:"Sportler-Tickets erst bestätigen",
@@ -164,8 +149,6 @@ const NEUIGKEITEN = [
   { version:"21.12.0", datum:"2026-12-03", titel:"Planung nach Zeit", punkte:[
     { art:"besser", fuer:"werkstatt", titel:"Kein klein / mittel / groß mehr",
       text:"Tickets werden nur noch nach der Zeit aus den Schritten geplant. Beim Übernehmen und beim neuen Ticket gibt es keine Aufwand-Auswahl mehr. Trag bei den Schritten Minuten ein, dann stimmt die Planung." },
-    { art:"besser", fuer:"werkstatt", titel:"Puffer einfacher",
-      text:"Puffer = Tage bis „soll fertig“ minus Lieferzeit fehlender Teile. Am Soll-fertig-Tag selbst kann noch gearbeitet werden." },
     { art:"neu", fuer:"werkstatt", titel:"Warnung bei zu vollen Tagen",
       text:"Ist für einen Tag zu viel Arbeit geplant, warnt die App 2 Tage vorher oben in der Ticketliste, auf der Karte und im Ticket – mit Wochentag. Die Tickets bleiben an ihrem Tag." }
   ]},
@@ -205,19 +188,13 @@ const NEUIGKEITEN = [
     { art:"neu", fuer:"sportler", titel:"Problem melden für dein Material",
       text:"Unter „Mein Material“ kannst du für jedes Teil ein Problem melden und Fotos schicken, genau wie bei deinen Rädern." },
     { art:"neu", fuer:"werkstatt", titel:"Packliste aufräumen",
-      text:"In der Koffer-Packliste nimmt ✕ einen Artikel heraus. Das dürfen jetzt auch Trainer und Mechaniker. Liegt davon noch etwas im Koffer, erst mit „Menge…“ zurückbuchen." },
-    { art:"besser", fuer:"werkstatt", titel:"Kürzere Nummern auf Etiketten",
-      text:"Auf den Etiketten steht die Nummer ohne Standort-Kürzel, z. B. LR-014 statt SN-LR-014. Der Code selbst bleibt gleich." },
-    { art:"besser", fuer:"werkstatt", titel:"Tickets für Material eines Sportlers",
-      text:"Ein Ticket nur für Teile, die fest einem Sportler gehören, zeigt diesen Sportler als Fahrer." }
+      text:"In der Koffer-Packliste nimmt ✕ einen Artikel heraus. Das dürfen jetzt auch Trainer und Mechaniker. Liegt davon noch etwas im Koffer, erst mit „Menge…“ zurückbuchen." }
   ]},
   { version:"21.5.0", datum:"2026-11-17", titel:"Material fest beim Sportler", punkte:[
     { art:"neu", fuer:"werkstatt", titel:"Teile fest einem Sportler zuordnen",
       text:"Im Einzelstück (oder in der Serie) gibt es „Fest zugeordnet an“, z. B. für die Laufräder in der Laufradtasche. Der Name steht auf der Karte und ist in der Suche zu finden." },
     { art:"neu", fuer:"werkstatt", titel:"Name auf dem Etikett",
       text:"Beim Etikettendruck per Häkchen wählen: mit Name und mit Code. Ohne Code stehen nur Nummer und Name groß drauf. Auf dem Laufradtaschen-Tag steht der Name rot unter dem Typ. Bei Rädern ist es der aktuelle Fahrer." },
-    { art:"behoben", fuer:"werkstatt", titel:"Koffer-Packliste auf dem Handy",
-      text:"Die Packliste passt wieder auf schmale Bildschirme. Die Knöpfe +1, −1 und „Menge…“ stehen dort unter dem Artikel." },
     { art:"neu", fuer:"sportler", titel:"Mein Material",
       text:"Teile, die dir fest zugeordnet sind, z. B. deine Laufräder, siehst du jetzt unter „Mein Material“." }
   ]},
@@ -236,20 +213,6 @@ const NEUIGKEITEN = [
       text:"Gehört ein Rad dem, der es fährt, gehen neue Tickets automatisch an den aktuellen Fahrer." },
     { art:"neu", fuer:"manager", titel:"Rad-Nummern je Kostenträger",
       text:"Mit einem Kürzel beim Kostenträger bekommen seine neuen Räder eine eigene Nummernreihe, z. B. DAS-BR-01." }
-  ]},
-  { version:"21.2.0", datum:"2026-10-26", titel:"Schneller und ruhiger", punkte:[
-    { art:"besser", fuer:"alle", titel:"Schnellerer Start",
-      text:"Die App lädt ihre Daten in einem Schritt und zeigt die erste Seite früher an." },
-    { art:"besser", fuer:"werkstatt", titel:"Flüssigere Suche",
-      text:"Die Suche ruckelt auch auf älteren Handys nicht mehr beim Tippen." },
-    { art:"besser", fuer:"alle", titel:"Schriften in der App",
-      text:"Schriften werden nicht mehr bei Google geladen. Das schont den Datenschutz und klappt auch bei schlechtem Netz." }
-  ]},
-  { version:"21.1.0", datum:"2026-10-26", titel:"Aufgeräumte Tags", punkte:[
-    { art:"besser", fuer:"werkstatt", titel:"Disziplin = Radtyp",
-      text:"Die Disziplinen folgen den Radtypen des Standorts. Ein Teil ohne Disziplin passt zu allem." },
-    { art:"besser", fuer:"werkstatt", titel:"Weniger doppelte Angaben",
-      text:"Die Tag-Gruppe „Baugruppe“ entfällt, das sagt schon die Kategorie. Bei Antriebsteilen reicht die Marke." }
   ]},
   { version:"21.0.0", datum:"2026-10-26", titel:"Merkmale und Lagerort am Rad", punkte:[
     { art:"neu", fuer:"werkstatt", titel:"Merkmale",
