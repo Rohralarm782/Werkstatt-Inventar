@@ -13,6 +13,12 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"22.18.0", datum:"2026-12-20", titel:"Erste Schritte", punkte:[
+    { art:"neu", fuer:"manager", titel:"Einrichtungstour",
+      text:"Neue Werkstätten führt die App in sechs Schritten zum Start: Lagerorte, erstes Rad, erstes Einzelstück (z. B. ein Laufrad), Material, Team und erstes Ticket. Den Fortschritt seht ihr oben in den Tickets, alle Schritte unter Mehr › Erste Schritte." },
+    { art:"neu", fuer:"alle", titel:"Kurze Einführung für Neue",
+      text:"Wer sich zum ersten Mal anmeldet, bekommt drei kurze Hinweise: Sportler, wo sie Probleme melden, Mechaniker, wo Tickets, „Ich“ und der Scanner sind." }
+  ]},
   { version:"22.17.0", datum:"2026-12-20", titel:"Mehr beim Verleihen", punkte:[
     { art:"neu", fuer:"werkstatt", titel:"Einzelstücke verleihen",
       text:"Laufräder und andere Einzelstücke lassen sich jetzt auch ohne Rad an eine Partner-Werkstatt verleihen: am Stück auf „Verleihen …“. Es bleibt in eurer Liste und ist als verliehen markiert." },
@@ -320,6 +326,8 @@ function neuFenster(liste, alle){
 function neuigkeitenPruefen(){
   const k = neuKonto(); if(!k || !DB) return;
   const ab = neuGesehen(k);
+  // Neues Konto (noch nie gesehen): Einrichtungstour bzw. Mini-Tour (ab 22.18.0, js/tour.js)
+  if(!ab && typeof tourNeuesKonto === "function" && tourNeuesKonto()){ neuMerken(); return; }
   if(ab && versionVergleich(ab, neuStufe(APP_VERSION)) >= 0){ neuMerken(ab); return; }   // schon gesehen (ggf. Stand ans Konto übertragen)
   if(String($("modal").innerHTML).trim()) return;   // ein anderes Fenster ist offen → beim nächsten Laden
   // Noch kein Stand (weder Konto noch Browser): auf einem neuen Gerät nichts zeigen, sonst nur die aktuelle Version

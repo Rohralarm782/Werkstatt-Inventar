@@ -27,6 +27,7 @@ Live: https://rohralarm782.github.io/Werkstatt-Inventar/
 | `js/anhaenger.js` | Defekt-Anhänger (ab 22.8.0): Anhänger am Ticket, Auswahl beim neuen Ticket, Scannen und Link `?anh=`, Mehr › Defekt-Anhänger, Druckdatei für den 3D-Drucker (3MF mit zwei Farben für Bambu Studio, STL; QR über ZXing, Netz und ZIP selbst erzeugt) |
 | `js/push.js` | Morgen-Benachrichtigungen: Mehr → Benachrichtigungen, Gerät an-/abmelden, Sprung aus einer Nachricht (ab 20.2.0) |
 | `js/neuigkeiten.js` | „Was ist neu?“ (ab 21.4.0): Einträge je Version (`NEUIGKEITEN`) und das Fenster nach einem Update; nur für X.Y.0 oben einen Eintrag ergänzen, Patches zeigen kein Fenster (ab 21.6.2) |
+| `js/tour.js` | Einrichtungstour für neue Werkstätten (sechs Schritte, Fortschrittskarte in den Tickets, Mehr › Erste Schritte, Hervorhebung mit Sprechblase) und Mini-Tour für neue Konten; Stand nur im Browser (`wTour`), ab 22.18.0 |
 | `js/start.js` | Globale Ereignisse und Programmstart (immer zuletzt laden) |
 | `sw.js` | Service Worker, nur für Push-Nachrichten (kein Zwischenspeicher); muss im Hauptverzeichnis liegen |
 | `manifest.webmanifest`, `icons/` | Installierbar als App (Home-Bildschirm), App-Icons |

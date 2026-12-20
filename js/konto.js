@@ -93,7 +93,7 @@ const IMMER_OK = ["anmZweitOk","anmZweitSchicken","kontEntsperren","glockeTeam",
   "kontNeu","kontNeuOk","kontBearbeiten","kontSpeichern","kontCode","kontAktiv","sportlerZugang","standortNeu","standortNeuOk","standortHin",
   "stManagerNeu","stManagerNeuOk","stManagerCode","stManagerAktiv",
   "briefkopfSpeichern","logoWeg","spProblem","spProblemOk","spFotosOk","spTicket","spZurueck","pushEin","pushAus","modalZu","modalHintergrund","neuigkeiten","neuGelesen","neuAlle","neuSchliessen","navVerwerfen","datenschutz"];
-const LESEN_OK = ["partnerAuf","protFilter","protMehr","tab","filter","verlaufArt","verlaufMehr","verlaufNeu","verlaufTicket","verlaufRad","mat","matFilter","kofferAuf","kofferZu","rt","radAuf","radZu","spAuf","spZu","spModus",
+const LESEN_OK = ["tourSpaeter","tourMiniWeiter","tourStopp","tourSchritt","tourPasst","tourAus","tourEin","partnerAuf","protFilter","protMehr","tab","filter","verlaufArt","verlaufMehr","verlaufNeu","verlaufTicket","verlaufRad","mat","matFilter","kofferAuf","kofferZu","rt","radAuf","radZu","spAuf","spZu","spModus",
   "geheMehr","mehrZu","teilZeigen","oeffnen","zurueck","scan","drucken","artikelMenue","export","rechnungZeigen","rechnungDrucken","postenZeigen","fotoZeigen","mZeigen","mZurueck","uebZeigen","uebVergleich","stueckMedien",
   "bestellZu","bestellKopieren","bestellWarenkorb","bestellWarenkorbOk","buchungenArtikel","serieEtiketten","stueckEtikett","artikelEtikett","radEtikett","radEtikettenAlle","etDrucken","etSammeln","etZurueck","etBilder","etTeilen","sortWahl",
   "vorlagenVerwalten","vorlageForm","vorlageSpeichern","vorlageLoeschen","vorlageTest","dlEntfernen","dlLeeren","dlDrucken","dlAlle","dlKeine","dlAuswahl","zurDruckliste",
@@ -1073,11 +1073,7 @@ Object.assign(A, {
       if(!x || !x.ok){ anm.fehler = (x && x.fehler) || "Hat nicht geklappt."; Object.assign(anm, { schritt:"reg" }); anmeldungZeigen(); return; }
       GERAET.standort = x.standort_id; GERAET.standortName = x.standort; merkeGeraet();
       anmFertig(x);
-      setTimeout(() => modal('<h3>Willkommen, ' + esc(r.org) + '!</h3><p>Eure Werkstatt ist angelegt und du bist Werkstatt-Manager. So geht es weiter:</p><ul class="text">' +
-        '<li>Unter <strong>Räder &amp; Teile</strong> eure Räder anlegen, unter <strong>Material</strong> Artikel und Lagerorte.</li>' +
-        '<li>Unter <strong>Mehr › Personen</strong> Sportler und Mechaniker einladen (am einfachsten über den Gruppen-Link).</li>' +
-        '<li>Mit anderen Werkstätten verbindet ihr euch unter Mehr › Partner-Werkstätten.</li></ul>' +
-        '<p class="sub">Probebetrieb: 30 Tage voller Zugriff. In der Zeit gibt der Betreiber die Werkstatt frei.</p><button class="btn primary voll" data-a="modalZu">Los geht’s</button>'), 600);
+      setTimeout(() => tourWillkommen(r.org), 600);   // Einrichtungstour (ab 22.18.0, js/tour.js)
     }catch(e){ anm.sendet = false; anm.fehler = fehlerText(e); anmeldungZeigen(); }
   },
   anmMail: () => { Object.assign(anm, { schritt:"mail", fehler:"", sendet:false }); anmeldungZeigen(); },

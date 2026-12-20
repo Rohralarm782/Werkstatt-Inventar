@@ -13,7 +13,8 @@ function boardView(){
   if(view.filter === "ich") liste = liste.filter(meins);
   const alle = offeneTickets();
 
-  let h = '<div class="row" style="gap:8px;margin-bottom:12px"><button class="btn primary" style="flex:1" data-a="tab" data-x="neu">+ Neues Ticket</button>' +
+  let h = tourKarte() +   // Einrichtung (ab 22.18.0, js/tour.js)
+          '<div class="row" style="gap:8px;margin-bottom:12px"><button class="btn primary" style="flex:1" data-a="tab" data-x="neu">+ Neues Ticket</button>' +
           '<button class="btn" data-a="filter" data-x="verlauf">Verlauf</button></div>';
   h += '<div class="seg" style="margin-bottom:10px">';
   h += segBtn("filter", "offen", "Alle · " + alle.length, view.filter);
