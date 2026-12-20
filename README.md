@@ -31,6 +31,7 @@ Live: https://rohralarm782.github.io/Werkstatt-Inventar/
 | `js/start.js` | Globale Ereignisse und Programmstart (immer zuletzt laden) |
 | `sw.js` | Service Worker, nur für Push-Nachrichten (kein Zwischenspeicher); muss im Hauptverzeichnis liegen |
 | `manifest.webmanifest`, `icons/` | Installierbar als App (Home-Bildschirm), App-Icons |
+| `funktionen/anmeldemail/` | Neon Function für deutsche Anmelde-Mails (ab 22.20.0): empfängt die Neon-Auth-Webhooks `send.otp`/`send.magic_link`, verschickt über Resend; Einrichtung in der README dort |
 | `tools/push-morgen.js` | Morgenlauf: verschickt die Benachrichtigungen mit dem Code der App (läuft in GitHub Actions) |
 | `db/schema.sql` | Vollständiges Schema für eine neue Datenbank |
 | `db/migration_X.Y.Z.sql` | Änderungen für die bestehende Datenbank, der Reihe nach |

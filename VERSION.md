@@ -1,8 +1,8 @@
 # Version
 
-**22.19.1** — 20.12.2026
+**22.20.0** — 20.12.2026
 
-Alte PINs gelten bis 28.02.2027 statt 31.01.2027 (Testumgebung, Migration).
+Deutsche Anmelde-Mails: Neon Function `anmeldemail` (Testumgebung, noch nicht aktiv).
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -24,6 +24,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.20.0 | 20.12.2026 | Deutsche Anmelde-Mails (Entscheidung Hauke 20.12.): neue Neon Function funktionen/anmeldemail/index.mjs empfängt die Neon-Auth-Webhooks send.otp und send.magic_link, prüft die Signatur (Ed25519, JWKS) und verschickt die Mail mit deutschem Text (Anmelden, E-Mail bestätigen, Passwort vergessen) über Resend, Absender Teamschrauber Werkstatt <noreply@teamschrauber.de>. Im Neon-Branch test bereitgestellt, Webhook noch AUS (wird erst nach verifizierter Domain und eingetragenem RESEND_API_KEY aktiviert). App unverändert, ohne Migration |
 | 22.19.1 | 20.12.2026 | Wunsch Hauke 20.12.: Übergangsfrist für alte PINs bis Ende Februar (anmelden lehnt PINs erst ab 01.03.2027 ab, Meldung „seit dem 1. März 2027“); Text im „Was ist neu?“-Eintrag 22.13.0 angepasst. Migration 22.19.1 |
 | 22.19.0 | 20.12.2026 | Umbenennung (Entscheidung Hauke 20.12.): Reiter „Material“ → „Bedarf“, Seitenüberschrift und Tour „Werkstattbedarf“ (Zurück-Knopf, Protokoll-Filter, Hinweise „Bedarf → Bekleidung“); „Einzelstücke“ → „Ausrüstung“ als Bereichsname (Räder & Teile, Kategorien, Export, Ticket, Koffer, Sportler „Meine Ausrüstung“), einzelne Teile „Ausrüstungsteil(e)“. Nur Texte der App; Meldungen aus der Datenbank, Code-Namen, Exportdatei-Spalten und Einträge alter Versionen unter „Was ist neu?“ bleiben. Ohne Migration |
 | 22.18.0 | 20.12.2026 | Einrichtungstour (Wunsch Hauke 18./20.12., Mockup 19.12.): neue Datei js/tour.js. Nach „Neue Werkstatt anmelden“ Willkommen mit sechs Schritten (Lagerorte prüfen, erstes Rad, Einzelstück z. B. Laufrad, Material, Team, erstes Ticket); Fortschrittskarte oben in den Tickets (ausblendbar), Mehr › Erste Schritte; „Zeigen“ springt zur Stelle und hebt den Knopf mit Sprechblase hervor; Schritte gelten erst als erledigt, wenn es das Angelegte gibt (Lagerorte und Team per „Passt so“), am Ende Fertig-Fenster mit Tipps. Mini-Tour mit drei Hinweisen für neue Konten (noch nie „Was ist neu?“ gesehen): Sportler (Problem melden, Stand, Konto) bzw. Werkstatt (Neues Ticket, „Ich“, Scanner). Stand nur im Browser (localStorage wTour), keine Migration |
