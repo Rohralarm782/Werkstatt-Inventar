@@ -16,6 +16,10 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"22.22.0", datum:"2026-12-22", titel:"Datensicherung", punkte:[
+    { art:"neu", fuer:"manager", titel:"Eure Daten als Excel-Datei sichern",
+      text:"Unter Mehr › Datensicherung ladet ihr alle Daten eures Standorts als Excel-Datei herunter (ohne Fotos). Die App erinnert euch alle 2 Wochen daran, wenn sich etwas geändert hat. Wie oft, stellt jeder dort für sich ein, oder ganz aus." }
+  ]},
   { version:"22.21.0", datum:"2026-12-22", titel:"Anhänger mit NFC", punkte:[
     { art:"neu", fuer:"werkstatt", titel:"Defekt-Anhänger mit NFC-Chip",
       text:"Unter Mehr › Defekt-Anhänger lässt sich die Druckdatei mit einer Aussparung für einen NFC-Chip erzeugen (Haken „Mit Aussparung für NFC-Chip“, Größe des Chips einstellbar). Den Chip beim Druck an der angezeigten Höhe einlegen. Beschreibt man ihn mit demselben Link wie den QR-Code, reicht Handy dranhalten." }

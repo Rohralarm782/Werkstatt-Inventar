@@ -870,6 +870,8 @@ function renderBanner(){
     $("banner").innerHTML = h;
     return;
   }
+  // Datensicherung fällig (ab 22.22.0, js/sicherung.js): nur Werkstatt-Manager
+  h += sicherungBanner();
   // Spendenhinweis (ab 22.5.0): Monats-Rechenzeit ab 60 %, nur Werkstatt-Manager, „später“ = 30 Tage Ruhe
   if(ICH && ICH.spenden_hinweis && darf("manager") && !ICH.gesamt_admin && Number(localStorage.getItem("wSpendeSpaeter") || 0) < Date.now()){
     h += '<div class="banner gelb kurz"><span>Die App läuft auf einem kostenlosen Tarif, der diesen Monat knapp wird. Hilft sie euch? Eine kleine Spende hält sie am Laufen.</span>' +

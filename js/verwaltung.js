@@ -420,7 +420,8 @@ function mehrGruppen(){
   if(darf("arbeiten") && anhDa()) werkstatt.push(["anhaenger", "Defekt-Anhänger", () => { const a = anhaengerListe(), b = a.filter(x => anhTicket(x.nummer)).length; return a.length ? a.length + " Anhänger · " + b + " belegt · Druckdatei" : "Anhänger mit QR-Code für defektes Material"; }]);   // ab 22.8.0
   werkstatt.push(["termine", "Rennen &amp; Termine", () => { const t = (DB.termine||[])[0]; return t ? t.name + " · " + deLang(t.datum) : "Koffer-Warnung vor Rennen"; }]);
   sonst.push(["etiketten", "Etiketten &amp; Druckliste", () => { const n = drucklisteAnzahl(); return n ? "Druckliste · " + n + " Etikett" + (n === 1 ? "" : "en") : "QR-Codes für Räder, Teile, Regale"; }]);
-  sonst.push(["export", "Export", () => "CSV für Excel und Sicherung"]);
+  if(darf("manager")) sonst.push(["sicherung", "Datensicherung", () => sicherungText() || "Excel-Datei mit allen Daten"]);   // ab 22.22.0, js/sicherung.js
+  sonst.push(["export", "Export", () => "Einzelne Tabellen als CSV für Excel"]);
   if(darf("admin")) admin.push(["werkstaetten", "Werkstätten", () => ICH.orgs_offen ? ICH.orgs_offen + " im Probebetrieb · Freigabe" : "Alle Organisationen, Freigabe neuer Werkstätten"]);
   if(darf("admin")) admin.push(["verbrauch", "Rechenzeit &amp; Speicher", () => "Auslastung des Datenbank-Tarifs, Anteil je Werkstatt"]);
   if(darf("admin")) admin.push(["standorte", "Standorte", () => "Übersicht, Werkstatt-Manager einladen"]);
@@ -434,7 +435,7 @@ function mehrView(){
     if(offline) return h + '<div class="leer">Offline — erst wieder mit Netz.</div>';
     const v = view.mehr;
     return h + (v === "rechnungen" ? rechnungenVerw() : v === "sportler" ? sportlerVerw() : v === "artikel" ? artikelVerw() : v === "tags" ? ukVerw() : v === "konten" ? kontenVerw() : v === "briefkopf" ? briefkopfVerw() : v === "radnummern" ? radNummernVerw() : v === "standorte" ? standorteVerw() : v === "werkstaetten" ? orgsVerw() : v === "vorgaben" ? vorgabenVerw() : v === "lagerorte" ? lagerorteVerw() : v === "benachrichtigungen" ? pushVerw() : v === "datenschutz" ? datenschutzHtml() : v === "impressum" ? impressumHtml() : v === "spenden" ? spendenHtml() : v === "verbrauch" ? verbrauchView() : v === "organisation" ? orgView() : v === "protokoll" ? protokollView() : v === "partner" ? partnerView() : v === "anhaenger" ? anhVerw() : v === "invnebenbei" ? invNebenbeiVerw() : v === "erstes" ? erstesView() :
-                v === "etiketten" ? etikettenVerw() : v === "termine" ? termineView() : exportVerw());
+                v === "etiketten" ? etikettenVerw() : v === "termine" ? termineView() : v === "sicherung" ? sicherungVerw() : exportVerw());
   }
   let h = "";
   mehrGruppen().forEach(g => {
@@ -794,7 +795,7 @@ function rechnungenVerw(){
   return h + '</div>';
 }
 function exportVerw(){
-  return '<div class="card"><p style="margin-top:0">Tabellen zum Weiterverarbeiten in Excel oder als Sicherung. Getrennt mit Semikolon, Dezimalkomma.</p>' +
+  return '<div class="card"><p style="margin-top:0">Einzelne Tabellen zum Weiterverarbeiten in Excel. Getrennt mit Semikolon, Dezimalkomma.</p>' +
     '<div style="display:grid;gap:8px"><button class="btn" data-a="export" data-x="bestand">Bestand</button>' +
     '<button class="btn" data-a="export" data-x="buchungen">Alle Buchungen</button>' +
     '<button class="btn" data-a="export" data-x="tickets">Alle Tickets</button>' +
