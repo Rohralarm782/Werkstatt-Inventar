@@ -16,6 +16,10 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"22.21.0", datum:"2026-12-22", titel:"Anhänger mit NFC", punkte:[
+    { art:"neu", fuer:"werkstatt", titel:"Defekt-Anhänger mit NFC-Chip",
+      text:"Unter Mehr › Defekt-Anhänger lässt sich die Druckdatei mit einer Aussparung für einen NFC-Chip erzeugen (Haken „Mit Aussparung für NFC-Chip“, Größe des Chips einstellbar). Den Chip beim Druck an der angezeigten Höhe einlegen. Beschreibt man ihn mit demselben Link wie den QR-Code, reicht Handy dranhalten." }
+  ]},
   { version:"22.18.0", datum:"2026-12-20", titel:"Erste Schritte", punkte:[
     { art:"neu", fuer:"manager", titel:"Einrichtungstour",
       text:"Neue Werkstätten führt die App in sechs Schritten zum Start: Lagerorte, erstes Rad, erstes Ausrüstungsteil (z. B. ein Laufrad), Bedarf, Team und erstes Ticket. Den Fortschritt seht ihr oben in den Tickets, alle Schritte unter Mehr › Erste Schritte." },

@@ -157,6 +157,35 @@ function anhAusLink(){
    Mehr → Defekt-Anhänger
 ----------------------------------------------------------------*/
 let anhDruckAuswahl = null;   // Set der Nummern für die Druckdatei
+/* NFC-Aussparung (ab 22.21.0): auf Wunsch eine runde Tasche im Inneren für einen NFC-Chip
+   (z. B. NTAG213-Aufkleber/-Münze). Gemerkt auf dem Gerät: { an, d: Ø mm, h: Dicke mm }. */
+function anhNfc(){
+  let x = {};
+  try{ x = JSON.parse(localStorage.getItem("wAnhNfc") || "{}") || {}; }catch(e){}
+  const d = Number(x.d), h = Number(x.h);
+  return { an:!!x.an, d:d >= 10 && d <= 35 ? d : 25, h:h > 0 && h <= 1.2 ? h : 0.8 };
+}
+function anhNfcSpeichern(x){ try{ localStorage.setItem("wAnhNfc", JSON.stringify(x)); }catch(e){} }
+/** Tasche in 0,1 mm: Durchmesser mit 0,6 mm Luft; Tiefe auf ganze 0,2-mm-Schichten aufgerundet, Oberkante 2,2 mm */
+function anhNfcTasche(){
+  const n = anhNfc();
+  if(!n.an) return null;
+  const tiefe = Math.min(14, Math.ceil((n.h + 0.2) / 0.2 - 1e-9) * 2), oben = ANH.dicke - ANH.einlage - 2;
+  return { r:Math.round(n.d * 10 + 6) / 2, z0:oben - tiefe, z1:oben, pause:(oben + 2) / 10 };
+}
+function anhNfcFeld(){
+  const n = anhNfc(), t = anhNfcTasche();
+  const zahl = x => String(x).replace(".", ",");
+  let h = '<label class="row" style="gap:8px;margin:10px 0 0;cursor:pointer"><input type="checkbox" data-c="anhNfcAn"' + (n.an ? ' checked' : '') +
+          ' style="width:20px;height:20px;min-height:0;flex:0 0 auto"> <span>Mit Aussparung für NFC-Chip</span></label>';
+  if(n.an){
+    h += '<div class="row" style="gap:8px;margin-top:8px"><label class="sub" style="flex:1">Chip Ø (mm)<input type="number" data-c="anhNfcD" min="10" max="35" step="0.5" inputmode="decimal" value="' + n.d + '"></label>' +
+         '<label class="sub" style="flex:1">Chip-Dicke (mm)<input type="number" data-c="anhNfcH" min="0.1" max="1.2" step="0.1" inputmode="decimal" value="' + n.h + '"></label></div>' +
+         '<p class="sub" style="margin:8px 0 0">Tasche Ø ' + zahl(t.r * 2 / 10) + ' mm, ' + zahl((t.z1 - t.z0) / 10) + ' mm tief (' + zahl(t.z0 / 10) + '–' + zahl(t.z1 / 10) + ' mm), hinter dem QR-Code. ' +
+         'In Bambu Studio beim Schicht-Regler auf <strong>' + zahl(t.pause.toFixed(1)) + ' mm</strong> „Pause hinzufügen“, beim Halt den Chip einlegen (vorher beschreiben), weiterdrucken.</p>';
+  }
+  return h;
+}
 function anhVerw(){
   if(!anhDa()) return '<div class="leer">Die Datenbank kennt noch keine Defekt-Anhänger (Migration 22.8.0).</div>';
   const g = offline ? " disabled" : "", alle = anhaengerListe(true), aktiv = alle.filter(a => a.aktiv);
@@ -183,7 +212,7 @@ function anhVerw(){
     const n = anhDruckAuswahl.size;
     h += '<h2 class="sec">Druckdatei für den 3D-Drucker</h2><div class="card">';
     h += '<p class="sub" style="margin:0 0 10px">' + ANH_MASS_TEXT() + '</p>';
-    h += '<div class="anh-vorschau">' + anhVorschauSvg(aktiv[0].nummer) + '</div>';
+    h += '<div class="anh-vorschau">' + anhVorschauSvg(aktiv[0].nummer) + '</div>' + anhNfcFeld();
     h += '<div style="display:grid;gap:8px;margin-top:10px">' +
          '<button class="btn primary" data-a="anhDatei" data-x="3mf"' + (n ? '' : ' disabled') + '>3MF für Bambu Studio · ' + n + ' Stück</button>' +
          '<button class="btn" data-a="anhDatei" data-x="stl"' + (n ? '' : ' disabled') + '>STL (Körper + Code, als ZIP)</button></div>';
@@ -255,7 +284,7 @@ function anhRaster(n, kz){
     }
   });
   for(let i = 0; i < marke.length; i++) marke[i] &= umriss[i];
-  return { W, H, umriss, marke, n };
+  return { W, H, umriss, marke, n, mx:qx + q * mod / 2, my:qy + q * mod / 2 };
 }
 function anhGespiegelt(m, W, H){
   const s = new Uint8Array(W * H);
@@ -263,12 +292,18 @@ function anhGespiegelt(m, W, H){
   return s;
 }
 /** Zwei Teile: Körper (weiß) und Code (schwarz), je eine Liste von Schichten { z0, z1, m } */
-function anhTeile(r){
+function anhTeile(r, tasche){
   const { W, H, umriss, marke } = r, d = ANH.einlage, T = ANH.dicke;
   const unten = anhGespiegelt(marke, W, H);
   const ohne = (a, b) => { const x = new Uint8Array(a.length); for(let i = 0; i < a.length; i++) x[i] = a[i] && !b[i] ? 1 : 0; return x; };
+  let mitte = [{ z0:d, z1:T - d, m:umriss }];
+  if(tasche){   // NFC-Aussparung (ab 22.21.0): runde Tasche hinter dem QR-Code, rundum geschlossen
+    const loch = new Uint8Array(W * H), rr = tasche.r * tasche.r;
+    for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){ const a = x + 0.5 - r.mx, b = y + 0.5 - r.my; if(a * a + b * b < rr) loch[y * W + x] = 1; }
+    mitte = [{ z0:d, z1:tasche.z0, m:umriss }, { z0:tasche.z0, z1:tasche.z1, m:ohne(umriss, loch) }, { z0:tasche.z1, z1:T - d, m:umriss }].filter(x => x.z1 > x.z0);
+  }
   return {
-    koerper:[{ z0:0, z1:d, m:ohne(umriss, unten) }, { z0:d, z1:T - d, m:umriss }, { z0:T - d, z1:T, m:ohne(umriss, marke) }],
+    koerper:[{ z0:0, z1:d, m:ohne(umriss, unten) }].concat(mitte, [{ z0:T - d, z1:T, m:ohne(umriss, marke) }]),
     code:[{ z0:0, z1:d, m:unten }, { z0:T - d, z1:T, m:marke }]
   };
 }
@@ -466,15 +501,15 @@ async function anhZip(dateien){
 }
 /** Druckdatei bauen: nummern = Liste, art = "3mf" | "stl". Gibt { name, blob } zurück. */
 async function anhDruckdatei(nummern, art){
-  const raster = nummern.map(n => anhRaster(n)), pos = anhAnordnung(raster);
+  const raster = nummern.map(n => anhRaster(n)), pos = anhAnordnung(raster), tasche = anhNfcTasche(), nfc = tasche ? "_NFC" : "";
   const kz = kuerzel() || "XX", bereich = nummern.length === 1 ? anhNr(nummern[0]) : anhNr(nummern[0]) + "-" + anhNr(nummern[nummern.length - 1]);
   if(art === "3mf"){
-    const teile = raster.map((r, i) => { const t = anhTeile(r); return { name:anhName(r.n), koerper:anhNetz(t.koerper, r.W, r.H, pos[i].x, pos[i].y), code:anhNetz(t.code, r.W, r.H, pos[i].x, pos[i].y) }; });
-    return { name:"Anhaenger_" + kz + "_" + bereich + ".3mf", blob:new Blob([await anh3mf(teile)], { type:"model/3mf" }) };
+    const teile = raster.map((r, i) => { const t = anhTeile(r, tasche); return { name:anhName(r.n), koerper:anhNetz(t.koerper, r.W, r.H, pos[i].x, pos[i].y), code:anhNetz(t.code, r.W, r.H, pos[i].x, pos[i].y) }; });
+    return { name:"Anhaenger_" + kz + "_" + bereich + nfc + ".3mf", blob:new Blob([await anh3mf(teile)], { type:"model/3mf" }) };
   }
   let k = null, c = null;
-  raster.forEach((r, i) => { const t = anhTeile(r); k = anhNetz(t.koerper, r.W, r.H, pos[i].x, pos[i].y, k); c = anhNetz(t.code, r.W, r.H, pos[i].x, pos[i].y, c); });
-  return { name:"Anhaenger_" + kz + "_" + bereich + "_STL.zip",
+  raster.forEach((r, i) => { const t = anhTeile(r, tasche); k = anhNetz(t.koerper, r.W, r.H, pos[i].x, pos[i].y, k); c = anhNetz(t.code, r.W, r.H, pos[i].x, pos[i].y, c); });
+  return { name:"Anhaenger_" + kz + "_" + bereich + nfc + "_STL.zip",
            blob:await anhZip([["Anhaenger_" + bereich + "_Koerper_weiss.stl", anhStl(k, "Koerper")], ["Anhaenger_" + bereich + "_Code_schwarz.stl", anhStl(c, "Code")]]) };
 }
 function anhHerunterladen(datei){
@@ -498,7 +533,8 @@ function anhVorschauSvg(n){
   return '<figure><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(anhName(n)) + '">' +
          '<rect x="1" y="1" width="' + (W - 2) + '" height="' + (H - 2) + '" rx="' + ANH.ecke + '" fill="#fff" stroke="#999" stroke-width="3"/>' +
          '<circle cx="' + (W / 2) + '" cy="' + ANH.lochY + '" r="' + ANH.lochR + '" fill="var(--paper)" stroke="#999" stroke-width="3"/>' +
-         '<path d="' + d + '" fill="#111" shape-rendering="crispEdges"/></svg><figcaption class="sub">Vorder- und Rückseite gleich</figcaption></figure>';
+         '<path d="' + d + '" fill="#111" shape-rendering="crispEdges"/>' +
+         (anhNfcTasche() ? '<circle cx="' + r.mx + '" cy="' + r.my + '" r="' + anhNfcTasche().r + '" fill="none" stroke="#C8102E" stroke-width="6" stroke-dasharray="18 12"/>' : '') + '</svg><figcaption class="sub">Vorder- und Rückseite gleich</figcaption></figure>';
 }
 
 /* ---------------------------------------------------------------
@@ -545,6 +581,9 @@ Object.assign(A, {
   }
 });
 Object.assign(C, {
+  anhNfcAn: (v, x, el) => { const n = anhNfc(); n.an = !!(el && el.checked); anhNfcSpeichern(n); render(); },
+  anhNfcD: v => { const n = anhNfc(), d = Number(String(v).replace(",", ".")); if(d >= 10 && d <= 35) n.d = d; else toast("Chip-Durchmesser 10 bis 35 mm.", true); anhNfcSpeichern(n); render(); },
+  anhNfcH: v => { const n = anhNfc(), h = Number(String(v).replace(",", ".")); if(h > 0 && h <= 1.2) n.h = h; else toast("Chip-Dicke bis 1,2 mm.", true); anhNfcSpeichern(n); render(); },
   anhDruckWahl: (v, x, el) => {
     if(!anhDruckAuswahl) anhDruckAuswahl = new Set();
     const n = Number(x);

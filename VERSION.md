@@ -1,8 +1,8 @@
 # Version
 
-**22.20.3** — 20.12.2026
+**22.21.0** — 22.12.2026
 
-„Was ist neu?“ aufgeräumt: nur noch neue Funktionen, keine Fixes, Umbenennungen und Kleinigkeiten.
+Defekt-Anhänger: Druckdatei wahlweise mit runder Aussparung für einen NFC-Chip (umschaltbar, Chip-Ø und -Dicke einstellbar, Hinweis auf die Druckpause). Keine Migration (Testumgebung).
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -26,6 +26,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.21.0 | 22.12.2026 | Defekt-Anhänger: Haken „Mit Aussparung für NFC-Chip“ bei der Druckdatei (Gerät merkt sich Ein/Aus, Chip Ø 10–35 mm, Dicke bis 1,2 mm; Tasche Ø +0,6 mm hinter dem QR-Code, Oberkante 2,2 mm, Pause bei 2,4 mm), Vorschau zeigt die Tasche, Dateiname mit _NFC; keine Migration |
 | 22.20.3 | 20.12.2026 | „Was ist neu?“ aufgeräumt (Wunsch Hauke 20.12.): nur noch echte neue Funktionen. Entfernt: Eintrag 22.19.0 (Umbenennung Bedarf/Ausrüstung), 21.2.0 (Tempo, Schriften), 21.1.0 (Tags aufgeräumt) sowie Einzelpunkte zu Sperrzeit/PIN-Frist (22.13.0), Etiketten bleiben gültig (22.14.0), Übergaben im Protokoll (22.6.0), Impressum (22.4.0), Mehr neu sortiert und Rennen-Hinweis (21.14.0), Puffer (21.12.0), kürzere Etikettnummern und Sportler-Material-Tickets (21.6.0), Packliste-Fix (21.5.0). Text 22.18.0 auf neue Namen. Regel in VERSION.md und js/neuigkeiten.js geschärft. Ohne Migration |
 | 22.20.2 | 20.12.2026 | Symbol Reiter „Bedarf“ (Wahl Hauke 20.12., Variante T5): geschwungene Fahrradkette (drei Außenlaschen, Innenlaschen, sechs Rollen) statt Paket, passt zu Ersatzteilen und Verbrauchszeug wie Kettenöl. Nur index.html, ohne Migration. Unabhängig von 22.20.1 gebaut (Grundlage 22.20.0) |
 | 22.20.0 | 20.12.2026 | Deutsche Anmelde-Mails (Entscheidung Hauke 20.12.): neue Neon Function funktionen/anmeldemail/index.mjs empfängt die Neon-Auth-Webhooks send.otp und send.magic_link, prüft die Signatur (Ed25519, JWKS) und verschickt die Mail mit deutschem Text (Anmelden, E-Mail bestätigen, Passwort vergessen) über Resend, Absender Teamschrauber Werkstatt <noreply@teamschrauber.de>. Im Neon-Branch test bereitgestellt, Webhook noch AUS (wird erst nach verifizierter Domain und eingetragenem RESEND_API_KEY aktiviert). App unverändert, ohne Migration |
