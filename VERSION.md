@@ -1,8 +1,8 @@
 # Version
 
-**22.22.0** — 22.12.2026
+**22.23.0** — 22.12.2026
 
-Datensicherung: Werkstatt-Manager laden alle Daten ihres Standorts als Excel-Datei herunter (ohne Fotos) und werden beim Öffnen der App daran erinnert, wenn sich etwas geändert hat. Den Abstand in Wochen stellt jeder für sich ein (Standard 2, abschaltbar). Mit Migration 22.22.0 (Testumgebung).
+NFC-Chip für Ausrüstung, z. B. am Schild in der Laufradtasche: In Chrome auf Android lässt sich der Chip direkt in der App beschreiben. Handy dranhalten öffnet danach ein neues Ticket für dieses Laufrad. Ohne Migration.
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -26,6 +26,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.23.0 | 22.12.2026 | NFC-Chip für Ausrüstungsteile (Wunsch Hauke 22.12., Aufkleber am Schild in der Laufradtasche): neue Datei js/nfc.js; Link `?teil=<uid>` öffnet ein neues Ticket für das Teil (gibt es schon ein offenes, Auswahl), Knopf „NFC-Chip“ unter Details bearbeiten beschreibt den Chip per Web NFC (nur Chrome auf Android, sonst ausgeblendet); keine Migration |
 | 22.22.0 | 22.12.2026 | Datensicherung als Excel-Datei je Standort mit einstellbarer Erinnerung für Werkstatt-Manager, Migration 22.22.0 (Testumgebung) |
 | 22.21.0 | 22.12.2026 | Defekt-Anhänger: Haken „Mit Aussparung für NFC-Chip“ bei der Druckdatei (Gerät merkt sich Ein/Aus, Chip Ø 10–35 mm, Dicke bis 1,2 mm; Tasche Ø +0,6 mm hinter dem QR-Code, Oberkante 2,2 mm, Pause bei 2,4 mm), Vorschau zeigt die Tasche, Dateiname mit _NFC; keine Migration |
 | 22.20.3 | 20.12.2026 | „Was ist neu?“ aufgeräumt (Wunsch Hauke 20.12.): nur noch echte neue Funktionen. Entfernt: Eintrag 22.19.0 (Umbenennung Bedarf/Ausrüstung), 21.2.0 (Tempo, Schriften), 21.1.0 (Tags aufgeräumt) sowie Einzelpunkte zu Sperrzeit/PIN-Frist (22.13.0), Etiketten bleiben gültig (22.14.0), Übergaben im Protokoll (22.6.0), Impressum (22.4.0), Mehr neu sortiert und Rennen-Hinweis (21.14.0), Puffer (21.12.0), kürzere Etikettnummern und Sportler-Material-Tickets (21.6.0), Packliste-Fix (21.5.0). Text 22.18.0 auf neue Namen. Regel in VERSION.md und js/neuigkeiten.js geschärft. Ohne Migration |

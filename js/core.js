@@ -930,7 +930,7 @@ function kuerzelAusblenden(root){
    Modal
 ----------------------------------------------------------------*/
 function modal(html){ $("modal").innerHTML = '<div class="overlay" data-a="modalHintergrund"><div class="sheet">' + html + '</div></div>'; }
-function modalZu(){ scanStopp(); $("modal").innerHTML = ""; }
+function modalZu(){ scanStopp(); nfcStopp(); $("modal").innerHTML = ""; }
 
 /* ---------------------------------------------------------------
    Zurück-Taste / Zurück-Wischen (ab 21.13.1)

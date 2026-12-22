@@ -16,6 +16,10 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"22.23.0", datum:"2026-12-22", titel:"NFC an der Laufradtasche", punkte:[
+    { art:"neu", fuer:"werkstatt", titel:"Handy dranhalten, Ticket fürs Laufrad anlegen",
+      text:"Klebt einen NFC-Chip an das Schild in der Laufradtasche. Mit einem Android-Handy beschreibt ihr ihn in Chrome: Räder & Teile › Ausrüstung › Details bearbeiten › „NFC-Chip“. Danach öffnet Dranhalten direkt ein neues Ticket für dieses Laufrad, auch am iPhone." }
+  ]},
   { version:"22.22.0", datum:"2026-12-22", titel:"Datensicherung", punkte:[
     { art:"neu", fuer:"manager", titel:"Eure Daten als Excel-Datei sichern",
       text:"Unter Mehr › Datensicherung ladet ihr alle Daten eures Standorts als Excel-Datei herunter (ohne Fotos). Die App erinnert euch alle 2 Wochen daran, wenn sich etwas geändert hat. Wie oft, stellt jeder dort für sich ein, oder ganz aus." }

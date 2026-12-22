@@ -1303,6 +1303,7 @@ function stueckForm(nr){
     feld("Notiz", "eNotiz", s.notiz) +
     '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button>' +
     (nr ? '<button class="btn small" data-a="stueckLoeschen" data-x="' + esc(nr) + '">Löschen</button><button class="btn small" data-a="stueckEtikett" data-x="' + esc(nr) + '">Etikett</button>' +
+          (nfcDa() && s.uid && darf("arbeiten") ? '<button class="btn small" data-a="nfcTeil" data-x="' + esc(nr) + '">NFC-Chip</button>' : '') +   // ab 22.23.0, js/nfc.js
           (darf("arbeiten") ? '<button class="btn small" data-a="nrAendern" data-x="stueck|' + esc(nr) + '">Nummer ändern</button>' : '') : '') +
     '<span class="sp"></span><button class="btn primary" data-a="stueckSpeichern" data-x="' + esc(nr || "") + '">Speichern</button></div>');
 }

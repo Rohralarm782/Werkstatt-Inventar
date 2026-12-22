@@ -436,7 +436,7 @@ function anmFertig(r){
   toast("Angemeldet: " + r.konto.name);
   DB = null; ICH = null;
   app.innerHTML = '<div class="leer">Lädt…</div>';
-  frischLaden().then(() => { if(DB){ radAusLink(); anhAusLink(); } });
+  frischLaden().then(() => { if(DB){ radAusLink(); teilAusLink(); anhAusLink(); } });
 }
 async function anmPinSenden(){
   const a = anm; if(!a || a.sendet) return;
