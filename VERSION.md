@@ -1,8 +1,8 @@
 # Version
 
-**22.23.0** — 22.12.2026
+**22.23.1** — 22.12.2026
 
-NFC-Chip für Ausrüstung, z. B. am Schild in der Laufradtasche: In Chrome auf Android lässt sich der Chip direkt in der App beschreiben. Handy dranhalten öffnet danach ein neues Ticket für dieses Laufrad. Ohne Migration.
+Etiketten als Bild lassen sich auf Android direkt auf dem Handy speichern (Ordner „Download“) statt nur über das Teilen-Menü. Ohne Migration.
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -26,6 +26,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.23.1 | 22.12.2026 | Etiketten als Bild (Wunsch Hauke 22.12.): auf Android neuer Knopf „Speichern“ (direkter Download, Ordner „Download“), „Teilen“ bleibt daneben; Dateinamen mit Zeitstempel. iPhone und PC wie bisher. Nur js/etiketten.js, ohne Migration |
 | 22.23.0 | 22.12.2026 | NFC-Chip für Ausrüstungsteile (Wunsch Hauke 22.12., Aufkleber am Schild in der Laufradtasche): neue Datei js/nfc.js; Link `?teil=<uid>` öffnet ein neues Ticket für das Teil (gibt es schon ein offenes, Auswahl), Knopf „NFC-Chip“ unter Details bearbeiten beschreibt den Chip per Web NFC (nur Chrome auf Android, sonst ausgeblendet); keine Migration |
 | 22.22.0 | 22.12.2026 | Datensicherung als Excel-Datei je Standort mit einstellbarer Erinnerung für Werkstatt-Manager, Migration 22.22.0 (Testumgebung) |
 | 22.21.0 | 22.12.2026 | Defekt-Anhänger: Haken „Mit Aussparung für NFC-Chip“ bei der Druckdatei (Gerät merkt sich Ein/Aus, Chip Ø 10–35 mm, Dicke bis 1,2 mm; Tasche Ø +0,6 mm hinter dem QR-Code, Oberkante 2,2 mm, Pause bei 2,4 mm), Vorschau zeigt die Tasche, Dateiname mit _NFC; keine Migration |

@@ -448,6 +448,19 @@ function bandBild(items, v, art){
   return cv;
 }
 
+/** Namen eindeutig machen: Zeitstempel und bei gleichen Namen eine laufende Nummer. Sonst fragt Chrome auf
+    Android bei jedem weiteren Speichern, ob die Datei nochmal heruntergeladen werden soll (ab 22.23.1). */
+function bildNamenEindeutig(bilder, jetzt){
+  const z = n => String(n).padStart(2, "0"), d = jetzt || new Date(), zahl = {};
+  const stempel = d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + "-" + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds());
+  bilder.forEach(x => {
+    const basis = x.name.replace(/\.png$/, ""), nr = zahl[basis] = (zahl[basis] || 0) + 1;
+    x.name = basis + "_" + stempel + (nr > 1 ? "_" + nr : "") + ".png";
+  });
+}
+/** Android: Heruntergeladene Bilder zeigt die Galerie im Album „Download“; das Teilen-Menü bietet die Galerie
+    dort nicht an. Auf iPhone/iPad ist es umgekehrt: „Bild sichern“ steht nur im Teilen-Menü. */
+function bilderPerDownload(){ return /Android/.test(navigator.userAgent); }
 let etikettBilder = [];   // [{ name, blob, url }] — zuletzt erstellte Bilder
 /** Erstellt die Bilder und zeigt sie an; Teilen/Sichern danach per Knopf (Teilen braucht ein frisches Antippen). */
 async function etikettBilderZeigen(items, v, art){
@@ -464,6 +477,7 @@ async function etikettBilderZeigen(items, v, art){
     const blob = await leinwandBlob(etikettBild(it, v, art));
     etikettBilder.push({ name:bildDateiname(it), blob, url:URL.createObjectURL(blob) });
   }
+  bildNamenEindeutig(etikettBilder);
   // Barcode: Striche unter 2 Druckpunkten (0,25 mm) liest die Kamera schlecht
   const fein = art === "bar" && items.some(it => it.bc && barPunkte(barText(it), barBreiteMm(v, barText(it)) * BILD_PX_MM) < 2);
   const teilen = !!(navigator.canShare && navigator.share && navigator.canShare({ files:[new File([etikettBilder[0].blob], etikettBilder[0].name, { type:"image/png" })] }));
@@ -474,10 +488,14 @@ async function etikettBilderZeigen(items, v, art){
           esc(String(v.b).replace(".", ",") + " × " + String(v.h).replace(".", ",")) + ' mm · 203 dpi. In der App des Etikettendruckers als Bild einfügen und auf die volle Etikettengröße ziehen.</p>';
   if(fein) h += '<p class="sub" style="color:var(--warn)">Achtung: Für diese Etikettenbreite ist der Barcode sehr fein (1 Druckpunkt je Strich) — breiteres Band, kürzere Nummer oder QR-Code nehmen und vorher testen.</p>';
   h += '<div class="bildvorschau' + (v.band ? ' band' : '') + '">' + etikettBilder.map(x => '<img src="' + x.url + '" alt="' + esc(x.name) + '" style="aspect-ratio:' + Number(v.b) * (x.n || 1) + '/' + Number(v.h) + '">').join("") + '</div>';
-  h += '<p class="sub">' + (teilen ? '„Teilen“ öffnet das Teilen-Menü: „Bilder sichern“ bzw. „In Galerie speichern“ wählen.' : 'Bilder werden heruntergeladen.') +
-       ' Einzelnes Bild: lange antippen → sichern.</p>';
+  const android = bilderPerDownload(), mehrere = etikettBilder.length > 1;
+  h += '<p class="sub">' + (android ? '„Speichern“ legt ' + (mehrere ? 'die Bilder' : 'das Bild') + ' in den Ordner „Download“, in der Galerie meist als Album „Download“ zu finden.' +
+         (mehrere ? ' Fragt Chrome, ob mehrere Dateien heruntergeladen werden dürfen: „Zulassen“ antippen.' : '')
+       : (teilen ? '„Teilen“ öffnet das Teilen-Menü: „Bilder sichern“ wählen.' : 'Bilder werden heruntergeladen.') + ' Einzelnes Bild: lange antippen → sichern.') + '</p>';
   h += '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="etZurueck">Zurück</button><span class="sp"></span>' +
-       '<button class="btn primary" data-a="etTeilen" data-x="' + (teilen ? "teilen" : "laden") + '">' + (teilen ? "Teilen / Sichern" : "Herunterladen") + '</button></div>';
+       (android && teilen ? '<button class="btn" data-a="etTeilen" data-x="teilen">Teilen</button>' : '') +
+       (android ? '<button class="btn primary" data-a="etTeilen" data-x="laden">Speichern</button>'
+        : '<button class="btn primary" data-a="etTeilen" data-x="' + (teilen ? "teilen" : "laden") + '">' + (teilen ? "Teilen / Sichern" : "Herunterladen") + '</button>') + '</div>';
   modal(h);
 }
 async function etikettBilderTeilen(art){
@@ -490,6 +508,7 @@ async function etikettBilderTeilen(art){
   etikettBilder.forEach((x, i) => setTimeout(() => {
     const a = document.createElement("a"); a.href = x.url; a.download = x.name; document.body.appendChild(a); a.click(); a.remove();
   }, i * 300));
+  if(art === "laden" && bilderPerDownload()) toast((etikettBilder.length > 1 ? etikettBilder.length + " Bilder werden" : "Bild wird") + " gespeichert – Ordner „Download“");
 }
 
 /* ---- Laufradtaschen-Tag (80 × 53 mm, Klarsichttasche): Kopfband (frei einstellbar), Typ groß, Nummer ohne Standort-Kürzel.
