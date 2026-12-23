@@ -98,7 +98,7 @@ const LESEN_OK = ["tourSpaeter","tourMiniWeiter","tourStopp","tourSchritt","tour
   "bestellZu","bestellKopieren","bestellWarenkorb","bestellWarenkorbOk","buchungenArtikel","serieEtiketten","stueckEtikett","artikelEtikett","radEtikett","radEtikettenAlle","etDrucken","etSammeln","etZurueck","etBilder","etTeilen","sortWahl",
   "vorlagenVerwalten","vorlageForm","vorlageSpeichern","vorlageLoeschen","vorlageTest","dlEntfernen","dlLeeren","dlDrucken","dlAlle","dlKeine","dlAuswahl","zurDruckliste",
   "zeigAus","katFilter","ukFilter","gtFilter","gtOffen","katKlapp","katAlle","serieAuf","ukKatAuf","ukKatZu","fehlerZeigen","fehlerVerwerfen","invFilter",
-  "artikelZu","lFilterAuf","lFilterWeg","rFilterAuf","rFilterWeg","radGrKlapp","radFilterTyp","radFilterOrt","etArt","etArtAendern"];
+  "artikelZu","lFilterAuf","lFilterWeg","rFilterAuf","rFilterWeg","radGrKlapp","radFilterTyp","radFilterOrt","etArt","etArtAendern","massWahl","massArtikel"];
 const RECHNEN_NUR = ["rechnungErstellen","rechnungStatus","rStorno","rStornoOk"];
 const MANAGER_NUR = ["leihAnnehmen","eigentumAnbieten","eigentumAnbietenOk","eigentumZurueck","eigentumAnnehmen","eigentumAblehnen","leihAnnehmenOk","leihAblehnen","rueckgabeMelden","rueckgabeBestaetigen","fwJa","fwNein","partnerBeenden","ktPartner","ktPartnerOk","sportlerLink","gruppenLink","terminWeg","fotoLoeschen","ukHoch","ukUmbenennen","ukNameSpeichern","ukLoeschen","katUmbenennen","katNameSpeichern",
   "stueckLoeschen","serieLoeschen","artikelLoeschen","radNrSpeichern","invIntervallSpeichern","ktKuerzel","ktKuerzelOk","anhAnlegen","anhAktiv","kontNeuLink","sicherungStart","sicherungSpaeter","sicherungLaden","sicherungTeilen","sicherungEinstellen"];

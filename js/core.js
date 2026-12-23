@@ -44,7 +44,7 @@ let DB = null;             // frisch geladene Daten
 let stand = null;          // Zeitpunkt des letzten erfolgreichen Ladens
 let offline = false;       // true = Anzeige zeigt einen alten Stand
 // tab: tickets | neu | material | raeder | mehr
-let view = { tab:"tickets", ticket:null, filter:"offen", suche:"", mat:"lager", koffer:null, lOrt:"", kOrt:"", ortAus:false, matFilter:"alle", rt:"raeder", rad:null, sitz:null, mehr:null, artikel:null, lFilterAuf:false, rFilterAuf:false };   // artikel: Code der offenen Artikel-Seite (ab 21.14.0)   // sitz: Rad-ID, wenn die Sitzposition offen ist (ab 21.8.0)
+let view = { tab:"tickets", ticket:null, filter:"offen", suche:"", mat:"lager", koffer:null, lOrt:"", kOrt:"", ortAus:false, matFilter:"alle", rt:"raeder", rad:null, sitz:null, mehr:null, artikel:null, lFilterAuf:false, rFilterAuf:false, masse:false };   // artikel: Code der offenen Artikel-Seite (ab 21.14.0)   // sitz: Rad-ID, wenn die Sitzposition offen ist (ab 21.8.0)
 let neu = null;            // Entwurf neues Ticket
 let jwt = null, jwtExp = 0;
 let bearbeiter = "";       // Name der aktiven Person (aus der Sitzung, siehe Konten)
@@ -954,7 +954,7 @@ function modalZu(){ scanStopp(); nfcStopp(); $("modal").innerHTML = ""; }
    Chrome überspringt Verlaufseinträge, die ohne Antippen entstanden sind.
    Deshalb wird der Eintrag zusätzlich bei jeder Berührung geprüft.
 ----------------------------------------------------------------*/
-const NAV_FELDER = ["tab","ticket","mat","koffer","artikel","rt","rad","sitz","mehr","ukKat","vgMk"];
+const NAV_FELDER = ["tab","ticket","mat","koffer","artikel","rt","rad","sitz","masse","mehr","ukKat","vgMk"];
 const NAV_MAX = 30;
 const NAV_SCHLIESSEN_MS = 3000;
 let navStapel = [];        // frühere Ansichten: { z, k, y }
@@ -1026,7 +1026,7 @@ function navSchritt(){
     navSchliessTimer = setTimeout(() => { navSchliessen = 0; navPruefen(); }, NAV_SCHLIESSEN_MS);
     return;
   }
-  view.suche = "";
+  view.suche = massZurueck();   // nach „Vorbau 80“ zurück zum Ergebnis (ab 22.24.0)
   navWiederher = true;
   try{ render(); } finally { navWiederher = false; }
   window.scrollTo(0, (e && e.y) || 0);

@@ -22,6 +22,7 @@ Live: https://rohralarm782.github.io/Werkstatt-Inventar/
 | `js/konto.js` | Konten, Sitzungen, Rollen, Anmeldung, Standorte, Briefkopf, Sportler-Ansicht |
 | `js/merkmale.js` | Vorgaben und eigene Einträge (ab 21.0.0): Radtypen, Tag-Gruppen, Merkmale mit Werten, Lagerort am Rad; Merkmal-Felder und -Filter; Mehr → Kategorien, Tags & Merkmale; Mehr → Vorgaben (Gesamt-Admin) |
 | `js/sitzposition.js` | Sitzpositionen je Rad (ab 21.8.0): Grafik, die sich mit den Werten bewegt, Zahlfelder und Schieber, Prüf-Hinweise, Laserjig-Haken je Lenker, Verlauf; Kurzübersicht auf der Rad-Seite, Ansicht für Sportler, UCI-Kategorie beim Sportler |
+| `js/masse.js` | Teile nach Maß (ab 22.24.0): „Vorbau 80“ oder „Kettenblatt 56“ im Suchfeld unter Räder & Teile zeigt Räder und freie Teile dieser Größe; Liste „Maße eintragen“ für alle Räder und lose Vorbauten |
 | `js/fotos.js` | Fotos an Rädern und Einzelstücken, Übergabeprotokolle (ab 22.2.0): Foto-Karten, Hochladen in den Foto-Speicher (Neon Object Storage) über Links der Datenbank, „Übergabe festhalten“ |
 | `js/partner.js` | Partner-Werkstätten und Verleihen (ab 22.3.0): Mehr › Partner-Werkstätten, „Verleihen …“ auf der Rad-Seite, Entscheidungen oben in der Räder-Liste, Kostenträger als Partner |
 | `js/anhaenger.js` | Defekt-Anhänger (ab 22.8.0): Anhänger am Ticket, Auswahl beim neuen Ticket, Scannen und Link `?anh=`, Mehr › Defekt-Anhänger, Druckdatei für den 3D-Drucker (3MF mit zwei Farben für Bambu Studio, STL; QR über ZXing, Netz und ZIP selbst erzeugt) |

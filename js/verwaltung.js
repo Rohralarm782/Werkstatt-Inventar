@@ -177,6 +177,7 @@ function radZeile(r, sArt){
 function raederView(){
   if(view.rad && rad(view.rad)) return view.sitz === view.rad ? sitzSeite(view.rad) : radSeite(view.rad);   // Sitzposition ab 21.8.0
   view.rad = null; view.sitz = null;
+  if(view.masse && massDa() && darf("arbeiten")) return massView();   // Maße eintragen (ab 22.24.0)
   if(!radFilterGeladen) radFilterLaden();
   const nTeile = (DB.stueck||[]).filter(s => s.ort !== "ausgemustert").length;
   let h = '<div class="seg" style="margin-bottom:12px">' + segBtn("rt", "raeder", "Räder · " + (DB.raeder||[]).filter(r => r.aktiv).length, view.rt) +
@@ -184,6 +185,10 @@ function raederView(){
   if(view.rt === "teile") return h + inventarView();
   h += leihEntscheidungen();   // Leihangebote, gemeldete Rückgaben, Fahrerwechsel (ab 22.3.0)
   const gesperrt = offline ? " disabled" : "";
+  // „Vorbau 80“ im Suchfeld: Fundstellen statt Liste (ab 22.24.0, masse.js)
+  const mass = view.radWahl ? null : massSuche(view.suche), feldText = massDa() ? "Fahrer, Rad, Marke, „Vorbau 80“" : "Fahrer, Rad-ID, Marke, Größe, Ort";
+  massMerk = mass && mass.mass !== null ? { q:view.suche, rt:view.rt } : null;
+  if(massMerk) return h + '<div class="suchzeile"><input type="search" data-c="suche" placeholder="' + feldText + '" value="' + esc(view.suche) + '"></div>' + massErgebnis(mass);
   const q = view.suche.toLowerCase();
   const sArt = sortArt("rad"), zeit = r => geaendertZeit(r);
   const gesucht = (DB.raeder||[]).filter(r => !q || [r.fahrer, r.bezeichnung, r.id, r.marke, r.typ, r.ort, mkSuchtext(r)].join(" ").toLowerCase().indexOf(q) >= 0);
@@ -192,7 +197,7 @@ function raederView(){
   radFilterMerken();
   const mk = Object.keys(view.radMk || {}).length;
   const nFilter = (view.rTyp ? 1 : 0) + (view.rOrt !== undefined ? 1 : 0) + (mk ? 1 : 0) + (sArt !== "standard" ? 1 : 0);
-  h += '<div class="suchzeile"><input type="search" data-c="suche" placeholder="Fahrer, Rad-ID, Marke, Größe, Ort" value="' + esc(view.suche) + '">' +
+  h += '<div class="suchzeile"><input type="search" data-c="suche" placeholder="' + feldText + '" value="' + esc(view.suche) + '">' +
        '<button class="btn filterknopf' + (nFilter ? ' primary' : '') + '" data-a="rFilterAuf" aria-expanded="' + !!view.rFilterAuf + '">Filter' + (nFilter ? ' · ' + nFilter : '') + '</button></div>';
   if(view.rFilterAuf) h += '<div class="filterbereich">' + rf.html + sortZeile("rad", "Fahrer") + '</div>';
   else if(nFilter){
@@ -203,6 +208,7 @@ function raederView(){
     if(sArt !== "standard") t.push(sArt === "nummer" ? "nach Nummer" : "zuletzt geändert");
     h += '<div class="filterkurz"><span class="sub">Filter: ' + esc(t.join(" · ")) + '</span><button class="btn small link" data-a="rFilterWeg">zurücksetzen</button></div>';
   }
+  if(mass) h += massErgebnis(mass);
   if(sArt === "geaendert") h += geaendertFehlt(gefunden, zeit);
   // Sortierung: Standard = aktive zuerst, mit Fahrer zuerst, nach Name; sonst nach Nummer bzw. letzter Änderung (aktive bleiben vorn)
   const liste = sArt === "standard"
@@ -230,7 +236,8 @@ function raederView(){
   if(view.radWahl) return h;
   h += '<div class="row wrapr" style="gap:8px;margin-top:10px"><button class="btn" data-a="radNeu"' + gesperrt + '>+ Neues Rad</button>' +
        (darf("arbeiten") ? '<button class="btn" data-a="radWahlStart">Mehrere auswählen</button>' : '') +
-       '<button class="btn" data-a="radEtikettenAlle">QR-Etiketten aller Räder</button></div>';
+       '<button class="btn" data-a="radEtikettenAlle">QR-Etiketten aller Räder</button>' +
+       (massDa() && darf("arbeiten") && !offline ? massKnopf("btn") : '') + '</div>';
   return h;
 }
 

@@ -1,8 +1,8 @@
 # Version
 
-**22.23.1** — 22.12.2026
+**22.24.0** — 23.12.2026
 
-Etiketten als Bild lassen sich auf Android direkt auf dem Handy speichern (Ordner „Download“) statt nur über das Teilen-Menü. Ohne Migration.
+Teile nach Maß suchen: „Vorbau 80“, „Kettenblatt 56“ oder „Ritzel 14“ im Suchfeld unter Räder & Teile zeigt, an welchen Rädern die Größe verbaut ist und was frei im Lager liegt. Dazu die Liste „Maße eintragen“ für alle Räder und lose Vorbauten. Mit Migration 22.24.0.
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -26,6 +26,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.24.0 | 23.12.2026 | Teile nach Maß suchen: „Vorbau 80“, „Kettenblatt 56“ oder „Ritzel 14“ im Suchfeld unter Räder & Teile zeigt, an welchen Rädern die Größe verbaut ist und was frei im Lager liegt. Dazu die Liste „Maße eintragen“ für alle Räder und lose Vorbauten. Mit Migration 22.24.0. |
 | 22.23.1 | 22.12.2026 | Etiketten als Bild (Wunsch Hauke 22.12.): auf Android neuer Knopf „Speichern“ (direkter Download, Ordner „Download“), „Teilen“ bleibt daneben; Dateinamen mit Zeitstempel. iPhone und PC wie bisher. Nur js/etiketten.js, ohne Migration |
 | 22.23.0 | 22.12.2026 | NFC-Chip für Ausrüstungsteile (Wunsch Hauke 22.12., Aufkleber am Schild in der Laufradtasche): neue Datei js/nfc.js; Link `?teil=<uid>` öffnet ein neues Ticket für das Teil (gibt es schon ein offenes, Auswahl), Knopf „NFC-Chip“ unter Details bearbeiten beschreibt den Chip per Web NFC (nur Chrome auf Android, sonst ausgeblendet); keine Migration |
 | 22.22.0 | 22.12.2026 | Datensicherung als Excel-Datei je Standort mit einstellbarer Erinnerung für Werkstatt-Manager, Migration 22.22.0 (Testumgebung) |

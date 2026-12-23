@@ -52,12 +52,21 @@ function spLenker(radId){
   const am = stueckAm(radId).slice().sort((a, b) => a.nummer.localeCompare(b.nummer, "de", { numeric:true }));
   return { bahn: am.find(s => spHatTag(s.nummer, "lenker")) || null, tt: am.find(s => spHatTag(s.nummer, "tt-lenker")) || null };
 }
+/** Vorbaulänge aus dem Merkmal am Rad, wenn sie in die Sitzposition passt, sonst null. */
+function spVorbauAmRad(radId){
+  const m = massMerkmal("Vorbau"), r = rad(radId), v = m && r && r.merkmale ? r.merkmale[m.id] : null;
+  return v != null && num(v) >= SP_FELD.Vb.min && num(v) <= SP_FELD.Vb.max ? num(v) : null;
+}
 /** Aktueller Stand am Rad: Sattel aus der neuesten Zeile, Lenker je Art aus der Zeile des montierten Lenkers. */
 function spAktuell(radId, lenker){
   const z = (DB.sitzpos || []).filter(x => x.rad_id === radId);
   const neueste = z.reduce((m, x) => !m || x.id > m.id ? x : m, null);
   const fuer = (art, st) => z.filter(x => x.art === art && (x.stueck_nummer || null) === (st ? st.nummer : null)).reduce((m, x) => !m || x.id > m.id ? x : m, null);
-  return { sattel:neueste, bahn:fuer("bahn", lenker.bahn), tt:lenker.tt ? fuer("tt", lenker.tt) : null };
+  const akt = { sattel:neueste, bahn:fuer("bahn", lenker.bahn), tt:lenker.tt ? fuer("tt", lenker.tt) : null };
+  // Vorbau seither am Rad geändert (Merkmal „Vorbau“, ab 22.24.0): der neue Wert gilt für den montierten Lenker
+  const art = lenker.tt ? "tt" : "bahn", mm = spVorbauAmRad(radId);
+  if(mm !== null && akt[art] && akt[art].vorbau !== mm) akt[art] = Object.assign({}, akt[art], { vorbau:mm, jig_am:null, jig_von:null });
+  return akt;
 }
 function spLenkerName(s, art){
   if(!s) return art === "bahn" ? "Standard-Lenker des Rads" : "—";
@@ -183,6 +192,8 @@ function spStart(radId){
   v.SH = wert(akt.sattel, "sattelhoehe"); v.S = wert(akt.sattel, "sattelversatz");
   v.L = wert(akt.bahn, "lenker_vorne"); v.Vb = wert(akt.bahn, "vorbau");
   v.SP = wert(akt.tt, "spacer"); v.Vt = wert(akt.tt, "vorbau"); v.E = wert(akt.tt, "reichweite"); v.H = wert(akt.tt, "erhoehung");
+  const mont = lenker.tt ? "Vt" : "Vb", mm = spVorbauAmRad(radId);
+  if(v[mont] === "" && mm !== null) v[mont] = String(mm);   // noch keine Sitzposition: Länge vom Rad übernehmen
   const jig = { bahn:!!(akt.bahn && akt.bahn.jig_am), tt:!!(akt.tt && akt.tt.jig_am) };
   sp = { rad:radId, lenker, akt, modus:lenker.tt ? "tt" : "bahn", v, start:Object.assign({}, v),
          jig, jigStart:Object.assign({}, jig), jigReset:{ bahn:false, tt:false },

@@ -401,6 +401,11 @@ function inventarView(){
           '<button class="btn" data-a="stueckNeu"' + gesperrt + '>+ Neues Ausrüstungsteil</button>' +
           (drucklisteAnzahl() ? '<button class="btn warnwahl" data-a="zurDruckliste">Druckliste · ' + drucklisteAnzahl() + '</button>' : '') + '</div>';
 
+  // „Kettenblatt 56“ im Suchfeld: Fundstellen statt Liste (ab 22.24.0, masse.js)
+  const mass = massSuche(view.suche), feldText = massDa() ? "Nummer, Typ, Fahrer, „Kettenblatt 56“" : "Nummer, Typ, Marke, Fahrer, Tag";
+  massMerk = mass && mass.mass !== null ? { q:view.suche, rt:view.rt } : null;
+  if(massMerk) return h + '<div class="feld"><input type="search" data-c="suche" placeholder="' + feldText + '" value="' + esc(view.suche) + '"></div>' + massErgebnis(mass);
+
   const roh = DB.stueck || [], qRoh = view.suche.toLowerCase().trim();
   const nAus = roh.filter(s => s.ort === "ausgemustert").length;
   // Ausgemusterte nur auf Wunsch — oder wenn genau ihre Nummer gesucht/gescannt wird
@@ -409,7 +414,8 @@ function inventarView(){
   const q = view.suche.toLowerCase();
   const gesucht = alle.filter(s => !q || (s.nummer + " " + s.typ + " " + (s.marke||"") + " " + (s.detail||"") + " " + (s.rad_id ? (rad(s.rad_id)||{}).fahrer || "" : "") + " " + (s.sportler_id ? sportlerName(s.sportler_id) : "") + " " + tagNamen(alleTagsVon("stueck", s.nummer)) + " " + mkSuchtext(s)).toLowerCase().indexOf(q) >= 0);
   h += katFilterZeile("inv", gesucht);
-  h += '<div class="feld"><input type="search" data-c="suche" placeholder="Nummer, Typ, Marke, Fahrer, Tag" value="' + esc(view.suche) + '"></div>';
+  h += '<div class="feld"><input type="search" data-c="suche" placeholder="' + feldText + '" value="' + esc(view.suche) + '"></div>';
+  if(mass) h += massErgebnis(mass);
   h += sortZeile("inv", "Kategorie");
   const liste = katFilterAnwenden("inv", gesucht);
   const ausKnopf = nAus ? '<p style="text-align:center;margin-top:14px"><button class="btn small link" data-a="zeigAus">' + (view.zeigAus ? "ausgemusterte ausblenden" : "ausgemusterte zeigen (" + nAus + ")") + '</button></p>' : '';

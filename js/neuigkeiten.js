@@ -16,6 +16,10 @@
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
+  { version:"22.24.0", datum:"2026-12-23", titel:"Teile nach Größe finden", punkte:[
+    { art:"neu", fuer:"werkstatt", titel:"„Vorbau 80“ ins Suchfeld tippen",
+      text:"Unter Räder & Teile zeigt die Suche jetzt, an welchen Rädern ein Vorbau, Kettenblatt oder Ritzel in dieser Größe verbaut ist und was davon frei im Lager liegt. Damit sie etwas findet, tragt ihr die Größen einmal ein: ganz unten in der Räder-Liste auf „Maße eintragen“." }
+  ]},
   { version:"22.23.0", datum:"2026-12-22", titel:"NFC an der Laufradtasche", punkte:[
     { art:"neu", fuer:"werkstatt", titel:"Handy dranhalten, Ticket fürs Laufrad anlegen",
       text:"Klebt einen NFC-Chip an das Schild in der Laufradtasche. Mit einem Android-Handy beschreibt ihr ihn in Chrome: Räder & Teile › Ausrüstung › Details bearbeiten › „NFC-Chip“. Danach öffnet Dranhalten direkt ein neues Ticket für dieses Laufrad, auch am iPhone." }

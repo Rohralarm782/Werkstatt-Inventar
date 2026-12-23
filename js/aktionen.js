@@ -47,7 +47,7 @@ const A = {
     // Reiter erneut antippen führt zurück zur Übersicht dieses Reiters
     view.tab = x; view.ticket = null; view.suche = "";
     if(x === "tickets" && view.filter === "verlauf") view.filter = "offen";
-    if(x === "raeder"){ view.rad = null; view.sitz = null; }
+    if(x === "raeder"){ view.rad = null; view.sitz = null; view.masse = false; }
     if(x === "mehr") view.mehr = null;
     if(x === "material"){ view.koffer = null; view.artikel = null; }
     if(x === "neu" && !neu) neuStart();
@@ -194,7 +194,7 @@ const A = {
   },
   rt: x => { view.rt = x; view.suche = ""; render(); },
   radAuf: x => { modalZu(); view.tab = "raeder"; view.rad = x; view.sitz = null; view.ticket = null; view.suche = ""; render(); window.scrollTo(0,0); },
-  radZu: () => { view.rad = null; view.sitz = null; render(); window.scrollTo(0,0); },
+  radZu: () => { view.rad = null; view.sitz = null; view.suche = massZurueck(); render(); window.scrollTo(0,0); },
   geheMehr: x => { if(x === "standorte") standorteCache = undefined; if(x === "werkstaetten") orgsCache = undefined; if(x === "verbrauch") verbrauchCache = undefined; if(x === "vorgaben"){ vorgabenCache = undefined; view.vgMk = null; } if(x === "tags") view.ukKat = null; if(x === "konten" || x === "sportler") kontenCache = undefined; if(x === "organisation") orgCache = undefined; if(x === "protokoll") protCache = null; if(x === "partner"){ partnerCache = undefined; leihStand = 0; } if(x === "sportler") wkKonten = undefined; if(x === "benachrichtigungen") pushCache = undefined; view.tab = "mehr"; view.mehr = x; view.suche = ""; render(); window.scrollTo(0,0); },
   mehrZu: () => { view.mehr = null; view.ukKat = null; render(); window.scrollTo(0,0); },
   ticketRad: x => { modalZu(); ticketFuerRad(x); },

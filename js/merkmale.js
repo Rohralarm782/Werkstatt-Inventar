@@ -105,7 +105,7 @@ function mkListe(obj, ziel){
 }
 /* Merkmale, deren Wert allein nicht eindeutig ist (ab 22.12.1): In Kurztexten und
    Chips steht ein kurzer Name davor, z. B. „Kette schmal“ statt nur „schmal“. */
-const MK_KURZNAME = { "Kettenbreite":"Kette" };
+const MK_KURZNAME = { "Kettenbreite":"Kette", "Vorbau":"Vorbau", "Kettenblatt":"Kettenblatt", "Ritzel":"Ritzel" };
 /** Wert eines Eintrags aus mkListe für Kurztexte, ggf. mit Kurzname davor. */
 function mkKurz(x){ const k = MK_KURZNAME[x.m.name]; return k ? k + " " + x.text : x.text; }
 /** Kurztext „52 cm · 700C · Kette schmal“ (Ja/Nein: nur der Name, wenn ja); mitName: „Rahmengröße 52 cm · …“ */
