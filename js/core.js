@@ -809,6 +809,28 @@ function kofferWarnungen(){
 /* ===============================================================
    Rahmen
    ===============================================================*/
+/* ---------- Hilfe am Seitenende (ab 22.27.5) ----------
+   Erklärungen stehen nicht mehr auf den Seiten. Die Ansichten melden sie beim Zeichnen
+   mit hilfe(titel, text) an; gibt es welche, zeigt render() unten den Knopf „Hilfe“.
+   Gibt "" zurück, passt also auch mitten in eine HTML-Kette. Fenster (modal) melden
+   nichts an: Dort gehört höchstens ein kurzer Satz hin. */
+let hilfeListe = null, hilfeSeite = [];
+function hilfe(titel, text){
+  if(hilfeListe && !hilfeListe.some(x => x[0] === titel)) hilfeListe.push([titel, text]);
+  return "";
+}
+function mitHilfe(ansicht){
+  hilfeListe = [];
+  try{
+    const html = ansicht();
+    hilfeSeite = hilfeListe;
+    return html + (hilfeSeite.length ? '<div class="hilfezeile"><button class="btn small" data-a="hilfe"><span aria-hidden="true">?</span> Hilfe</button></div>' : '');
+  } finally { hilfeListe = null; }
+}
+function hilfeZeigen(){
+  modal('<h3>Hilfe</h3><div class="hilfe">' + hilfeSeite.map(x => '<p><strong>' + esc(x[0]) + '</strong><br>' + esc(x[1]) + '</p>').join("") + '</div>' +
+        '<div class="row"><span class="sp"></span><button class="btn primary" data-a="modalZu">Schließen</button></div>');
+}
 function render(){
   const navY = window.scrollY;   // Scrollstand der bisherigen Ansicht (für „Zurück“, ab 21.13.1)
   $("ver").textContent = APP_VERSION;
@@ -819,23 +841,25 @@ function render(){
   $("wer").hidden = false; $("scanBtn").hidden = sp;
   glockeAnzeigen();   // ab 22.1.0
   $("wer").textContent = werText();
-  if(sp){ renderBanner(); app.innerHTML = sportlerView(); zeigeStand(); navMerken(navY); return; }
+  if(sp){ renderBanner(); app.innerHTML = mitHilfe(sportlerView); zeigeStand(); navMerken(navY); return; }
   if(view.tab === "neu" && !darf("arbeiten")) view.tab = "tickets";
   const reiter = view.tab === "neu" ? "tickets" : view.tab;   // "Neu" gehört zu Tickets
   document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === reiter)));
   renderBanner();
   const v = view.tab;
-  app.innerHTML =
+  app.innerHTML = mitHilfe(() =>
     v === "neu"      ? neuView() :
     v === "material" ? materialView() :
     v === "raeder"   ? raederView() :
     v === "mehr"     ? mehrView() :
-    (view.ticket ? detailView(view.ticket) : boardView());
+    (view.ticket ? detailView(view.ticket) : boardView()));
   zeigeStand();
   navMerken(navY);
 }
 function renderBanner(){
   let h = "";
+  // Gelbe Hinweise nur auf der Ticketliste und bei Sportlern (ab 22.27.5), Wichtiges (rot, Demo) überall
+  const start = rolle() === "sportler" || (view.tab === "tickets" && !view.ticket);
   if(offline){
     const q = warteschlange().length;
     h += '<div class="banner rot">Offline — Stand von ' + (stand ? stand.toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) : "?") +
@@ -847,7 +871,7 @@ function renderBanner(){
          '<button class="btn small" data-a="fehlerZeigen" style="margin-left:6px">ansehen</button></div>';
   }
   // Rennen bald, Koffer unvollständig: eine kurze Zeile (ab 21.14.0), Einzelheiten im Koffer
-  kofferWarnungen().forEach(w => {
+  if(start) kofferWarnungen().forEach(w => {
     h += '<div class="banner gelb kurz"><span><strong>' + esc(w.termin.name) + '</strong> ' +
          (w.tage === 0 ? 'heute' : w.tage === 1 ? 'morgen' : 'in ' + w.tage + ' Tagen') +
          ' · ' + esc(w.termin.koffer) + ': ' + w.fehlt.length + (w.fehlt.length === 1 ? ' fehlt' : ' fehlen') + '</span>' +
@@ -860,7 +884,7 @@ function renderBanner(){
          ' – ihr könnt alles ansehen, aber nichts ändern. Fragen an den Betreiber: siehe <button class="btn small link" data-a="impressum" style="padding:0">Impressum</button>.</div>';
   } else if(meinSt && meinSt.probe_bis && darf("manager")){
     const tage = Math.ceil((new Date(meinSt.probe_bis) - Date.now()) / 864e5);
-    if(tage <= 7) h += '<div class="banner gelb kurz"><span>Probebetrieb noch ' + Math.max(tage, 0) + (tage === 1 ? ' Tag' : ' Tage') + '. Der Betreiber gibt eure Werkstatt in der Zeit frei.</span></div>';
+    if(start && tage <= 7) h += '<div class="banner gelb kurz"><span>Probebetrieb noch ' + Math.max(tage, 0) + (tage === 1 ? ' Tag' : ' Tage') + '. Der Betreiber gibt eure Werkstatt in der Zeit frei.</span></div>';
   }
   // Demo-Werkstatt (ab 22.9.0): Hinweis statt Spenden- und E-Mail-Erinnerung
   if(ICH && ICH.demo){
@@ -870,6 +894,7 @@ function renderBanner(){
     $("banner").innerHTML = h;
     return;
   }
+  if(!start){ $("banner").innerHTML = h; return; }
   // Datensicherung fällig (ab 22.22.0, js/sicherung.js): nur Werkstatt-Manager
   h += sicherungBanner();
   // Spendenhinweis (ab 22.5.0): Monats-Rechenzeit ab 60 %, nur Werkstatt-Manager, „später“ = 30 Tage Ruhe

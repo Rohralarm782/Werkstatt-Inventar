@@ -240,7 +240,7 @@ function uebForm(art, ziel, id){
     const frei = (DB.stueck || []).filter(s => !s.rad_id && !s.sportler_id && s.ort !== "ausgemustert" && s.ort !== "am Rad").filter(ohne);
     if(am.length || zubehoer.length || frei.length || drauss.length){
       h += '<div class="feld"><span class="lbl">' + (art === "ausgabe" ? "Mitgegeben" : "Zurückbekommen") + '</span>' +
-           (drauss.length ? '<p class="sub" style="margin:0 0 6px">Bei der Ausgabe mitgegeben: bitte anhaken, was zurück ist. Der Rest bleibt als „noch draußen“ vermerkt.</p>' : '') +
+           (drauss.length ? '<p class="sub" style="margin:0 0 6px">Anhaken, was zurück ist.</p>' : '') +
            '<div class="wahl-liste" style="max-height:220px;overflow:auto">';
       drauss.forEach(s => h += '<label class="wahl-zeile" style="background:#FFF8EC"><input type="checkbox" class="uebTeil" value="' + esc(s.nummer) + '"' + (s.rad_id === id ? ' checked' : '') + '> <strong>' + esc(s.nummer) + '</strong> ' + esc(s.typ) + (s.marke ? ' · ' + esc(s.marke) : '') + ' <span class="sub">· mitgegeben</span></label>');
       am.concat(zubehoer).forEach(s => h += '<label class="wahl-zeile"><input type="checkbox" class="uebTeil" value="' + esc(s.nummer) + '" checked> <strong>' + esc(s.nummer) + '</strong> ' + esc(s.typ) + (s.marke ? ' · ' + esc(s.marke) : '') + '</label>');
@@ -422,7 +422,7 @@ Object.assign(C, {
     else if(vorher === BEIM_SPORTLER) art = "rueckgabe";
     if(!art) return;
     modal('<h3>' + (art === "ausgabe" ? "Übergabe festhalten?" : "Rücknahme festhalten?") + '</h3>' +
-          '<p class="sub">Zustand, Notiz und Fotos zu ' + esc(mZielText("rad", x)) + ' festhalten. Das ist freiwillig.</p>' +
+          '<p class="sub">' + esc(mZielText("rad", x)) + ' · freiwillig</p>' +
           '<div class="row" style="gap:8px"><button class="btn" data-a="uebUeberspringen">Überspringen</button><span class="sp"></span>' +
           '<button class="btn primary" data-a="uebNeu" data-x="' + esc(art + "|rad|" + x) + '">Festhalten</button></div>');
   };

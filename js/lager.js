@@ -11,7 +11,7 @@ function materialView(){
   if(view.artikel && artikel(view.artikel)) return artikelSeite(view.artikel);   // Artikel-Seite (ab 21.14.0)
   view.artikel = null;
   const nb = bestellBedarf().filter(x => x.rest > 0).length;
-  let h = '<h2 class="sec" style="margin-top:4px">Werkstattbedarf</h2><div class="seg' + (kleiderOrte().length || view.mat === "kleidung" ? ' zwei' : '') + '" style="margin-bottom:12px">';   // Name ab 22.19.0 (Menü „Bedarf“)
+  let h = '<h2 class="sec bedarftitel">Werkstattbedarf</h2><div class="seg eng" style="margin-bottom:10px">';   // Name ab 22.19.0 (Menü „Bedarf“)
   h += segBtn("mat", "lager", "Lager", view.mat);
   if(kleiderOrte().length || view.mat === "kleidung") h += segBtn("mat", "kleidung", "Bekleidung", view.mat);
   h += segBtn("mat", "bestellen", "Bestellen" + (nb ? " · " + nb : ""), view.mat);
@@ -33,11 +33,11 @@ function lagerView(){
   const imW = view.matFilter === "werkstatt";
   if(view.lOrt && raumOrte().indexOf(view.lOrt) < 0) view.lOrt = "";
   const imOrt = view.lOrt;
-  // Kopf in einer Zeile (ab 21.14.0): Suche · Ort · Filter. Koffer als kurze Zeile darüber,
+  // Kopf (ab 21.14.0, ab 22.27.5 Ort oben): Ort · Koffer, darunter Suche · Filter.
   // Filter (Auswahl, Kategorie, Sortierung) erst nach Antippen von „Filter“.
   let h = kofferZeile();
   const nFilter = (view.matFilter !== "alle" ? 1 : 0) + (view.lKat ? 1 : 0) + (gtAktiv("l") ? 1 : 0) + (sortArt("l") !== "standard" ? 1 : 0);
-  h += '<div class="suchzeile' + (ortWahl() ? ' mitort' : '') + '"><input type="search" data-c="suche" placeholder="Artikel, Code, Marke" value="' + esc(view.suche) + '">' + ortWahl() +
+  h += '<div class="suchzeile"><input type="search" data-c="suche" placeholder="Artikel, Code, Marke" value="' + esc(view.suche) + '">' +
        '<button class="btn filterknopf' + (nFilter ? ' primary' : '') + '" data-a="lFilterAuf" aria-expanded="' + !!view.lFilterAuf + '">Filter' + (nFilter ? ' · ' + nFilter : '') + '</button></div>';
   const knoepfe = [["alle", "Alle · " + (imOrt ? aktiv.filter(b => amOrt(b, imOrt) !== 0).length : haupt.length)], ["bestellen", "zu bestellen · " + Object.keys(zuBestellen).length], ["reserviert", "reserviert · " + res.length]];
   if(wMat.length || imW) knoepfe.push(["werkstatt", "Werkstattmaterial · " + wMat.length]);
@@ -56,7 +56,7 @@ function lagerView(){
   filterHtml += katFilterZeile("l", liste) + sortZeile("l", "Kategorie");
   if(view.lFilterAuf) h += '<div class="filterbereich">' + filterHtml + '</div>';
   else if(nFilter) h += filterKurz(view.matFilter !== "alle" ? knoepfe.find(x => x[0] === view.matFilter) : null);
-  if(imW) h += '<p class="sub" style="margin:-4px 0 10px">Nur zum Überblick — wird nicht an Sportler oder Räder gebucht und nicht berechnet. „−“ bucht eine Entnahme aus der Werkstatt; aufgefüllt wird über die Inventur.</p>';
+  if(imW) hilfe("Werkstattmaterial", "Nur zum Überblick, wird nicht berechnet und nicht auf Sportler oder Räder gebucht. „−“ bucht eine Entnahme, aufgefüllt wird über die Inventur.");
   liste = katFilterAnwenden("l", liste);
   if(!liste.length) return h + '<div class="leer">' + ((DB.bestand||[]).length ? "Nichts in dieser Auswahl." : "Noch keine Artikel. Unter Mehr → Artikel anlegen.") + '</div>';
 
@@ -72,7 +72,10 @@ function lagerView(){
              html:lagerZeile(b, zuBestellen, gesperrt, imOrt, sArt === "geaendert" ? geaendertText(artikel(b.code)) : "") };
   });
   h += gegliedert(eintraege, { p:"l", mitKat, mitUk:!view.lUk && !flach, klappbar:!q && !flach, block:x => '<div class="card liste">' + x + '</div>', einheit:["Artikel", "Artikel"] });
-  if(!imW) h += '<p class="sub">Name antippen: Artikel-Seite mit Bestand, Buchungen und allen Aktionen. „+“ = Zugang. „frei“ = in den Räumen und nicht reserviert; was in Koffern gepackt ist, zählt zum Bestand, aber nicht als frei.</p>';
+  if(!imW){
+    hilfe("Artikel", "Name antippen öffnet Bestand, Buchungen und alle Aktionen. „+“ = Zugang.");
+    hilfe("Was heißt „frei“?", "In den Räumen und nicht reserviert. Was in Koffern gepackt ist, zählt zum Bestand, aber nicht als frei.");
+  }
   return h;
 }
 
@@ -146,7 +149,7 @@ function kofferStatus(ort){
   const zeilen = (DB.koffer||[]).filter(k => k.ort === ort);
   const fehlt = zeilen.filter(k => num(k.fehlt) > 0).length;
   if(!zeilen.length) return '<span class="chip grau">keine Packliste</span>';
-  return fehlt ? '<span class="chip warn">' + fehlt + (fehlt === 1 ? ' Position fehlt' : ' Positionen fehlen') + '</span>' : '<span class="chip ok">komplett</span>';
+  return fehlt ? '<span class="chip warn">' + fehlt + (fehlt === 1 ? ' fehlt' : ' fehlen') + '</span>' : '<span class="chip ok">komplett</span>';
 }
 function naechsterTermin(ort){
   return (DB.termine||[]).filter(t => t.koffer === ort && tageBis(t.datum) !== null && tageBis(t.datum) >= 0)
@@ -156,8 +159,9 @@ function naechsterTermin(ort){
     Fehlt etwas, steht die Zahl dahinter; ein Rennen in den nächsten Tagen ebenfalls. */
 function kofferZeile(){
   const koffer = lagerorte().filter(o => o.art === "koffer");
-  if(!koffer.length) return "";
-  return '<div class="chipzeile kofferzeile"><span class="sub">Koffer</span>' + koffer.map(k => {
+  const ort = ortWahl();   // Lagerort und Koffer in einer Zeile (ab 22.27.5)
+  if(!koffer.length && !ort) return "";
+  return '<div class="chipzeile kofferzeile">' + ort + koffer.map(k => {
     const o = k.name, zeilen = (DB.koffer||[]).filter(z => z.ort === o), fehlt = zeilen.filter(z => num(z.fehlt) > 0).length;
     const t = naechsterTermin(o), tage = t ? tageBis(t.datum) : null;
     const rennen = t && tage <= 14 ? (tage === 0 ? "heute" : tage === 1 ? "morgen" : tage + " T.") : "";
@@ -166,7 +170,7 @@ function kofferZeile(){
            (rennen ? ' <span class="sub">· ' + esc(rennen) + '</span>' : '') + '</button>';
   }).join("") + '</div>';
 }
-/** Lagerort als Auswahl in der Suchzeile — nur, wenn es mehr als einen Raum gibt. */
+/** Lagerort als Auswahl über der Suche — nur, wenn es mehr als einen Raum gibt. */
 function ortWahl(){
   const raeume = lagerorte().filter(o => o.art === "raum");
   if(raeume.length < 2 && !view.lOrt) return "";
@@ -203,7 +207,7 @@ async function artikelBuchungenLaden(code){
 function artikelSeite(code){
   const a = artikel(code), b = bestand(code), leistung = a.art === "Pauschale", wm = istWMat(code) && !leistung;
   const gesperrt = offline ? " disabled" : "";
-  let h = '<button class="btn small zurueck" data-a="artikelZu">← Werkstattbedarf</button>';
+  let h = '<button class="btn small zurueck" data-a="artikelZu">← Bedarf</button>';
   h += '<h2 class="seitentitel">' + esc(a.name) + (a.aktiv === false ? ' <span class="chip grau">inaktiv</span>' : '') + '</h2>';
   h += '<p class="sub" style="margin:0 0 10px">' + esc(code) + ' · ' + esc(kategorieName(stueckKategorie(code))) + (leistung ? ' · Leistung' : wm ? ' · Werkstattmaterial' : '') +
        tagChips(alleTagsVon("artikel", code)) + mkZeile(a) + '</p>';
@@ -219,7 +223,7 @@ function artikelSeite(code){
          '<div><span class="zahlgross">' + zahl(b.gesamt) + '</span><span class="sub">' + esc(b.einheit || a.einheit) + ' im Lager</span></div>' +
          '<div><span class="zahlgross" style="color:' + (knapp ? "var(--sprint)" : "var(--ok)") + '">' + zahl(b.frei) + '</span><span class="sub">frei</span></div>' +
          (num(b.reserviert) ? '<div><span class="zahlgross">' + zahl(b.reserviert) + '</span><span class="sub">reserviert</span></div>' : '') +
-         (num(a.mindestbestand) ? '<div><span class="zahlgross">' + zahl(a.mindestbestand) + '</span><span class="sub">Mindestbestand</span></div>' : '') + '</div>';
+         (num(a.mindestbestand) ? '<div><span class="zahlgross">' + zahl(a.mindestbestand) + '</span><span class="sub">mindestens</span></div>' : '') + '</div>';
     if(vt.length || fehltSoll) h += '<p class="sub" style="margin:8px 0 0">' + esc(vt.map(x => x[0] + " " + zahl(x[1])).join(" · ")) + '</p>' + aufteilungsBalken(b, knapp, fehltSoll);
     if(fehltSoll){
       const kf = (DB.koffer||[]).filter(k => k.code === code && num(k.fehlt) > 0);
@@ -270,7 +274,7 @@ function artikelSeite(code){
   else {
     h += '<div class="card liste">' + (artBuch.liste.length ? artBuch.liste.map(x => buchungsZeile(x, artBuch.weg.indexOf(x.id) >= 0)).join("") : '<div class="sub">Noch keine Buchungen.</div>') + '</div>';
     if(artBuch.liste.length >= 8) h += '<button class="btn small link" data-a="buchungenArtikel" data-x="' + esc(code) + '">ältere Buchungen</button>';
-    h += '<p class="sub">Stornieren legt eine Gegenbuchung an. Was auf einer Rechnung steht, erst über die Rechnung stornieren.</p>';
+    hilfe("Stornieren", "Legt eine Gegenbuchung an. Was auf einer Rechnung steht, erst über die Rechnung stornieren.");
   }
   return h;
 }
@@ -308,7 +312,7 @@ function formAusgabe(code){
 /** Entnahme ohne Sportler (Werkstattmaterial) — wird nicht berechnet */
 function formEntnahme(code){
   const a = artikel(code);
-  modal('<h3>Entnahme · ' + esc(a.name) + '</h3><p class="sub" style="margin-top:-6px">Verbrauch in der Werkstatt, wird nicht berechnet.</p>' +
+  modal('<h3>Entnahme · ' + esc(a.name) + '</h3><p class="sub" style="margin-top:-6px">Wird nicht berechnet.</p>' +
     (hatGroessen(code) ? '<div class="feld"><span class="lbl">Größe</span><select id="fGr"><option value="">— Größe wählen —</option>' +
        groessen(code).map(g => '<option value="' + esc(g) + '">' + esc(g) + ' · ' + zahl(amOrtGr(code, standardOrt(), g)) + ' da</option>').join("") + '</select></div>' : '') +
     '<div class="grid2"><div class="feld"><span class="lbl">Menge (' + esc(a.einheit) + ')</span><input type="number" id="fMenge" value="1" min="0" step="any" inputmode="decimal"></div>' +
@@ -319,7 +323,7 @@ function formEntnahme(code){
 function formInventur(code, ort){
   if(hatGroessen(code)) return formGroessen(code, "zaehlen");
   const a = artikel(code), b = bestand(code), o = ort || standardOrt();
-  modal('<h3>Inventur · ' + esc(a.name) + '</h3><p class="sub" style="margin-top:-6px">Gezählten Bestand eintragen — die Differenz wird als Korrektur gebucht.</p>' +
+  modal('<h3>Inventur · ' + esc(a.name) + '</h3><p class="sub" style="margin-top:-6px">Gezählten Bestand eintragen.</p>' +
     '<div class="grid2"><div class="feld"><span class="lbl">Ort</span>' + ortSelect("fOrt",o,"invOrt",code) + '</div>' +
     '<div class="feld"><span class="lbl">Gezählt (' + esc(a.einheit) + ')</span><input type="number" id="fMenge" min="0" step="any" inputmode="decimal" placeholder="bisher ' + zahl(b ? amOrt(b, o) : 0) + '"></div></div>' +
     '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="inventurBuchen" data-x="' + esc(code) + '">Übernehmen</button></div>');
@@ -397,10 +401,10 @@ function bestellView(){
   liste.forEach(x => (gruppen[x.a.lieferant || ""] = gruppen[x.a.lieferant || ""] || []).push(x));
   Object.keys(gruppen).sort((a, b) => (a ? 0 : 1) - (b ? 0 : 1) || a.localeCompare(b, "de")).forEach(lief => {
     const g = gruppen[lief], offenGes = g.filter(x => x.rest > 0);
-    h += '<div class="row wrapr" style="gap:8px;margin:16px 0 8px"><h2 class="sec" style="margin:0">' + esc(lief || "Ohne Lieferant") + '</h2><span class="sp"></span>';
+    h += '<div class="row wrapr bestellkopf" style="gap:4px;margin:10px 0 6px"><h2 class="sec" style="margin:0;min-width:0">' + esc(lief || "Ohne Lieferant") + '</h2><span class="sp"></span>';
     if(offenGes.length){
       if(offenGes.some(x => bdProduktId(x.a.shop_link))) h += '<button class="btn small" data-a="bestellWarenkorb" data-x="' + esc(lief) + '">In Warenkorb legen</button>';
-      h += '<button class="btn small" data-a="bestellKopieren" data-x="' + esc(lief) + '">Liste kopieren</button>';
+      h += '<button class="btn small" data-a="bestellKopieren" data-x="' + esc(lief) + '">Kopieren</button>';
       h += '<button class="btn small" data-a="bestellAlle" data-x="' + esc(lief) + '"' + gesperrt + '>alle bestellt</button>';
     }
     h += '</div><div class="card liste">';
@@ -422,7 +426,8 @@ function bestellView(){
     });
     h += '</div>';
   });
-  h += '<p class="sub">Vorschlag = Mindestbestand + was in den Koffern fehlt − frei in der Werkstatt. Wird der Artikel als Zugang gebucht, ist die Bestellung erledigt.</p>';
+  hilfe("Vorschlag", "Mindestbestand + was in den Koffern fehlt − frei in der Werkstatt.");
+  hilfe("Bestellung erledigt", "Sobald der Artikel als Zugang gebucht wird.");
   return h;
 }
 /** Shop-Link als Webadresse: ohne http(s) wird https:// davorgesetzt, andere Schemata nicht zugelassen. */
@@ -482,8 +487,8 @@ function bestellText(lief){
 function kofferDetail(ort){
   const gesperrt = offline ? " disabled" : "";
   const zeilen = (DB.koffer||[]).filter(k => k.ort === ort);
-  let h = '<button class="btn small zurueck" data-a="kofferZu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Lager</button>';
-  h += '<div class="row wrapr" style="gap:10px;margin-bottom:10px"><span class="big" style="font-size:26px">' + esc(ort) + '</span>' + kofferStatus(ort) + '</div>';
+  let h = '<div class="row wrapr" style="gap:10px;margin-bottom:8px"><button class="btn small zurueck" data-a="kofferZu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Lager</button>';
+  h += '<span class="big" style="font-size:24px">' + esc(ort) + '</span>' + kofferStatus(ort) + '</div>';
   const t = naechsterTermin(ort);
   if(t){
     const tage = tageBis(t.datum), fehlt = zeilen.filter(k => num(k.fehlt) > 0).length;
@@ -520,9 +525,11 @@ function kofferDetail(ort){
     st.forEach(s => h += '<div class="sub" style="color:var(--ink)">' + esc(s.nummer) + ' · ' + esc(s.typ) + '</div>');
     h += '</div>';
   }
-  h += '<p class="sub">Artikel antippen: Soll ändern, eine Menge umbuchen oder aus der Packliste nehmen. − und + buchen ein Stück zwischen Werkstatt und Koffer, „Alles Fehlende einpacken“ füllt bis zum Soll auf (Artikel mit Größen einzeln). Der Lagerbestand bleibt gleich, nur „frei“ ändert sich.</p>';
+  hilfe("Packliste", "Artikel antippen: Soll ändern, umbuchen oder aus der Packliste nehmen.");
+  hilfe("− und +", "Bucht ein Stück zwischen Werkstatt und Koffer. „Alles Fehlende einpacken“ füllt bis zum Soll auf, Artikel mit Größen einzeln.");
+  hilfe("Bestand", "Bleibt beim Packen gleich, nur „frei“ ändert sich.");
   const n = (DB.termine||[]).length;
-  h += '<button class="btn small link umbruch" data-a="geheMehr" data-x="termine">Rennen &amp; Termine' + (n ? ' · ' + n : '') + ' — warnt 10 Tage vorher, wenn im Koffer etwas fehlt</button>';
+  h += '<button class="btn small link umbruch" data-a="geheMehr" data-x="termine">Rennen &amp; Termine' + (n ? ' · ' + n : '') + '</button>';
   return h;
 }
 
@@ -638,7 +645,8 @@ function kleidungView(){
     });
     h += '</div>';
   }
-  h += '<p class="sub">Ausleihen ist eine Leihgabe: Sie wird nie berechnet. Eine falsche Ausleihe lässt sich unter Artikel → Buchungen stornieren (ganz, solange nichts davon zurückgegeben ist).</p>';
+  hilfe("Ausleihen", "Ist eine Leihgabe und wird nie berechnet.");
+  hilfe("Falsch ausgeliehen?", "Unter Artikel → Buchungen stornieren, solange nichts davon zurückgegeben ist.");
   if(darf("arbeiten")) h += '<button class="btn small link" data-a="artikelNeu" data-x="kleidung">Neuer Bekleidungsartikel</button>';
   return h;
 }
@@ -653,7 +661,7 @@ function formGroessen(code, art, ort){
   grForm = { code, art, ort };
   const sp = groessenSpalten(code, ort);
   let h = '<h3>' + (art === "zugang" ? "Zugang" : "Zählen") + ' · ' + esc(a.name) + '</h3>' +
-          '<p class="sub" style="margin-top:-6px">' + (art === "zugang" ? "Menge je Größe eintragen, leer = keine." : "Gezählte Menge je Größe — die Differenz wird als Korrektur gebucht. Leer = nicht gezählt.") + '</p>' +
+          '<p class="sub" style="margin-top:-6px">' + (art === "zugang" ? "Leer = keine." : "Leer = nicht gezählt.") + '</p>' +
           '<div class="feld"><span class="lbl">Ort</span><select id="gOrt" data-c="grOrt">' + ortOptionen(ort) + '</select></div><div class="grid2">';
   sp.forEach(x => h += '<div class="feld"><span class="lbl">' + esc(grName(x)) + ' · jetzt ' + zahl(amOrtGr(code, ort, x)) + '</span><input type="number" min="0" step="any" inputmode="decimal" data-gr="' + esc(x) + '"></div>');
   h += '</div>' + (art === "zugang" ? '<div class="feld"><span class="lbl">Notiz (Lieferant, Rechnung …)</span><input type="text" id="gNotiz"></div>' : '') +
@@ -670,7 +678,7 @@ function leihStart(sportlerId, code){
 }
 function leihZeichnen(){
   const ko = kleiderOrte(), l = leih;
-  let h = '<h3>Bekleidung ausleihen</h3><p class="sub" style="margin-top:-6px">Leihgabe an einen Sportler — wird nicht berechnet.</p>';
+  let h = '<h3>Bekleidung ausleihen</h3><p class="sub" style="margin-top:-6px">Wird nicht berechnet.</p>';
   h += '<div class="feld"><span class="lbl">An</span><select data-c="leihSportler"><option value="">— Sportler wählen —</option>' +
        sportlerListe().filter(s => s.aktiv).map(s => '<option value="' + s.id + '"' + (String(s.id) === l.sportler ? " selected" : "") + '>' + esc(s.name) + '</option>').join("") + '</select></div>';
   if(ko.length > 1 || ko.indexOf(l.ort) < 0) h += '<div class="feld"><span class="lbl">Aus</span><select data-c="leihOrt">' + ortOptionen(l.ort) + '</select></div>';
@@ -746,7 +754,7 @@ async function buchungenArtikel(code){
     const weg = ids.length ? (await rest("/buchung?storno_von=in.(" + ids.join(",") + ")&select=storno_von")).map(x => x.storno_von) : [];
     let h = '<h3>Buchungen · ' + esc(a ? a.name : code) + '</h3><p class="sub" style="margin-top:-6px">' + esc(code) + ' · die letzten ' + liste.length + ', neueste oben</p>';
     h += '<div class="card liste">' + (liste.length ? liste.map(b => buchungsZeile(b, weg.indexOf(b.id) >= 0)).join("") : '<div class="sub">Noch keine Buchungen.</div>') + '</div>';
-    h += '<p class="sub">Stornieren legt eine Gegenbuchung an. Umbuchungen und Leistungen mit Verbrauch werden als Ganzes storniert. Was auf einer Rechnung steht, erst über die Rechnung stornieren.</p>';
+    h += '<p class="sub">Was auf einer Rechnung steht, erst über die Rechnung stornieren.</p>';
     h += '<button class="btn voll" data-a="modalZu">Schließen</button>';
     modal(h);
   }catch(e){ modalZu(); toast(e.message, true); }

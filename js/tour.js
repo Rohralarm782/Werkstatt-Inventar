@@ -97,7 +97,7 @@ function tourKarte(){
 /* ---------- Mehr › Erste Schritte ---------- */
 function erstesView(){
   const st = tourAbgleich() || {};
-  let h = '<p class="sub" style="margin-top:0">Sechs Schritte, bis eure Werkstatt startklar ist. Ein Schritt ist erledigt, wenn es das Angelegte wirklich gibt.</p><div class="card liste">';
+  let h = '<div class="card liste">';
   TOUR_SCHRITTE.forEach((s, i) => {
     const ok = tourErledigt(s, st);
     h += '<div class="eintrag"><div class="txt"><strong>' + (ok ? '✓ ' : (i + 1) + '. ') + esc(s.titel) + '</strong><br><span class="sub">' + esc(s.text) + '</span></div>' +

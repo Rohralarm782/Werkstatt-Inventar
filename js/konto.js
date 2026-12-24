@@ -87,7 +87,7 @@ function sitzungUebernehmen(r){
 /* ---------- Rollen in der Oberfläche ----------
    Die Datenbank prüft jede Änderung selbst. Die App blendet nur aus,
    was die Rolle nicht darf, damit niemand ins Leere tippt. */
-const IMMER_OK = ["anmZweitOk","anmZweitSchicken","kontEntsperren","glockeTeam","demoStart","demoVerlassen","demoEigene","spendeSpaeter","orgStatus","regStart","regMailOk","regCodeOk","regZurueck","impressum","partnerVerbinden","leihLinkAnnehmen","linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSportler","anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmUmstiegOk","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
+const IMMER_OK = ["hilfe","anmZweitOk","anmZweitSchicken","kontEntsperren","glockeTeam","demoStart","demoVerlassen","demoEigene","spendeSpaeter","orgStatus","regStart","regMailOk","regCodeOk","regZurueck","impressum","partnerVerbinden","leihLinkAnnehmen","linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSportler","anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmUmstiegOk","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
   "kontoMenue","kontoAktiv","kontoAustragen","kontoAlleAus","personEintragen","standortWechseln","standortWahl","pinAendern","pinAendernOk","abmelden",
   "geraetEinstellen","geraetModus","werWahl","werWahlAbbrechen","codeKopieren","codeTeilen",
   "kontNeu","kontNeuOk","kontBearbeiten","kontSpeichern","kontCode","kontAktiv","sportlerZugang","standortNeu","standortNeuOk","standortHin",
@@ -243,7 +243,7 @@ function anmeldungHtml(){
   }
   if(a.schritt === "code"){
     return h + '<div class="card"><span class="lbl">Einladungscode</span><div class="feld"><input type="text" id="anmCodeFeld" autocomplete="off" autocapitalize="characters" value="' + esc(a.code || "") + '" placeholder="XXXX-XXXX" style="font-size:22px;letter-spacing:.12em;text-transform:uppercase"></div>' +
-      '<p class="sub" style="margin-top:0">Den Code bekommst du vom Werkstatt-Manager — auch, wenn du dein Passwort vergessen hast.</p>' +
+      '<p class="sub" style="margin-top:0">Den Code bekommst du vom Werkstatt-Manager.</p>' +
       '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="anmCodeOk">Weiter</button></div></div>';
   }
   if(a.schritt === "codepin"){
@@ -274,7 +274,7 @@ function anmeldungHtml(){
     if(a.schritt === "link"){
       if(L.art === "gruppe" || L.art === "team") h += feld("Dein Vor- und Nachname", "lkName", a.name || "", "text", ' autocomplete="name"');
       h += feld("Deine E-Mail-Adresse", "lkMail", a.mail || "", "email", ' autocomplete="email" inputmode="email"') +
-           '<p class="sub" style="margin-top:-4px">Wir schicken dir einen Code. Mit der E-Mail meldest du dich auch künftig an.</p>' +
+           '<p class="sub" style="margin-top:-4px">Wir schicken dir einen Code.</p>' +
            '<div class="row" style="gap:8px"><button class="btn" data-a="linkWeg">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="linkMailOk"' + (a.sendet ? ' disabled' : '') + '>Code schicken</button></div>';
     } else {
       h += '<p class="sub">Code an <strong style="color:var(--ink)">' + esc(a.mail) + '</strong> geschickt. Schau auch im Spam-Ordner nach.</p>' +
@@ -288,11 +288,10 @@ function anmeldungHtml(){
   // Neue Werkstatt anmelden (ab 22.4.0)
   if(a.schritt === "reg"){
     const r = a.reg || {};
-    return h + '<div class="card"><p class="sub" style="margin-top:0">Für Vereine, Teams und Werkstätten, die die App selbst nutzen wollen. ' +
-      'Ihr könnt sofort loslegen. Nach 30 Tagen schaut der Betreiber kurz drauf und gibt die Werkstatt frei; bis dahin ist alles voll nutzbar.</p>' +
+    return h + '<div class="card"><p class="sub" style="margin-top:0">Sofort nutzbar. Nach 30 Tagen ist eine Freigabe durch den Betreiber nötig.</p>' +
       feld("Name der Werkstatt bzw. des Vereins", "regOrg", r.org || "", "text", ' maxlength="80" autocomplete="organization"') +
       feld("Kürzel (2–4 Zeichen)", "regKz", r.kz || "", "text", ' maxlength="4" autocapitalize="characters" style="text-transform:uppercase" placeholder="z. B. RSV"') +
-      '<p class="sub" style="margin-top:-4px">Steht nur an Rädern, die ihr verleiht oder leiht (z. B. „BR-01 · RSV“).</p>' +
+      '<p class="sub" style="margin-top:-4px">Steht nur an verliehenen Rädern.</p>' +
       feld("Dein Vor- und Nachname (Kontaktperson)", "regName", r.name || "", "text", ' maxlength="60" autocomplete="name"') +
       feld("Deine E-Mail-Adresse", "regMail", a.mail || "", "email", ' autocomplete="email" inputmode="email"') +
       '<p class="sub" style="margin-top:-4px">Damit meldest du dich künftig an. Wir schicken dir gleich einen Code. Mit dem Anmelden gelten ' +
@@ -330,7 +329,7 @@ function regLink(){
   const demo = GERAET.modus === "werkstatt" ? '' :
     '<div class="card" style="text-align:center"><span class="lbl">Nur mal umschauen?</span>' +
     '<button class="btn voll" data-a="demoStart"' + (anm && anm.sendet ? ' disabled' : '') + '>Demo-Werkstatt ansehen</button>' +
-    '<p class="sub" style="margin:8px 0 0">Ohne Anmeldung, mit Beispieldaten. Du kannst alles ausprobieren; jede Nacht wird die Demo zurückgesetzt.</p></div>';
+    '<p class="sub" style="margin:8px 0 0">Ohne Anmeldung, mit Beispieldaten.</p></div>';
   return demo + '<p class="sub" style="text-align:center;margin-top:14px"><button class="btn small link" data-a="regStart">Neue Werkstatt anmelden</button></p>';
 }
 
@@ -396,7 +395,7 @@ function mailDialog(){
   let h = '<h3>' + (aktuell ? "E-Mail ändern" : "E-Mail hinterlegen") + '</h3>';
   if(d.fehler) h += '<div class="fehlerbox" style="margin-top:0">' + esc(d.fehler) + '</div>';
   if(d.schritt === "mail"){
-    h += '<p class="sub" style="margin-top:0">Mit der E-Mail meldest du dich künftig an und bekommst einen Code, wenn du dein Passwort vergisst. Sie ist nur für die Werkstatt-App, keine Werbung.</p>' +
+    h += '<p class="sub" style="margin-top:0">Zum Anmelden und falls du dein Passwort vergisst. Keine Werbung.</p>' +
          feld("E-Mail", "mailNeu", d.mail || aktuell || "", "email", ' autocomplete="email" inputmode="email"') +
          '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="mailSchicken"' + (d.sendet ? ' disabled' : '') + '>Code schicken</button></div>';
   } else {
@@ -591,9 +590,9 @@ async function austragen(kontoId){
 function geraetDialog(){
   modal('<h3>Gerät einstellen</h3><div class="liste">' +
     '<label class="eintrag" style="cursor:pointer"><input type="radio" name="gm" value="handy"' + (GERAET.modus !== "werkstatt" ? " checked" : "") + ' style="width:20px;height:20px"><div class="txt"><strong>Persönliches Gerät</strong><br><span class="sub">Eine Person, bleibt angemeldet.</span></div></label>' +
-    '<label class="eintrag" style="cursor:pointer"><input type="radio" name="gm" value="werkstatt"' + (GERAET.modus === "werkstatt" ? " checked" : "") + ' style="width:20px;height:20px"><div class="txt"><strong>Werkstatt-Laptop</strong><br><span class="sub">Mehrere tragen sich mit ihrem Passwort ein; beim Buchen fragt die App, wer es macht. Um 23 Uhr werden alle ausgetragen.</span></div></label>' +
+    '<label class="eintrag" style="cursor:pointer"><input type="radio" name="gm" value="werkstatt"' + (GERAET.modus === "werkstatt" ? " checked" : "") + ' style="width:20px;height:20px"><div class="txt"><strong>Werkstatt-Laptop</strong><br><span class="sub">Für mehrere Personen. Um 23 Uhr werden alle ausgetragen.</span></div></label>' +
     '</div><div class="trenn"><span class="lbl">Standort</span><div class="row" style="gap:8px"><span>' + esc(GERAET.standortName || "—") + '</span><span class="sp"></span><button class="btn small" data-a="anmStandort" data-x="wechseln">ändern</button></div>' +
-    '<p class="sub">Den Standort ändern geht nur, wenn niemand eingetragen ist — oder über „Standort wechseln“.</p></div>' +
+    '<p class="sub">Geht nur, wenn niemand eingetragen ist.</p></div>' +
     '<div class="row wrapr" style="gap:8px;margin-top:10px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="geraetModus">Speichern</button></div>');
 }
 
@@ -623,8 +622,12 @@ function kontenVerw(){
          '<div class="knoepfe">' + (k.gesperrt && k.rolle !== "admin" ? '<button class="btn small" data-a="kontEntsperren" data-x="' + k.id + '">Entsperren</button>' : '') +
          (k.rolle === "admin" ? '' : '<button class="btn small" data-a="kontBearbeiten" data-x="' + k.id + '">bearbeiten</button>') + '</div></div>';
   });
-  h += '</div><p class="sub">Neue Personen bekommen einen Einladungscode (7 Tage gültig, einmal). Damit wählen sie ihr Passwort. Passwort vergessen? Unter „bearbeiten“ einen neuen Code erzeugen — das alte Passwort gilt dann nicht mehr. Gesperrt nach falschen Passwörtern? „Entsperren“ – das Passwort bleibt. ' +
-       'Sportler-Zugänge gibt es auch auf der Seite Sportler.' + (darf("admin") ? ' Werkstatt-Manager anderer Standorte lädst du unter Mehr → Standorte ein.' : '') + '</p>';
+  h += '</div>';
+  hilfe("Neue Person", "Bekommt einen Einladungscode (7 Tage gültig, einmal) und wählt damit ihr Passwort.");
+  hilfe("Passwort vergessen?", "Unter „bearbeiten“ einen neuen Code erzeugen. Das alte Passwort gilt dann nicht mehr.");
+  hilfe("Gesperrt?", "Nach zu vielen falschen Passwörtern „Entsperren“ antippen. Das Passwort bleibt.");
+  hilfe("Sportler", "Zugänge gibt es auch auf der Seite Sportler.");
+  if(darf("admin")) hilfe("Andere Standorte", "Werkstatt-Manager lädst du unter Mehr → Standorte ein.");
   return h;
 }
 /* Rollen als Häkchen (ab 18.0.0 mehrere je Konto). Werkstatt-Manager nur für den
@@ -656,7 +659,7 @@ function codeZeigen(r){
     '<div class="card" style="text-align:center"><div class="codegross">' + esc(r.code) + '</div>' +
     '<div style="width:160px;height:160px;margin:10px auto">' + qrSvg(link, {}) + '</div>' +
     '<p class="sub" style="margin:0">Gilt bis ' + esc(new Date(r.gueltig_bis).toLocaleString("de-DE", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" })) + ' Uhr, nur einmal.</p></div>' +
-    '<p class="sub">Link öffnen oder in der App „Code“ wählen und den Code eintippen, dann ein Passwort wählen. Der Code erscheint nur jetzt — bei Bedarf einfach einen neuen erzeugen.</p>' +
+    '<p class="sub">Link öffnen oder in der App „Code“ wählen. Der Code erscheint nur jetzt.</p>' +
     '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-a="codeKopieren" data-x="' + esc(link) + '">Link kopieren</button>' +
     (navigator.share ? '<button class="btn" data-a="codeTeilen" data-x="' + esc(link) + '">Teilen</button>' : '') +
     '<span class="sp"></span><button class="btn primary" data-a="modalZu">Fertig</button></div>');
@@ -696,8 +699,8 @@ function standorteVerw(){
     });
     h += '</div><button class="btn small" style="margin-top:8px" data-a="stManagerNeu" data-x="' + st.id + '">+ Manager einladen</button></div>';
   });
-  h += '<p class="sub">Die Standorte sind getrennt: Du siehst hier nur Name, Kürzel und die Werkstatt-Manager. In die Daten eines Standorts kommst du nur, wenn du dort selbst eine Rolle hast. ' +
-       'Jeder Code beginnt mit dem Kürzel des Standorts (SN-B-101) — so landet ein Etikett nie im falschen Lager.</p>';
+  hilfe("Getrennte Daten", "Du siehst hier nur Name, Kürzel und Werkstatt-Manager. In die Daten eines Standorts kommst du nur mit einer eigenen Rolle dort.");
+  hilfe("Kürzel", "Jeder Code beginnt mit dem Kürzel des Standorts (SN-B-101). So landet kein Etikett im falschen Lager.");
   return h;
 }
 /* ---------- Werkstätten (Gesamt-Admin, ab 22.4.0) ----------
@@ -715,8 +718,9 @@ function orgsVerw(){
   if(orgsCache === undefined){ ladeOrgs(); return '<div class="leer">Lädt…</div>'; }
   if(orgsCache === "laedt") return '<div class="leer">Lädt…</div>';
   if(orgsCache === "fehler") return '<div class="leer">Konnte nicht geladen werden. <button class="btn small" data-a="geheMehr" data-x="werkstaetten">nochmal</button></div>';
-  let h = '<p class="sub" style="margin-top:0">Neue Werkstätten melden sich auf der Anmeldeseite selbst an und haben 30 Tage vollen Zugriff. ' +
-          'Ohne Freigabe können sie danach nur noch lesen. Gelöscht wird nichts. Du siehst hier nur Eckdaten, nicht ihre Daten.</p>';
+  hilfe("Neue Werkstätten", "Melden sich auf der Anmeldeseite selbst an und haben 30 Tage vollen Zugriff. Ohne Freigabe können sie danach nur noch lesen. Gelöscht wird nichts.");
+  hilfe("Was du siehst", "Nur Eckdaten, nicht die Daten der Werkstätten.");
+  let h = '';
   orgsCache.forEach(o => {
     const tage = Math.floor((Date.now() - new Date(o.angelegt)) / 864e5);
     const chip = o.status === "aktiv" ? '<span class="chip ok">freigegeben</span>' : o.status === "gesperrt" ? '<span class="chip alarm">gesperrt</span>' :
@@ -760,10 +764,11 @@ function briefkopfVerw(){
                       : feld(l, "bk_" + k, S[k], t, t === "number" ? ' min="0" max="90" step="1"' : '') + (hinweis ? '<p class="sub" style="margin:-8px 0 12px">' + hinweis + '</p>' : '');
   });
   h += '<button class="btn primary" data-a="briefkopfSpeichern">Speichern</button></div>';
-  h += '<div class="card"><span class="lbl">Logos</span><p class="sub" style="margin-top:0">Oben mittig auf der Rechnung und klein in der Fußzeile (z. B. Bank). Bild wählen — es wird auf dem Gerät verkleinert.</p>' +
+  h += '<div class="card"><span class="lbl">Logos</span>' +
+       hilfe("Logos", "Eines steht oben mittig auf der Rechnung, eines klein in der Fußzeile (z. B. Bank). Das Bild wird auf dem Gerät verkleinert.") +
        '<div class="grid2"><div class="feld"><span class="lbl">Logo oben</span><input type="file" accept="image/*" data-c="logoDatei" data-x="logo"><button class="btn small link" data-a="logoWeg" data-x="logo">entfernen</button></div>' +
        '<div class="feld"><span class="lbl">Logo Fußzeile</span><input type="file" accept="image/*" data-c="logoDatei" data-x="fuss_logo"><button class="btn small link" data-a="logoWeg" data-x="fuss_logo">entfernen</button></div></div>' +
-       '<p class="sub" style="margin:0">Vorschau: eine Rechnung unter Mehr → Rechnungen drucken.</p></div>';
+       hilfe("Vorschau", "Unter Mehr → Rechnungen eine Rechnung drucken.") + '</div>';
   return h;
 }
 let logoCache = {};
@@ -828,7 +833,7 @@ function sportlerView(){
            esc([anzeigeNummer(x.nummer), x.detail, x.rad_id ? "am Rad " + ((rad(x.rad_id) || {}).bezeichnung || x.rad_id) : x.ort].filter(Boolean).join(" · ")) + '</span></div>' + st +
            (n < SPORTLER_TICKETS_JE_ZIEL ? '<button class="btn small' + (n ? '' : ' rot') + '" data-a="spProblem" data-x="stueck:' + esc(x.nummer) + '">Problem melden</button>' : '') + '</div>';
     });
-    h += '</div><p class="sub">Offene Tickets zu deiner Ausrüstung stehen unten unter „Meine Tickets“.</p>';
+    h += '</div>';
   }
   h += spPushKarte();
   const leih = (DB.ausgeliehen || []).filter(z => num(z.menge) > 0);
@@ -886,8 +891,7 @@ function spTicketForm(id){
           (t.rad_id && !t.fahrbereit ? ' · steht' : '') + '</span></div>';
   if(zuBest){
     const n = (DB.fotoAnzahl || {})[t.id] || 0, frei = Math.max(FOTOS_PRO_TICKET - n, 0);
-    h += '<p class="sub">Die Werkstatt schaut es sich an und plant es ein. Bestätigt sie es nicht bis <strong>' + esc(verfallText(t)) + '</strong>, verfällt es — dann bei Bedarf neu melden oder die Werkstatt ansprechen. ' +
-         'Bis dahin kannst du Fotos ergänzen oder das Ticket zurückziehen; danach ist es fest eingeplant.</p>';
+    h += '<p class="sub">Ohne Bestätigung der Werkstatt verfällt es <strong>' + esc(verfallText(t)) + '</strong>. Bis zur Bestätigung kannst du Fotos ergänzen oder es zurückziehen.</p>';
     if(frei) h += '<div class="feld"><span class="lbl">Fotos ergänzen (' + n + '/' + FOTOS_PRO_TICKET + ')</span><input type="file" id="spFotos" accept="image/*" multiple></div>';
     h += '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Schließen</button><button class="btn small" data-a="spZurueck" data-x="' + t.id + '">Zurückziehen</button><span class="sp"></span>' +
          (frei ? '<button class="btn primary" data-a="spFotosOk" data-x="' + t.id + '">Fotos senden</button>' : '') + '</div>';
@@ -930,9 +934,9 @@ function spProblemForm(radId){
     '<div class="feld"><span class="lbl">Was ist los?</span><textarea id="spText" placeholder="' + (nr ? 'z. B. Speiche lose, Lager läuft rau' : 'z. B. Kette springt im großen Gang') + '"></textarea></div>' +
     '<div class="feld"><span class="lbl">' + (nr ? 'Kannst du es noch benutzen?' : 'Kannst du noch fahren?') + '</span><select id="spFahr"><option value="ja">' + (nr ? 'Ja, geht noch' : 'Ja, fahrbereit') + '</option><option value="nein">' + (nr ? 'Nein — nicht benutzbar' : 'Nein — das Rad steht') + '</option></select></div>' +
     '<div class="feld"><span class="lbl">Bis wann brauchst du es?</span><input type="date" id="spDatum" min="' + frueh + '">' +
-    '<span class="sub">Frühestens übermorgen (' + de(frueh) + '). Für Dringendes bitte die Werkstatt direkt ansprechen.</span></div>' +
+    '<span class="sub">Frühestens übermorgen (' + de(frueh) + '). Dringendes direkt klären.</span></div>' +
     '<div class="feld"><span class="lbl">Fotos (optional)</span><input type="file" id="spFotos" accept="image/*" multiple></div>' +
-    '<p class="sub">Beschreib alles, was dir auffällt — nach der Bestätigung durch die Werkstatt lässt sich das Ticket nicht mehr ergänzen.</p>' +
+    '<p class="sub">Nach der Bestätigung lässt sich nichts mehr ergänzen.</p>' +
     '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn rot" data-a="spProblemOk" data-x="' + esc(radId) + '">Melden</button></div>');
 }
 /** Benachrichtigung „Ticket fertig“ für Sportler (ab 21.13.0) */
@@ -943,12 +947,12 @@ function spPushKarte(){
   if(!d || !d.darf_fertig) return '';
   const hier = d.geraete.find(g => g.endpoint === pushHier), hindernis = pushHindernis();
   let h = '<h2 class="sec">Benachrichtigung</h2><div class="card"><div class="row"><span class="sp"><strong>Wenn ein Ticket fertig ist</strong><br>' +
-          '<span class="sub">Nachricht aufs Handy, sobald die Werkstatt dein Ticket erledigt hat (oder es verfallen ist).</span></span>' +
+          '<span class="sub">Nachricht aufs Handy, zwischen 7 und 19 Uhr.</span></span>' +
           '<span class="chip ' + (hier ? 'ok">an' : 'grau">aus') + '</span></div>';
   if(hier) h += '<button class="btn small" style="margin-top:8px" data-a="pushAus">Auf diesem Gerät ausschalten</button>';
   else if(hindernis) h += '<p class="sub" style="margin:8px 0 0">' + esc(hindernis) + '</p>';
   else h += '<button class="btn primary voll" style="margin-top:8px" data-a="pushEin">Auf diesem Gerät einschalten</button>' +
-            '<p class="sub" style="margin:6px 0 0">Das Handy fragt einmal, ob die App Benachrichtigungen senden darf — bitte „Erlauben“. Nachrichten kommen zwischen 7 und 19 Uhr.</p>';
+            '<p class="sub" style="margin:6px 0 0">Danach bitte „Erlauben“ antippen.</p>';
   return h + '</div>';
 }
 
@@ -1251,7 +1255,7 @@ Object.assign(A, {
       rollenAuswahl("kn", ["trainer"], "") +
       '<div class="row wrapr" style="gap:8px;flex-wrap:wrap"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
       '<button class="btn" data-a="kontNeuLink">Per Link einladen</button><button class="btn primary" data-a="kontNeuOk">Einladung erzeugen</button></div>' +
-      '<p class="sub" style="margin:8px 0 0">„Per Link einladen“: Die Person öffnet den Link und richtet den Zugang selbst mit ihrer E-Mail ein (eine Rolle, nicht für Sportler).</p>');
+      '<p class="sub" style="margin:8px 0 0">Per Link richtet die Person den Zugang selbst ein (nicht für Sportler).</p>');
   },
   /* Team-Einladung per Link (ab 22.16.0) */
   kontNeuLink: async () => {
@@ -1334,7 +1338,7 @@ Object.assign(A, {
   standortNeu: () => modal('<h3>Neuer Standort</h3>' + feld("Name", "snName", "", "text", ' placeholder="z. B. Greifswald"') +
     feld("Kürzel (2–3 Buchstaben, steht vor jedem Code)", "snKz", "", "text", ' maxlength="3" autocapitalize="characters" placeholder="z. B. HGW"') +
     feld("Name des Werkstatt-Managers (optional)", "snManager", "") +
-    '<p class="sub">Das Kürzel steht auf allen Etiketten (HGW-B-101, HGW-BR-01) und lässt sich später nicht mehr ändern. Der neue Standort bekommt die Standard-Kategorien; du selbst hast dort keinen Zugriff.</p>' +
+    '<p class="sub">Das Kürzel steht auf allen Etiketten und lässt sich später nicht mehr ändern.</p>' +
     '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="standortNeuOk">Anlegen</button></div>'),
   standortNeuOk: async () => {
     const n = wert("snName"), kz = wert("snKz").toUpperCase(), m = wert("snManager");

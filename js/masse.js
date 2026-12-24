@@ -268,7 +268,9 @@ function massView(){
   if(massEin.zeigen) raeder = raeder.filter(r => massEin.zeigen.indexOf(r.id) >= 0);
   const gesperrt = offline ? " disabled" : "";
   let h = '<button class="btn small zurueck" data-a="massZu">← Räder &amp; Teile</button><h2 class="seitentitel">Maße eintragen</h2>' +
-          '<p class="sub" style="margin:0 0 10px">Danach findet die Suche z. B. „Vorbau 80“. Vorbau in mm, Kettenblatt und Ritzel in Zähnen (bei zwei Kettenblättern das große). Der Vorbau gehört zum montierten Lenker. Hat der noch keine Nummer, legt die App ihn beim Speichern mit Nummer an.</p>';
+          hilfe("Wozu?", "Danach findet die Suche z. B. „Vorbau 80“.") +
+          hilfe("Einheiten", "Vorbau in mm, Kettenblatt und Ritzel in Zähnen. Bei zwei Kettenblättern das große.") +
+          hilfe("Vorbau und Lenker", "Der Vorbau gehört zum montierten Lenker. Hat der noch keine Nummer, legt die App ihn beim Speichern mit Nummer an.");
   h += '<div class="seg" style="margin-bottom:12px"><button data-a="massFilter" data-x="0" aria-pressed="' + !massEin.nurFehlt + '">Alle Räder</button>' +
        '<button data-a="massFilter" data-x="1" aria-pressed="' + massEin.nurFehlt + '">Mit Lücken · ' + luecken + '</button></div>';
   const gr = {};

@@ -48,7 +48,7 @@ function anhKarte(t, gesperrt){
                   '<button class="btn small" data-a="anhAb" data-x="' + t.id + '"' + gesperrt + '>abnehmen</button></div>';
   } else {
     h += '<button class="btn small" data-a="anhWahl" data-x="' + t.id + '"' + gesperrt + '>+ anhängen</button></div>' +
-         '<p class="sub" style="margin:6px 0 0">Anhänger ans Teil hängen — Scannen führt dann direkt hierher.</p>';
+         hilfe("Defekt-Anhänger", "Ans Teil hängen. Scannen führt dann direkt zu diesem Ticket.");
   }
   return h + '</div>';
 }
@@ -190,8 +190,8 @@ function anhVerw(){
   if(!anhDa()) return '<div class="leer">Die Datenbank kennt noch keine Defekt-Anhänger (Migration 22.8.0).</div>';
   const g = offline ? " disabled" : "", alle = anhaengerListe(true), aktiv = alle.filter(a => a.aktiv);
   const belegt = aktiv.filter(a => anhTicket(a.nummer)).length;
-  let h = '<p class="sub" style="margin-top:-6px">Wiederverwendbare Anhänger mit QR-Code für defektes Material. Beim Ticket zuordnen; ' +
-          'Scannen führt direkt zum Ticket. Abschließen oder Stornieren gibt den Anhänger wieder frei.</p>';
+  hilfe("Defekt-Anhänger", "Wiederverwendbare Anhänger mit QR-Code für defektes Material. Beim Ticket zuordnen, Scannen führt direkt dorthin. Abschließen oder Stornieren gibt den Anhänger wieder frei.");
+  let h = '';
   h += '<div class="card"><div class="row"><strong>' + aktiv.length + ' Anhänger</strong><span class="sp"></span><span class="mono">' + belegt + ' belegt · ' + (aktiv.length - belegt) + ' frei</span></div>';
   if(darf("manager")) h += '<div class="row" style="gap:8px;margin-top:10px"><input type="number" id="anhAnzahl" min="1" max="50" value="' + (alle.length ? 4 : 10) + '" inputmode="numeric" style="width:80px" aria-label="Anzahl">' +
                            '<button class="btn small" data-a="anhAnlegen" style="flex:1"' + g + '>+ Anhänger anlegen</button></div>';
@@ -216,8 +216,9 @@ function anhVerw(){
     h += '<div style="display:grid;gap:8px;margin-top:10px">' +
          '<button class="btn primary" data-a="anhDatei" data-x="3mf"' + (n ? '' : ' disabled') + '>3MF für Bambu Studio · ' + n + ' Stück</button>' +
          '<button class="btn" data-a="anhDatei" data-x="stl"' + (n ? '' : ' disabled') + '>STL (Körper + Code, als ZIP)</button></div>';
-    h += '<p class="sub" style="margin:10px 0 0">3MF: Körper ist Filament 1 (weiß), Code und Schrift Filament 2 (schwarz) — in Bambu Studio nur prüfen und slicen. ' +
-         'STL: beide Dateien zusammen hineinziehen, „als ein Objekt mit mehreren Teilen laden“ mit Ja beantworten, dem Teil „Code“ Filament 2 geben.</p></div>';
+    hilfe("3D-Druck mit 3MF", "Körper ist Filament 1 (weiß), Code und Schrift Filament 2 (schwarz). In Bambu Studio nur prüfen und slicen.");
+    hilfe("3D-Druck mit STL", "Beide Dateien zusammen hineinziehen, „als ein Objekt mit mehreren Teilen laden“ mit Ja beantworten, dem Teil „Code“ Filament 2 geben.");
+    h += '</div>';
   }
   return h;
 }

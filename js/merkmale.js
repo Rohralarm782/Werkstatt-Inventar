@@ -309,7 +309,8 @@ function radtypenAbschnitt(){
   });
   h += '</div>';
   if(darf("manager")) h += '<div class="row wrapr" style="gap:8px;margin:-4px 0 10px"><button class="btn small" data-a="rtForm" data-x="">+ eigener Radtyp</button></div>';
-  return h + '<p class="sub" style="margin-top:-4px">Die Radtypen sind zugleich die Disziplinen bei den Tags (außer „Sonstiges“).</p>';
+  hilfe("Radtypen", "Sind zugleich die Disziplinen bei den Tags (außer „Sonstiges“).");
+  return h;
 }
 /** Abschnitt Merkmale in der Übersicht */
 function merkmaleAbschnitt(){
@@ -323,7 +324,8 @@ function merkmaleAbschnitt(){
   });
   h += '</div>';
   if(darf("manager")) h += '<div class="row wrapr" style="gap:8px;margin:-4px 0 10px"><button class="btn small" data-a="mkForm" data-x="">+ eigenes Merkmal</button></div>';
-  return h + '<p class="sub">Merkmale sind Eigenschaften mit genau einem Wert, z. B. Rahmengröße 52 cm — anders als Tags, die zum Finden da sind. Welche abgefragt werden, steht beim Radtyp bzw. bei der Kategorie.</p>';
+  hilfe("Merkmale", "Eigenschaften mit genau einem Wert, z. B. Rahmengröße 52 cm. Welche abgefragt werden, steht beim Radtyp bzw. bei der Kategorie.");
+  return h;
 }
 /** Merkmale eines Radtyps bzw. einer Kategorie: Liste mit Pflicht/ausblenden, dazu Merkmal hinzufügen. */
 function zielAbschnitt(ziel){
@@ -352,7 +354,11 @@ function zielAbschnitt(ziel){
          '<option value="_neu">＋ neues eigenes Merkmal …</option></select><button class="btn primary" data-a="mkZielDazu" data-x="' + zielSchluessel(ziel) + '">Hinzufügen</button></div>';
   }
   h += '</div>';
-  if(mgr) h += '<p class="sub">Mit Schloss: zentrale Vorgabe — hier nur ausblenden. Pflicht legt jeder Standort selbst fest; ohne Pflichtangabe lässt sich nicht speichern. Name antippen: Werte ansehen und eigene ergänzen.</p>';
+  if(mgr){
+    hilfe("Schloss", "Zentrale Vorgabe, lässt sich hier nur ausblenden.");
+    hilfe("Pflicht", "Legt jeder Standort selbst fest. Ohne Pflichtangabe lässt sich nicht speichern.");
+    hilfe("Werte", "Name antippen: Werte ansehen und eigene ergänzen.");
+  }
   return h;
 }
 function radtypVerw(id){
@@ -401,7 +407,7 @@ function merkmalVerw(id){
     h += '<div class="card"><span class="lbl">Eigener Wert</span><div class="row" style="gap:8px;flex-wrap:wrap"><input type="text" id="mkWertName" maxlength="40" placeholder="z. B. ' + esc(m.name === "Laufraddimension" ? "700C" : "neuer Wert") + '" style="flex:1 1 140px;min-width:0">' +
          (rtsZiel.length ? '<select id="mkWertRt" aria-label="gilt für" style="flex:1 1 120px;min-width:0"><option value="">für alle</option>' + rtsZiel.map(r => '<option value="' + r + '">nur ' + esc(zielName({ radtyp:r })) + '</option>').join("") + '</select>' : '') +
          '<button class="btn primary" data-a="mkWertNeu" data-x="' + m.id + '">Hinzufügen</button></div></div>';
-    h += '<p class="sub">Werte mit Schloss sind zentrale Vorgaben — hier nur ausblenden. Ein ausgeblendeter Wert bleibt bei den Einträgen stehen, die ihn schon haben, ist aber nicht mehr wählbar.</p>';
+    h += '<p class="sub">Schloss = zentrale Vorgabe, nur ausblendbar.</p>';
   }
   return h;
 }
@@ -522,7 +528,7 @@ function vorgabenVerw(){
     v.vorschlaege.forEach(x => h += zeile(esc(art[x.art] + " „" + x.name + "“"),
       esc([x.zusatz && x.art === "merkmal" ? MK_TYPEN[x.zusatz] : x.zusatz, "in " + (x.standorte || []).join(", ")].filter(Boolean).join(" · ")),
       '<button class="btn small primary" data-a="vgUebernehmen" data-x="' + esc(x.art + "|" + (x.id || "") + "|" + (x.buchstabe || "")) + '">übernehmen</button>'));
-    h += '</div><p class="sub">Übernehmen macht den Eintrag zur Vorgabe. Gleichnamige eigene Einträge aller Standorte gehen darin auf; Angaben an Rädern, Artikeln und Teilen bleiben erhalten.</p>';
+    h += '</div>' + hilfe("Übernehmen", "Macht den Eintrag zur Vorgabe. Gleichnamige eigene Einträge aller Standorte gehen darin auf, Angaben an Rädern, Artikeln und Teilen bleiben erhalten.");
   }
   return h;
 }
@@ -669,7 +675,7 @@ Object.assign(A, {
     const k = x ? vorgabenCache.kategorien.find(y => y.buchstabe === x) : { buchstabe:"", name:"" };
     vgFormular(x ? "Vorgabe-Kategorie " + esc(x) : "Neue Vorgabe-Kategorie",
       '<div class="grid2">' + feld("Buchstabe im Code", "vgBuch", k.buchstabe, "text", ' maxlength="3" autocapitalize="characters"' + (x ? ' disabled' : '')) + feld("Name", "vgName", k.name, "text", ' maxlength="40"') + '</div>' +
-      '<p class="sub" style="margin-top:-4px">Gilt sofort an allen Standorten. Steht der Buchstabe an einem Standort schon für eine andere eigene Kategorie, muss das dort erst geklärt werden.</p>',
+      '<p class="sub" style="margin-top:-4px">Gilt sofort an allen Standorten.</p>',
       x ? '<button class="btn small" data-a="vgLoeschen" data-x="kategorie|' + esc(x) + '">Aufheben</button>' : '',
       '<button class="btn primary" data-a="vgKatSpeichern" data-x="' + esc(x || "") + '">Speichern</button>');
   },

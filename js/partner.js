@@ -103,12 +103,13 @@ function leihEntscheidungen(){
 
 /* ---------- Rad-Seite ---------- */
 /** Karte zur Leihe auf der Rad-Seite (verliehen bzw. geliehen) oder Knopf „Verleihen“ */
+/** „Verleihen …“ in der Knopfreihe der Rad-Seite (bis 22.27.4 eine eigene Zeile darunter) */
+function leihKnopf(r){
+  return r.leihe || !darf("arbeiten") || !r.aktiv || offline ? "" : '<button class="btn small" data-a="leihForm" data-x="' + esc(r.id) + '">Verleihen …</button>';
+}
 function leihKarte(r){
   const L = r.leihe, mgr = darf("manager");
-  if(!L){
-    if(!darf("arbeiten") || !r.aktiv || offline) return "";
-    return '<div class="row wrapr" style="gap:8px;margin:-4px 0 12px"><button class="btn small" data-a="leihForm" data-x="' + esc(r.id) + '">Verleihen …</button></div>';
-  }
+  if(!L) return "";
   const x = leihListe().find(y => y.id === L.id);
   let h = '<div class="card" style="border-color:#E8B04B;background:#FFF8EC">';
   if(L.richtung === "geliehen"){
@@ -124,7 +125,8 @@ function leihKarte(r){
            (darf("arbeiten") ? '<button class="btn small" data-a="fwAnfragen" data-x="' + L.id + '|' + esc(r.id) + '">Fahrerwechsel anfragen</button>' : '') +
            (mgr ? '<button class="btn small" data-a="rueckgabeMelden" data-x="' + L.id + '">Rückgabe melden</button>' : '') + '</div>';
     }
-    h += '<p class="sub" style="margin:8px 0 0">Nur lesen: Fahrer und Daten pflegt der Eigentümer. Tickets legt ihr wie gewohnt an oder gebt sie an den Eigentümer ab. Eigene Teile könnt ihr unten anbauen, sie kommen bei der Rückgabe zurück in eure Werkstatt.</p>';
+    hilfe("Geliehenes Rad", "Fahrer und Daten pflegt der Eigentümer. Tickets legt ihr wie gewohnt an oder gebt sie an den Eigentümer ab.");
+    hilfe("Eigene Teile", "Könnt ihr anbauen. Bei der Rückgabe kommen sie zurück in eure Werkstatt.");
   } else {
     h += '<span class="lbl">' + (L.status === "angeboten" ? "Angeboten" : "Verliehen") + '</span><strong>an ' + esc(L.partner_name) + ' (' + esc(L.partner) + ')</strong>' +
          '<p class="sub" style="margin:4px 0 0">' + esc([L.seit ? "seit " + deLang(L.seit) : "wartet auf Annahme", x && x.standort ? "steht in " + x.standort : "",
@@ -155,14 +157,14 @@ function leihForm(radId, vor){
   // Ab 22.16.0 auch an Werkstätten, die noch kein Partner sind: per Leih-Link
   h += '<div class="feld"><span class="lbl">An</span><select id="leihPartner">' + partnerCache.map(p => '<option value="' + p.id + '">' + esc(p.name) + ' (' + esc(p.kuerzel) + ')</option>').join("") +
        '<option value="link"' + (partnerCache.length ? '' : ' selected') + '>Andere Werkstatt (per Link)</option></select></div>' +
-       '<p class="sub" style="margin-top:-6px">Per Link: Der Werkstatt-Manager der anderen Werkstatt öffnet ihn und nimmt die Räder an. Damit seid ihr auch Partner. Nutzt sie die App noch nicht, meldet sie sich vorher kostenlos an.</p>';
+       '<p class="sub" style="margin-top:-6px">Der Werkstatt-Manager der anderen Werkstatt öffnet den Link und nimmt an. Damit seid ihr auch Partner.</p>';
   const weitere = (DB.raeder || []).filter(x => x.id !== r.id && x.aktiv && !x.leihe);
   if(weitere.length){
     h += '<div class="feld"><span class="lbl">Weitere Räder mitgeben (optional)</span><div class="wahl-liste" style="max-height:200px;overflow:auto">' +
          weitere.map(x => '<label class="wahl-zeile"><input type="checkbox" class="leihRad" value="' + esc(x.id) + '"' + (vor.indexOf(x.id) >= 0 ? ' checked' : '') + '> <strong>' + esc(x.id) + '</strong> ' + esc(x.bezeichnung) + (x.fahrer ? ' <span class="sub">· ' + esc(x.fahrer) + '</span>' : '') + '</label>').join("") + '</div></div>';
   }
   h += feld("Rückgabe gewünscht bis (optional)", "leihWunsch", "", "date") + feld("Notiz (optional)", "leihNotiz", "", "text", ' maxlength="200" placeholder="z. B. für das GC-Wochenende"') +
-       '<p class="sub">Der Partner nimmt das Angebot an und sieht das Rad danach in seiner Liste. Weiterverleihen geht nicht.</p>' +
+       '<p class="sub">Der Partner muss das Angebot annehmen.</p>' +
        '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="leihOk" data-x="' + esc(r.id) + '">Anbieten</button></div>';
   modal(h);
 }
@@ -181,7 +183,7 @@ function leihStueckForm(nr){
          weitere.map(x => '<label class="wahl-zeile"><input type="checkbox" class="leihStueck" value="' + esc(x.nummer) + '"> <strong>' + esc(x.nummer) + '</strong> ' + esc(x.typ) + (x.marke ? ' <span class="sub">· ' + esc(x.marke) + '</span>' : '') + '</label>').join("") + '</div></div>';
   }
   h += feld("Rückgabe gewünscht bis (optional)", "leihWunsch", "", "date") + feld("Notiz (optional)", "leihNotiz", "", "text", ' maxlength="200"') +
-       '<p class="sub">Das Stück bleibt in eurer Liste und ist als verliehen markiert. Der Partner nimmt an und meldet später die Rückgabe.</p>' +
+       '<p class="sub">Der Partner muss das Angebot annehmen.</p>' +
        '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="leihStueckOk" data-x="' + esc(nr) + '">Anbieten</button></div>';
   modal(h);
 }
@@ -227,7 +229,7 @@ async function leihAktion(fn, args, meldung){
 /** Nach dem Anbieten bzw. Zurücknehmen: Übergabe festhalten? (freiwillig) */
 function leihUebergabeFrage(art, leiheId, radId){
   modal('<h3>' + (art === "ausgabe" ? "Übergabe festhalten?" : "Rücknahme festhalten?") + '</h3>' +
-        '<p class="sub">Zustand, Notiz und Fotos zu ' + esc(mZielText("rad", radId)) + ' festhalten. Das ist freiwillig' + (art === "ausgabe" ? ', der Partner sieht das Protokoll' : '') + '.</p>' +
+        '<p class="sub">' + esc(mZielText("rad", radId)) + ' · freiwillig' + (art === "ausgabe" ? ', der Partner sieht das Protokoll' : '') + '</p>' +
         '<div class="row" style="gap:8px"><button class="btn" data-a="uebUeberspringen">Überspringen</button><span class="sp"></span>' +
         '<button class="btn primary" data-a="leihUeb" data-x="' + esc(art + "|" + leiheId + "|" + radId) + '">Festhalten</button></div>');
 }
@@ -236,7 +238,9 @@ function leihUebergabeFrage(art, leiheId, radId){
 function partnerView(){
   if(partnerCache === undefined) setTimeout(() => partnerLaden(), 0);
   const mgr = darf("manager");
-  let h = '<p class="sub" style="margin-top:0">Partner-Werkstätten könnt ihr Räder leihen und von ihnen leihen. Verbinden: Schickt der anderen Werkstatt euren Gruppen-Link, deren Werkstatt-Manager öffnet ihn und tippt „Als Partner verbinden“ — oder umgekehrt.</p>';
+  hilfe("Partner", "Partner-Werkstätten könnt ihr Räder leihen und von ihnen leihen.");
+  hilfe("Verbinden", "Schickt der anderen Werkstatt euren Gruppen-Link. Deren Werkstatt-Manager öffnet ihn und tippt „Als Partner verbinden“. Umgekehrt geht es auch.");
+  let h = '';
   if(mgr) h += '<button class="btn small" style="margin-bottom:12px" data-a="gruppenLink">Unseren Gruppen-Link zeigen</button>';
   if(partnerCache === undefined || partnerCache === "laedt") return h + '<div class="leer">lädt…</div>';
   if(partnerCache === "fehler") return h + '<div class="leer">Konnte nicht geladen werden. <button class="btn small" data-a="geheMehr" data-x="partner">nochmal</button></div>';

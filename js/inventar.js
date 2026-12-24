@@ -115,7 +115,7 @@ function sortSetzen(p, a){ const o = sortWahlen(); o[p] = SORT_ARTEN.indexOf(a) 
 /** Knopfreihe „Sortieren: Kategorie · Nummer · Zuletzt geändert“ */
 function sortZeile(p, standardText){
   const a = sortArt(p), t = { standard:standardText, nummer:"Nummer", geaendert:"zuletzt geändert" };
-  return '<div class="row sortzeile" style="gap:6px;margin:-2px 0 10px;flex-wrap:wrap;align-items:center"><span class="sub">Sortieren:</span>' +
+  return '<div class="row sortzeile" style="gap:6px;margin:-2px 0 10px;flex-wrap:wrap;align-items:center"><span class="sub sortiertext">Sortieren:</span>' +
          SORT_ARTEN.map(x => '<button class="btn small' + (a === x ? " primary" : "") + '" data-a="sortWahl" data-x="' + p + '|' + x + '"' + (a === x ? ' aria-pressed="true"' : '') + '>' + t[x] + '</button>').join("") + '</div>';
 }
 /** Zeitpunkt der letzten Änderung in ms (0, wenn unbekannt — z. B. Migration 20.0.0 noch nicht gelaufen). */
@@ -402,14 +402,14 @@ function inventarView(){
   const von = view.teilVon && view.teilVon.nr === view.suche ? rad(view.teilVon.rad) : null;   // von der Rad-Seite gekommen (ab 22.27.2)
   // Dann nur dieses Teil zeigen, ohne Suche und Filter; „Ausrüstung“ antippen führt zur ganzen Liste
   if(von && stueckNr(view.suche)) return '<button class="btn small zurueck" data-a="teilZuRad">← ' + esc(von.bezeichnung) + '</button>' + stueckKarte(stueckNr(view.suche), gesperrt, "");
-  let h = '<div class="row wrapr" style="gap:8px;margin-bottom:10px">' +
-          '<button class="btn" data-a="stueckNeu"' + gesperrt + '>+ Neues Ausrüstungsteil</button>' +
-          (drucklisteAnzahl() ? '<button class="btn warnwahl" data-a="zurDruckliste">Druckliste · ' + drucklisteAnzahl() + '</button>' : '') + '</div>';
+  const neuKnopf = '<button class="btn" data-a="stueckNeu"' + gesperrt + ' aria-label="Neues Ausrüstungsteil">+ Neu</button>';
+  let h = drucklisteAnzahl() ? '<button class="btn small warnwahl" style="margin-bottom:8px" data-a="zurDruckliste">Druckliste · ' + drucklisteAnzahl() + '</button>' : '';
 
   // „Kettenblatt 56“ im Suchfeld: Fundstellen statt Liste (ab 22.24.0, masse.js)
   const mass = massSuche(view.suche), feldText = massDa() ? "Nummer, Typ, Fahrer, „Kettenblatt 56“" : "Nummer, Typ, Marke, Fahrer, Tag";
   massMerk = mass && mass.mass !== null ? { q:view.suche, rt:view.rt } : null;
-  if(massMerk) return h + '<div class="feld"><input type="search" data-c="suche" placeholder="' + feldText + '" value="' + esc(view.suche) + '"></div>' + massErgebnis(mass);
+  const suchfeld = '<div class="suchzeile"><input type="search" data-c="suche" placeholder="' + feldText + '" value="' + esc(view.suche) + '">' + neuKnopf + '</div>';
+  if(massMerk) return h + suchfeld + massErgebnis(mass);
 
   const roh = DB.stueck || [], qRoh = view.suche.toLowerCase().trim();
   const nAus = roh.filter(s => s.ort === "ausgemustert").length;
@@ -418,8 +418,7 @@ function inventarView(){
   // Suche zuerst; Kategorie/Tag filtern danach (die Zahlen an den Knöpfen passen zur Suche)
   const q = view.suche.toLowerCase();
   const gesucht = alle.filter(s => !q || (s.nummer + " " + s.typ + " " + (s.marke||"") + " " + (s.detail||"") + " " + (s.rad_id ? (rad(s.rad_id)||{}).fahrer || "" : "") + " " + (s.sportler_id ? sportlerName(s.sportler_id) : "") + " " + tagNamen(alleTagsVon("stueck", s.nummer)) + " " + mkSuchtext(s)).toLowerCase().indexOf(q) >= 0);
-  h += katFilterZeile("inv", gesucht);
-  h += '<div class="feld"><input type="search" data-c="suche" placeholder="' + feldText + '" value="' + esc(view.suche) + '"></div>';
+  h += suchfeld + katFilterZeile("inv", gesucht);
   if(mass) h += massErgebnis(mass);
   h += sortZeile("inv", "Kategorie");
   const liste = katFilterAnwenden("inv", gesucht);

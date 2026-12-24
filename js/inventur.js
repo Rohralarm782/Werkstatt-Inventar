@@ -95,7 +95,7 @@ function inventurView(){
           '<button class="btn small primary" data-a="scan" data-x="inventur">Scannen</button></div>';
   h += '<p class="sub" style="margin:8px 0 0">Begonnen ' + new Date(inv.start).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) +
        ' · <strong id="invStand">' + invFortschritt() + '</strong></p>';
-  if(inv.ort === INV_ALLE) h += '<p class="sub" style="margin:4px 0 0">Weitere Räume und Koffer erscheinen bei einem Artikel nur, wenn dort etwas liegt oder ein Koffer-Soll besteht.</p>';
+  if(inv.ort === INV_ALLE) hilfe("Weitere Orte", "Räume und Koffer erscheinen bei einem Artikel nur, wenn dort etwas liegt oder ein Koffer-Soll besteht.");
   h += '<div class="row" style="gap:8px;margin-top:10px"><button class="btn small" data-a="invAbbrechen">Verwerfen</button><span class="sp"></span>' +
        '<button class="btn primary" data-a="invAbschluss">Übernehmen …</button></div></div>';
 
@@ -115,8 +115,8 @@ function inventurView(){
   if(q) liste = liste.filter(b => (b.name + " " + b.code + " " + tagNamen(alleTagsVon("artikel", b.code))).toLowerCase().indexOf(q) >= 0);
   if(!liste.length) return h + '<div class="leer">Nichts in dieser Auswahl.</div>';
   h += '<div class="card liste">' + liste.map(invZeile).join("") + '</div>';
-  h += '<p class="sub">Zahl eintragen und Enter — weiter zum nächsten Feld. ✓ = stimmt mit dem System. Leeres Feld = nicht gezählt. ' +
-       'Gebucht wird erst mit „Übernehmen“; bis dahin bleibt die Zählung auf diesem Gerät.</p>';
+  hilfe("Zählen", "Zahl eintragen und Enter springt zum nächsten Feld. ✓ = stimmt mit dem System. Leer = nicht gezählt.");
+  hilfe("Übernehmen", "Erst damit wird gebucht. Bis dahin bleibt die Zählung auf diesem Gerät.");
   return h;
 }
 /** Inventur starten: wo wird gezählt? */
@@ -126,10 +126,12 @@ function invStartView(){
     '<button class="btn primary" data-a="invNeu" data-x="' + INV_ALLE + '"' + g + '>Ganzes Lager (alle Orte)</button>' +
     '<span class="lbl" style="margin:6px 0 0">' + (raumOrte().length > 1 ? 'Einzelner Raum' : 'Nur Werkstatt') + '</span>' +
     raumOrte().map(o => '<button class="btn" data-a="invNeu" data-x="' + esc(o) + '"' + g + '>' + (raumOrte().length > 1 ? esc(o) : 'Nur ' + esc(o)) + '</button>').join("") +
-    ((DB.artikel || []).some(a => a.aktiv && hatGroessen(a.code)) ? '<span class="lbl" style="margin:6px 0 0">Artikel mit Größen</span><p class="sub" style="margin:0">Werden je Größe gezählt: Bekleidung unter Bedarf → Bekleidung („Zählen“), Werkstattmaterial über Artikel antippen → Inventur.</p>' : '') +
+    ((DB.artikel || []).some(a => a.aktiv && hatGroessen(a.code)) ? '<span class="lbl" style="margin:6px 0 0">Artikel mit Größen</span><p class="sub" style="margin:0">Bitte am Artikel zählen.</p>' : '') +
     (kofferOrte().length ? '<span class="lbl" style="margin:6px 0 0">Einzelner Koffer</span>' : '') +
     kofferOrte().map(o => '<button class="btn" data-a="invNeu" data-x="' + esc(o) + '"' + g + '>' + esc(o) + '</button>').join("") + '</div>' +
-    '<p class="sub" style="margin:10px 0 0">Gezählt wird auf diesem Gerät; gebucht wird erst mit „Übernehmen“. Einen einzelnen Artikel korrigieren: Lager → Artikel antippen → Inventur.</p></div>';
+    hilfe("Zählen und buchen", "Gezählt wird auf diesem Gerät. Gebucht wird erst mit „Übernehmen“.") +
+    hilfe("Artikel mit Größen", "Bekleidung zählst du unter Bedarf → Bekleidung („Zählen“), Werkstattmaterial am Artikel unter „Inventur“.") +
+    hilfe("Nur ein Artikel", "Lager → Artikel antippen → Inventur.") + '</div>';
 }
 function invSetzen(key, wertText){
   const n = wertText === "" || wertText == null ? null : Number(String(wertText).replace(",", "."));

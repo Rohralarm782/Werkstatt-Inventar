@@ -75,6 +75,7 @@ const A = {
   rFilterWeg: () => { view.rTyp = ""; view.rOrt = undefined; view.radMk = {}; sortSetzen("rad", "standard"); radFilterMerken(); render(); },
   radGrKlapp: x => { const l = radGrZu(), i = l.indexOf(x); if(i >= 0) l.splice(i, 1); else l.push(x); try{ localStorage.setItem("wRadGrZu", JSON.stringify(l)); }catch(e){} render(); },
   datenschutz: () => datenschutzZeigen(),
+  hilfe: () => hilfeZeigen(),
   impressum: () => impressumZeigen(),
   spendeSpaeter: () => { try{ localStorage.setItem("wSpendeSpaeter", String(Date.now() + 30 * 864e5)); }catch(e){} render(); },
   ortFilter: x => { view.lOrt = view.lOrt === x ? "" : x; view.suche = ""; render(); },

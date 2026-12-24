@@ -21,7 +21,7 @@ function etikettenVerw(){
            '<button class="btn small link" data-a="dlEntfernen" data-x="' + esc(e.typ + "|" + e.id) + '">entfernen</button></div>';
     });
     h += '</div>';
-  } else h += '<p class="sub" style="margin:6px 0 0">Leer. Etiketten sammeln mit „auf Druckliste“ im Druck-Dialog oder unten auswählen.</p>';
+  } else h += '<p class="sub" style="margin:6px 0 0">Leer.</p>';
   h += '</div>';
 
   // Sammel-Auswahl
@@ -43,7 +43,8 @@ function etikettenVerw(){
              (g.length > 1 ? ' <span class="sub">· ' + esc(nummernText(g.map(s => s.nummer))) + '</span>' : '') }; }));
   h += block("artikel", "Lager-Artikel (Regal-Etiketten)", (DB.artikel||[]).filter(a => a.aktiv && a.art !== "Pauschale").map(a => ({ wert:"artikel|" + a.code, html:'<strong>' + esc(a.code) + '</strong> ' + esc(a.name) })));
   h += '<button class="btn primary voll" data-a="dlAuswahl">Auswahl zur Druckliste</button>';
-  h += '<p class="sub">Die Druckliste liegt auf diesem Gerät. Drucken füllt die Bögen der Reihe nach — beim angefangenen Bogen das erste freie Feld angeben.</p>';
+  hilfe("Druckliste", "Liegt auf diesem Gerät. Etiketten sammeln mit „auf Druckliste“ im Druck-Dialog oder unten auswählen.");
+  hilfe("Angefangener Bogen", "Das erste freie Feld angeben. Gezählt wird zeilenweise von links oben.");
   return h;
 }
 
@@ -54,14 +55,15 @@ function sportlerVerw(){
   let h = '<div class="card"><span class="lbl">Neu anlegen</span><input type="text" id="sName" placeholder="Name, z. B. Anna Muster oder RST Dassow">' +
           '<div class="row wrapr" style="gap:8px;margin-top:8px"><button class="btn primary" data-a="sportlerNeu" data-x="sportler">als Sportler</button>' +
           '<button class="btn" data-a="sportlerNeu" data-x="kostentraeger">als Kostenträger</button></div>' +
-          '<p class="sub" style="margin:8px 0 0">Sportler fahren Räder und können einen Zugang bekommen. Kostenträger sind Vereine, Verbände, Stützpunkte … — sie zahlen, fahren aber nicht.</p></div>';
+          hilfe("Sportler", "Fahren Räder und können einen Zugang bekommen.") +
+          hilfe("Kostenträger", "Vereine, Verbände oder Stützpunkte. Sie zahlen, fahren aber nicht. Vorhandene Sportler-Einträge mit „→ Kostenträger“ umstellen.") + '</div>';
   // Gruppen-Link (ab 22.1.0): Sportler tragen sich selbst ein
-  if(darf("manager")) h += '<div class="card"><div class="row" style="gap:8px"><div class="txt"><strong>Gruppen-Link</strong><br><span class="sub">Sportler tragen sich selbst ein, z. B. über den Gruppenchat.</span></div><span class="sp"></span>' +
+  if(darf("manager")) h += '<div class="card"><div class="row" style="gap:8px"><div class="txt"><strong>Gruppen-Link</strong><br><span class="sub">Sportler tragen sich selbst ein.</span></div><span class="sp"></span>' +
                            '<button class="btn small" data-a="gruppenLink">Link zeigen</button></div></div>';
 
   const sp = sportlerListe(), kt = ktListe();
   h += '<h2 class="sec">Kostenträger · ' + kt.length + '</h2><div class="card liste">';
-  if(!kt.length) h += '<div class="sub">Noch keine. Vorhandene Einträge wie Vereine unten bei den Sportlern mit „→ Kostenträger“ umstellen.</div>';
+  if(!kt.length) h += '<div class="sub">Noch keine.</div>';
   kt.forEach(s => {
     const n = (DB.raeder||[]).filter(r => r.eigentuemer_id === s.id).length;
     const info = [n ? n + (n === 1 ? " Rad" : " Räder") : "keine Räder"];
@@ -137,8 +139,7 @@ function sportlerEinstellungen(id){
 function ktKuerzelForm(id){
   const s = (DB.sportler||[]).find(x => x.id === Number(id)); if(!s) return;
   modal('<h3>Rad-Nummern · ' + esc(s.name) + '</h3>' +
-    '<p class="sub" style="margin-top:0">Mit Kürzel bekommen neue Räder dieses Kostenträgers eine eigene Nummernreihe und zählen nicht in eure eigenen Nummern mit. ' +
-    'Vorhandene Räder behalten ihre Nummer (umstellen: Rad → bearbeiten → Erweitert → „Nummer ändern“, dann neues Etikett).</p>' +
+    '<p class="sub" style="margin-top:0">Mit Kürzel bekommen neue Räder eine eigene Nummernreihe. Vorhandene behalten ihre Nummer.</p>' +
     feld("Kürzel (2–4 Buchstaben, leer = keine eigene Reihe)", "ktKz", s.kuerzel || "", "text", ' maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="z. B. DAS" data-c="ktKzVorschau"') +
     '<p class="sub" id="ktKzVorschau" style="margin:0 0 12px">' + ktKuerzelVorschau(s.kuerzel || "") + '</p>' +
     '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
@@ -165,7 +166,7 @@ function radZeile(r, sArt){
   const tk = (DB.tickets||[]).filter(t => t.rad_id === r.id), steht = tk.some(t => !t.fahrbereit);
   const info = [r.typ, mkText(r, zielRad(r.typ)), r.ort].filter(Boolean).join(" · ");
   return '<button class="zeile-btn" data-a="radAuf" data-x="' + esc(r.id) + '"><span class="txt"><span class="titel">' + esc(r.fahrer || (r.leihe && r.leihe.fahrer) || "ohne Fahrer") +
-         ' <span class="sub" style="font-weight:400">' + esc(r.id) + (r.leihe && r.leihe.richtung === "geliehen" ? ' · ' + esc(r.leihe.partner) : '') + ' · ' + esc(r.bezeichnung) + '</span></span>' + (info ? '<span class="sub" style="font-size:13px">' + esc(info) + '</span>' : '') + '<span class="chips" style="margin-top:4px">' +
+         ' <span class="sub" style="font-weight:400">' + esc(r.id) + (r.leihe && r.leihe.richtung === "geliehen" ? ' · ' + esc(r.leihe.partner) : '') + ' · ' + esc(r.bezeichnung) + '</span></span><span class="chips">' + (info ? '<span class="sub">' + esc(info) + '</span>' : '') +
          (!r.aktiv ? '<span class="chip grau">inaktiv</span>' : steht ? '<span class="chip alarm">steht</span>' : '<span class="chip ok">fährt</span>') +
          (tk.length ? '<span class="chip warn">' + tk.length + ' Ticket' + (tk.length === 1 ? '' : 's') + '</span>' : '') +
          (r.leihe && r.leihe.richtung === "verliehen" ? '<span class="chip warn">' + (r.leihe.status === "angeboten" ? "angeboten an " : "verliehen an ") + esc(r.leihe.partner) + '</span>' : '') +
@@ -268,13 +269,13 @@ function radWahlLeiste(){
     '<button class="btn" data-a="radWahlLeihen"' + (aus || off) + '>Verleihen</button>' +
     (zust && darf("arbeiten") ? '<button class="btn" data-a="radWahlZust"' + (aus || off) + '>Zuständig</button>' : '') +
     '<button class="btn" data-a="radWahlEtiketten"' + aus + '>Etiketten</button></div>' +
-    '<p class="sub" style="margin:8px 0 0">Tipp: Filter oder Suche nutzen und dann „alle angezeigten“.</p></div>';
+    hilfe("Mehrere Räder", "Filter oder Suche nutzen und dann „alle angezeigten“.") + '</div>';
 }
 function radWahlCheckForm(){
   const l = radWahlGewaehlt();
   const morgen = new Date(); morgen.setDate(morgen.getDate() + 7);
   modal('<h3>Check für ' + l.length + (l.length === 1 ? ' Rad' : ' Räder') + '</h3>' +
-    '<p class="sub" style="margin-top:-6px">Für jedes Rad entsteht ein eigenes Ticket mit diesem Text, damit sich jedes einzeln abhaken lässt.</p>' +
+    '<p class="sub" style="margin-top:-6px">Jedes Rad bekommt ein eigenes Ticket.</p>' +
     '<div class="feld"><span class="lbl">Was ist zu tun?</span><input type="text" id="rwText" maxlength="200" placeholder="z. B. Check vor dem Trainingslager"></div>' +
     '<div class="grid2">' + feld("Soll fertig", "rwSoll", iso(morgen), "date") +
     '<div class="feld"><span class="lbl">Räder fahren noch?</span><select id="rwFaehrt"><option value="1">Ja, fahren</option><option value="0">Nein, stehen</option></select></div></div>' +
@@ -285,7 +286,7 @@ function radWahlCheckForm(){
 function radWahlZustForm(){
   const l = radWahlGewaehlt();
   modal('<h3>Zuständig für ' + l.length + (l.length === 1 ? ' Rad' : ' Räder') + '</h3>' +
-    '<p class="sub" style="margin-top:-6px">Gilt nur für diese Räder, abweichend vom Sportler. „wie beim Sportler“ nimmt die Abweichung wieder weg.</p>' +
+    '<p class="sub" style="margin-top:-6px">Gilt nur für diese Räder.</p>' +
     '<div class="feld"><span class="lbl">Zuständiger Mechaniker</span>' + zustaendigWahl("", "rwZust", null, "wie beim Sportler") + '</div>' +
     '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="radWahlZustOk">Speichern</button></div>');
 }
@@ -318,15 +319,16 @@ function radSeite(id){
   if(r.notiz && String(r.notiz).trim()) h += '<p style="margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere"><span class="lbl" style="display:inline;margin:0 6px 0 0">Notiz</span>' + esc(String(r.notiz).trim()) + '</p>';
   if(geliehen) h += '<p style="margin:0 0 4px"><span class="lbl" style="display:inline;margin:0 6px 0 0">Fahrer</span>' + esc(r.leihe.fahrer || "kein Fahrer") + '</p>';
   else {
-    h += '<div class="row" style="gap:8px"><span class="lbl" style="margin:0">Fahrer</span><select data-c="radFahrer" data-x="' + esc(r.id) + '" style="flex:1"' + gesperrt + '><option value="">— kein Fahrer —</option>';
+    h += '<div class="radwahl"><label><span class="lbl">Fahrer</span><select data-c="radFahrer" data-x="' + esc(r.id) + '"' + gesperrt + '><option value="">— kein Fahrer —</option>';
     (DB.sportler||[]).filter(s => (s.aktiv && !istKT(s)) || s.id === r.fahrer_id).forEach(s => h += '<option value="' + s.id + '"' + (r.fahrer_id === s.id ? " selected" : "") + '>' + esc(s.name) + (s.aktiv ? "" : " (ausgeblendet)") + '</option>');
-    h += '</select></div>';
+    h += '</select></label>';
+    if("ort" in r) h += '<label><span class="lbl">Lagerort</span><select data-c="radOrt" data-x="' + esc(r.id) + '"' + gesperrt + '>' + radOrtOptionen(r.ort) + '</select></label>';
+    h += '</div>';
   }
   if(r.fahrer_seit && !geliehen) h += '<p class="sub" style="margin:4px 0 0">fährt es seit ' + deLang(r.fahrer_seit) + '</p>';
-  if("ort" in r && !geliehen) h += '<div class="row" style="gap:8px;margin-top:8px"><span class="lbl" style="margin:0">Lagerort</span><select data-c="radOrt" data-x="' + esc(r.id) + '" style="flex:1"' + gesperrt + '>' + radOrtOptionen(r.ort) + '</select></div>';
-  h += '<button class="btn rot voll" style="margin-top:12px" data-a="ticketRad" data-x="' + esc(r.id) + '">Problem melden · neues Ticket</button>';
-  if(!geliehen) h += '<div class="row wrapr" style="gap:8px;margin-top:8px"><button class="btn small" data-a="radBearbeiten" data-x="' + esc(r.id) + '"' + gesperrt + '>bearbeiten</button>' +
-       '<button class="btn small" data-a="radEtikett" data-x="' + esc(r.id) + '">QR-Etikett</button></div>';
+  h += '<button class="btn rot voll" style="margin-top:10px" data-a="ticketRad" data-x="' + esc(r.id) + '">Problem melden · neues Ticket</button>';
+  if(!geliehen) h += '<div class="knopfreihe"><button class="btn small" data-a="radBearbeiten" data-x="' + esc(r.id) + '"' + gesperrt + '>bearbeiten</button>' +
+       '<button class="btn small" data-a="radEtikett" data-x="' + esc(r.id) + '">QR-Etikett</button>' + leihKnopf(r) + '</div>';
   h += '</div>' + leihKarte(r);   // Leihe bzw. „Verleihen …“ (ab 22.3.0, js/partner.js)
 
   if(tk.length){
@@ -353,7 +355,7 @@ function radSeite(id){
     h += '</div>';
   }
   h += '<button class="btn small" style="margin-top:8px" data-a="teilTausch" data-x=""' + tGesperrt + '>+ Teil anbauen</button>' +
-       (geliehen ? '<p class="sub" style="margin:8px 0 0">Bei der Rückgabe kommen sie von selbst zurück in eure Werkstatt.</p>' : '') + '</div>';
+       '</div>';
 
   return h + verlaufKarte(id);
 }
@@ -421,9 +423,6 @@ function mehrGruppen(){
   const ich = [], personen = [], abr = [], werkstatt = [], sonst = [], admin = [];
   // Morgen-Benachrichtigungen (ab 20.2.0, js/push.js): Werkstatt-Manager und Trainer/Mechaniker
   if(darf("arbeiten")) ich.push(["benachrichtigungen", "Benachrichtigungen", pushMehrText]);
-  ich.push(["datenschutz", "Datenschutz", () => "Welche Daten die App speichert"]);
-  ich.push(["impressum", "Impressum", () => "Wer die App betreibt"]);
-  if(darf("manager")) ich.push(["spenden", "App unterstützen", () => "Spende für Datenbank und Betrieb"]);
   personen.push(["sportler", "Sportler &amp; Kostenträger", () => { const k = ktListe().length; return sportlerListe().length + " Sportler · " + k + " Kostenträger" + (darf("manager") ? " · Zugänge, Rad-Nummern" : ""); }]);
   if(darf("manager")) personen.push(["konten", "Team", () => "Konten und Rollen · Personen einladen, Passwort zurücksetzen"]);
   if(darf("arbeiten") || rolle() === "geschaeftsstelle") personen.push(["partner", "Partner-Werkstätten", () => (Array.isArray(partnerCache) ? partnerCache.length + " Partner · " : "") + "Räder leihen und verleihen"]);   // ab 22.3.0
@@ -433,7 +432,7 @@ function mehrGruppen(){
     personen.push(["protokoll", "Änderungsprotokoll", () => "Wer hat wann was geändert"]);
   }
   abr.push(["rechnungen", "Rechnungen", () => { const n = new Set((DB.offenePosten||[]).map(p => p.sportler_id)).size, o = (DB.rechnungen||[]).filter(r => r.status === "offen").length; return (n ? n + " mit offenen Posten" : "keine offenen Posten") + (o ? " · " + o + " Rechnung" + (o === 1 ? "" : "en") + " unbezahlt" : ""); }]);
-  if(darf("rechnen")) abr.push(["briefkopf", "Briefkopf &amp; Bank", () => (STANDORT && STANDORT.iban) ? "für die Rechnungen" : "IBAN noch nicht eingetragen"]);
+  if(darf("rechnen")) abr.push(["briefkopf", "Briefkopf &amp; Bank", () => (STANDORT && STANDORT.iban) ? "für die Rechnungen" : "IBAN noch nicht eingetragen", !(STANDORT && STANDORT.iban)]);
   if(darf("manager")) werkstatt.push(["erstes", "Erste Schritte", () => { const st = tourStand(); return tourAnzahl(st || {}) + " von " + TOUR_SCHRITTE.length + " erledigt · Einrichtungstour"; }]);   // ab 22.18.0, js/tour.js
   werkstatt.push(["artikel", "Artikel", () => "Preise, Mindestbestand, Lieferant, Arbeitszeit"]);
   werkstatt.push(["tags", mkDa() ? "Kategorien, Tags &amp; Merkmale" : "Tags", () => !tagDa() ? "Datenbank noch nicht aktualisiert" : mkDa() ? "Radtypen, Kategorien, Merkmale wie Rahmengröße" : (DB.tags.length ? DB.tags.length + " angelegt" : "z. B. Laufrad &amp; Reifen → Schläuche")]);
@@ -445,11 +444,14 @@ function mehrGruppen(){
   sonst.push(["etiketten", "Etiketten &amp; Druckliste", () => { const n = drucklisteAnzahl(); return n ? "Druckliste · " + n + " Etikett" + (n === 1 ? "" : "en") : "QR-Codes für Räder, Teile, Regale"; }]);
   if(darf("manager")) sonst.push(["sicherung", "Datensicherung", () => sicherungText() || "Excel-Datei mit allen Daten"]);   // ab 22.22.0, js/sicherung.js
   sonst.push(["export", "Export", () => "Einzelne Tabellen als CSV für Excel"]);
-  if(darf("admin")) admin.push(["werkstaetten", "Werkstätten", () => ICH.orgs_offen ? ICH.orgs_offen + " im Probebetrieb · Freigabe" : "Alle Organisationen, Freigabe neuer Werkstätten"]);
+  sonst.push(["datenschutz", "Datenschutz", () => "Welche Daten die App speichert"]);
+  sonst.push(["impressum", "Impressum", () => "Wer die App betreibt"]);
+  if(darf("manager")) sonst.push(["spenden", "App unterstützen", () => "Spende für Datenbank und Betrieb"]);
+  if(darf("admin")) admin.push(["werkstaetten", "Werkstätten", () => ICH.orgs_offen ? ICH.orgs_offen + " im Probebetrieb · Freigabe" : "Alle Organisationen, Freigabe neuer Werkstätten", ICH.orgs_offen > 0]);
   if(darf("admin")) admin.push(["verbrauch", "Rechenzeit &amp; Speicher", () => "Auslastung des Datenbank-Tarifs, Anteil je Werkstatt"]);
   if(darf("admin")) admin.push(["standorte", "Standorte", () => "Übersicht, Werkstatt-Manager einladen"]);
   if(darf("admin")) admin.push(["vorgaben", "Vorgaben für alle Standorte", () => "Radtypen, Kategorien, Tag-Gruppen, Merkmale"]);
-  return [["Ich", ich], ["Personen", personen], ["Abrechnung", abr], ["Werkstatt einrichten", werkstatt], ["Sonstiges", sonst], ["Gesamt-Admin", admin]].filter(x => x[1].length);
+  return [["Ich &amp; Personen", ich.concat(personen)], ["Abrechnung", abr], ["Werkstatt einrichten", werkstatt], ["Sonstiges", sonst], ["Gesamt-Admin", admin]].filter(x => x[1].length);
 }
 function mehrView(){
   if(view.mehr){
@@ -462,8 +464,8 @@ function mehrView(){
   }
   let h = "";
   mehrGruppen().forEach(g => {
-    h += '<h2 class="sec" style="margin-top:6px">' + g[0] + '</h2><div class="card" style="padding-top:0;padding-bottom:0">';
-    g[1].forEach(x => h += '<button class="zeile-btn" data-a="geheMehr" data-x="' + x[0] + '"><span class="txt"><span class="titel">' + x[1] + '</span><span class="sub">' + esc(x[2]()) + '</span></span>' + SVG_PFEIL + '</button>');
+    h += '<h2 class="sec">' + g[0] + '</h2><div class="mehrgrid">';
+    g[1].forEach(x => h += '<button class="mehrkachel" data-a="geheMehr" data-x="' + x[0] + '"><span class="titel">' + x[1] + '</span><span class="sub' + (x[3] ? ' wichtig' : '') + '">' + esc(x[2]()) + '</span></button>');
     h += '</div>';
   });
   return h;
@@ -476,12 +478,12 @@ function lagerorteVerw(){
   const g = offline ? " disabled" : "";
   const alle = lagerorte(true);
   let h = "";
-  [["raum", "Räume", "Lagerbestand: daraus kommt „frei“, Reservierungen und Nachbestellen."],
-   ["bekleidung", "Bekleidung", "Wie ein Raum, dazu Ausleihe an Sportler mit Größen (Bedarf → Bekleidung)."],
-   ["koffer", "Koffer &amp; Werkzeugkästen", "Zum Mitnehmen: Packliste mit Soll/Ist, Warnung vor Rennen."]].forEach(([art, titel, text]) => {
+  [["raum", "Räume"],
+   ["bekleidung", "Bekleidung"],
+   ["koffer", "Koffer &amp; Werkzeugkästen"]].forEach(([art, titel]) => {
     const l = alle.filter(o => o.art === art && o.aktiv);
-    h += '<h2 class="sec">' + titel + '</h2><p class="sub" style="margin-top:-6px">' + text + '</p><div class="card liste">';
-    if(!l.length) h += '<div class="sub">' + (art === "bekleidung" ? 'Noch kein Bekleidungslager — „Neuer Lagerort“, Art „Bekleidung“.' : 'Noch keine angelegt.') + '</div>';
+    h += '<h2 class="sec">' + titel + '</h2><div class="card liste">';
+    if(!l.length) h += '<div class="sub">' + (art === "bekleidung" ? 'Noch keins angelegt.' : 'Noch keine angelegt.') + '</div>';
     l.forEach((o, i) => {
       const n = (DB.bestand||[]).filter(b => amOrt(b, o.name) !== 0).length;
       const st = (DB.stueck||[]).filter(s => s.ort === o.name).length;
@@ -511,8 +513,11 @@ function lagerorteVerw(){
     }
   }
   h += '<button class="btn primary" data-a="ortBearbeiten" data-x=""' + g + ' style="margin-top:12px;display:block">Neuer Lagerort</button>';
-  h += '<p class="sub">Die Werkstatt ist an jedem Standort der Hauptraum und bleibt fest. Umbenennen zieht in allen Buchungen, Tickets und Packlisten nach. ' +
-       'Löschen geht nur, solange an einem Ort nie gebucht wurde (auch eine Buchung, die später zurückgebucht wurde, zählt) — sonst deaktivieren: vorher leer räumen, dann verschwindet der Ort aus allen Listen.</p>';
+  hilfe("Räume", "Zählen zum Lager: Daraus kommt „frei“, Reservierungen und Nachbestellen. Die Werkstatt ist der Hauptraum und bleibt fest.");
+  hilfe("Bekleidung", "Wie ein Raum, dazu Größen und Ausleihe an Sportler.");
+  hilfe("Koffer & Werkzeugkästen", "Zum Mitnehmen, mit Packliste, Soll/Ist und Warnung vor Rennen.");
+  hilfe("Umbenennen", "Zieht in allen Buchungen, Tickets und Packlisten nach.");
+  hilfe("Löschen", "Geht nur, solange an einem Ort nie gebucht wurde. Sonst leer räumen und deaktivieren.");
   return h;
 }
 let ortArtWahl = "raum";
@@ -524,7 +529,7 @@ function formLagerort(id){
   modal('<h3>' + (id ? 'Lagerort bearbeiten' : 'Neuer Lagerort') + '</h3>' +
     '<div class="feld"><span class="lbl">Name</span><input type="text" id="oName" maxlength="40" value="' + esc(o.name) + '" placeholder="z. B. Kleiderkammer, Werkzeugkasten Bahn"></div>' +
     '<div class="feld"><span class="lbl">Art</span><div class="seg">' + segBtn("ortArt", "raum", "Raum", o.art) + segBtn("ortArt", "bekleidung", "Bekleidung", o.art) + segBtn("ortArt", "koffer", "Koffer", o.art) + '</div>' +
-    '<p class="sub" style="margin:6px 0 0">Raum: zählt zum Lager („frei“). Bekleidung: wie ein Raum, mit Größen und Ausleihe an Sportler. Koffer/Werkzeugkasten: zum Mitnehmen, mit Packliste und Soll/Ist.</p></div>' +
+    '</div>' +
     (id ? '<label class="row" style="gap:8px;margin-bottom:12px"><input type="checkbox" id="oAktiv"' + (o.aktiv ? ' checked' : '') + ' style="width:20px;height:20px"> aktiv (in Auswahllisten)</label>' +
           (benutzt ? '<p class="sub" style="margin-top:-6px">Hier liegt noch etwas — zum Deaktivieren erst umbuchen oder per Inventur auf 0 setzen.</p>' : '') : '') +
     '<div class="row wrapr" style="gap:8px;flex-wrap:wrap"><button class="btn" data-a="modalZu">Abbrechen</button>' +
@@ -537,7 +542,8 @@ function termineView(){
   const gesperrt = offline ? " disabled" : "";
   let h = "";
   h += '<div class="card">';
-  if(!(DB.termine||[]).length) h += '<p class="sub" style="margin:0 0 10px">Keine Termine eingetragen. Mit Termin warnt die App zehn Tage vorher, wenn im Koffer etwas fehlt.</p>';
+  hilfe("Wozu Termine?", "Die App warnt zehn Tage vorher, wenn im Koffer etwas fehlt.");
+  if(!(DB.termine||[]).length) h += '<p class="sub" style="margin:0 0 10px">Noch keine Termine.</p>';
   else {
     h += '<div class="liste">';
     DB.termine.forEach(t => h += '<div class="eintrag"><div class="txt"><strong>' + deLang(t.datum) + '</strong> ' + esc(t.name) + '<br><span class="sub">' + esc(t.koffer || "kein Koffer") + '</span></div>' +
@@ -580,7 +586,7 @@ function ukVerw(){
       h += '<button class="zeile-btn' + (katAusgeblendet(b) ? ' aus' : '') + '" data-a="ukKatAuf" data-x="' + esc(b) + '"><span class="txt"><span class="titel">' + esc(name || "Kategorie " + b) + ' <span class="sub">· ' + esc(b) + '</span></span>' +
            '<span class="sub">' + (l.length ? esc(l.map(t => t.name).join(", ")) : "keine Tags") + (nm ? ' · ' + anzahlText(nm, "Merkmal", "Merkmale") : '') + '</span></span>' + (kk ? '<span class="chips">' + kk.chip + '</span>' : '') + SVG_PFEIL + '</button>';
     });
-    h += '</div><p class="sub">Tags gehören zu einer Kategorie (dem Buchstaben im Code). Ein Artikel oder Teil kann mehrere Tags seiner Kategorie haben, z. B. Kettenblattschrauben unter „Kurbel“ und „Kleinteile“. Codes und Etiketten bleiben gleich.</p>';
+    h += '</div>' + hilfe("Tags", "Gehören zu einer Kategorie (dem Buchstaben im Code). Ein Artikel oder Teil kann mehrere haben, z. B. „Kurbel“ und „Kleinteile“. Codes und Etiketten bleiben gleich.");
     if(!globDa()) return h + '<div class="card"><p style="margin:0">Für übergreifende Tags (Marke, Disziplin …) muss die Datenbank einmal aktualisiert werden: <span class="mono">db/migration_20.8.0.sql</span> im SQL-Editor von Neon ausführen, danach Data API → „Refresh schema cache“.</p></div>';
     if(mkDa()) h += merkmaleAbschnitt();
     h += '<h2 class="sec">Übergreifende Tags</h2><div class="card" style="padding-top:0;padding-bottom:0">';
@@ -592,15 +598,16 @@ function ukVerw(){
     });
     h += '</div>';
     if(mkDa() && darf("manager")) h += '<div class="row wrapr" style="gap:8px;margin:-4px 0 10px"><button class="btn small" data-a="tgForm" data-x="">+ eigene Tag-Gruppe</button></div>';
-    return h + '<p class="sub">Übergreifende Tags passen zu jeder Kategorie — z. B. ein Schlauch mit „Straße“, „Cross“ und „Schwalbe“. Marken entstehen aus dem Feld „Marke“ an Artikeln und Ausrüstungsteilen, Disziplinen aus den Radtypen.' +
-           (mkDa() ? ' Mit Schloss: zentrale Vorgabe — gilt an allen Standorten und lässt sich hier nur ausblenden.' : '') + '</p>';
+    hilfe("Übergreifende Tags", "Passen zu jeder Kategorie, z. B. „Straße“ oder „Schwalbe“. Marken entstehen aus dem Feld „Marke“, Disziplinen aus den Radtypen.");
+    if(mkDa()) hilfe("Schloss", "Zentrale Vorgabe für alle Standorte, lässt sich hier nur ausblenden.");
+    return h;
   }
   const l = tagListe(k);
   const kk = mkDa() ? katKopfKnoepfe(k) : null;
   let h = '<button class="btn small zurueck" data-a="ukKatZu">← ' + (mkDa() ? 'Kategorien, Tags &amp; Merkmale' : 'alle Kategorien') + '</button>' +
           '<div class="row wrapr" style="gap:8px;align-items:center;margin:4px 0 10px"><h3 style="margin:0">' + esc(kategorieName(k)) + ' <span class="sub">· ' + esc(k) + '</span></h3>' +
           (kk ? kk.chip + '<span class="sp"></span>' + kk.knoepfe : katDa() ? '<span class="sp"></span><button class="btn small" data-a="katUmbenennen" data-x="' + esc(k) + '">Name ändern</button>' : '') +
-          '</div>' + (kk && katAusgeblendet(k) ? '<p class="sub" style="margin:-4px 0 10px">Ausgeblendet: für neue Artikel und Ausrüstungsteile nicht mehr wählbar; vorhandene bleiben.</p>' : '') +
+          '</div>' + (kk && katAusgeblendet(k) ? '<p class="sub" style="margin:-4px 0 10px">Ausgeblendet: für Neues nicht mehr wählbar.</p>' : '') +
           '<h2 class="sec" style="margin-top:4px">Tags</h2><div class="card"><div class="liste">';
   if(!l.length) h += '<div class="sub">Noch keine Tags.</div>';
   l.forEach((t, i) => {
@@ -612,7 +619,7 @@ function ukVerw(){
            : '<div class="txt"><strong>' + esc(t.name) + '</strong><br><span class="sub">' + txt + '</span></div>') +
          (i ? '<button class="btn small" data-a="ukHoch" data-x="' + t.id + '" aria-label="' + esc(t.name) + ' nach oben">↑</button>' : '') + '</div>';
   });
-  h += '</div>' + (darf("manager") ? '<p class="sub" style="margin:8px 0 0">Name antippen: umbenennen oder löschen. ↑ ändert die Reihenfolge der Filter und Überschriften.</p>' : '') +
+  h += '</div>' + (darf("manager") ? hilfe("Tags ändern", "Name antippen: umbenennen oder löschen. ↑ ändert die Reihenfolge der Filter und Überschriften.") : '') +
        '<div class="row" style="gap:8px;margin-top:10px"><input type="text" id="ukNeuName" placeholder="Neuer Tag, z. B. Schläuche" style="flex:1">' +
        '<button class="btn primary" data-a="ukNeu" data-x="' + esc(k) + '">Hinzufügen</button></div></div>';
   if(l.length || globWahlListe().length){
@@ -643,14 +650,13 @@ function globVerw(g){
            : '<div class="txt"><strong>' + esc(t.name) + '</strong><br><span class="sub">' + txt + ausTxt + '</span></div>') +
          '<button class="btn small" data-a="gzAuf" data-x="' + t.id + '|artikel">zuordnen</button></div>';
   });
-  h += '</div><p class="sub" style="margin:8px 0 0">' + (mgr ? 'Name antippen: umbenennen' + (g === "Marke" ? ' oder zusammenführen' : '') + ', löschen. ' : '') + '„zuordnen“: vielen Artikeln oder Ausrüstungsteilen auf einmal geben.</p>' +
+  h += '</div>' + (mgr ? hilfe("Ändern", "Name antippen: umbenennen" + (g === "Marke" ? ", zusammenführen" : "") + " oder löschen.") : '') +
+       hilfe("Zuordnen", "Vielen Artikeln oder Ausrüstungsteilen auf einmal geben.") +
        (diszi ? '' : '<div class="row" style="gap:8px;margin-top:10px"><input type="text" id="ukNeuName" placeholder="' + (g === "Marke" ? "Neue Marke, z. B. Campagnolo" : "Neu, z. B. Winter") + '" style="flex:1">' +
        '<button class="btn primary" data-a="ukNeu" data-x="#' + esc(g) + '">Hinzufügen</button></div>') + '</div>';
-  h += diszi
-    ? '<p class="sub">Die Disziplinen sind die Radtypen dieses Standorts (außer „Sonstiges“). Eine neue Disziplin entsteht mit einem neuen Radtyp, umbenannt wird beim Radtyp. Ein Teil kann mehrere Disziplinen haben; ohne Disziplin passt es zu allem.</p>'
-    : g === "Marke"
-    ? '<p class="sub">Marken setzt das Feld „Marke“ an Artikeln und Ausrüstungsteilen. Umbenennen ändert das Feld überall mit. Heißt der neue Name wie eine vorhandene Marke, werden beide zusammengeführt — so lassen sich Schreibweisen wie „shimano“ und „Shimano“ vereinen. Eine Marke, die noch eingetragen ist, lässt sich nicht löschen.</p>'
-    : '<p class="sub">Vergeben im Formular des Artikels bzw. Ausrüstungsteils (unter „Übergreifend“) oder für viele auf einmal über eine Kategorie → Zuordnen.</p>';
+  if(diszi) hilfe("Disziplinen", "Sind die Radtypen dieses Standorts (außer „Sonstiges“). Neu anlegen und umbenennen geht beim Radtyp. Ein Teil ohne Disziplin passt zu allem.");
+  else if(g === "Marke") hilfe("Marken", "Kommen aus dem Feld „Marke“. Heißt der neue Name wie eine vorhandene Marke, werden beide zusammengeführt. Löschen geht nur, wenn sie nirgends mehr eingetragen ist.");
+  else hilfe("Vergeben", "Im Formular des Artikels oder Teils unter „Übergreifend“.");
   return h;
 }
 /** Einen Tag vielen Artikeln/Einzelstücken einer Kategorie auf einmal geben oder wegnehmen:
@@ -678,7 +684,7 @@ function ukZuordnenDialog(x){
     });
   }
   if(!uzZeilen.length){ toast("In " + kategorieName(k) + " gibt es keine " + (tab === "artikel" ? "Artikel." : "Ausrüstungsteile."), true); return; }
-  let h = '<h3>Zuordnen · ' + esc(kategorieName(k)) + '</h3><p class="sub" style="margin-top:-6px">Tag wählen, dann ' + (tab === "artikel" ? "Lager-Artikel" : "Ausrüstungsteile") + ' an- oder abhaken. Angehakt = hat den Tag.</p>' +
+  let h = '<h3>Zuordnen · ' + esc(kategorieName(k)) + '</h3><p class="sub" style="margin-top:-6px">Angehakt = hat den Tag.</p>' +
           '<div class="feld"><span class="lbl">Tag</span><select id="uzZiel" data-c="uzTag">' +
             (gl.length && l.length ? '<optgroup label="' + esc(kategorieName(k)) + '">' : '') + l.map(t => '<option value="' + t.id + '">' + esc(t.name) + '</option>').join("") + (gl.length && l.length ? '</optgroup>' : '') +
             tagGruppenWahl().map(g => { const gl2 = globListe(g).filter(globWaehlbar); return gl2.length ? '<optgroup label="' + g + ' (übergreifend)">' + gl2.map(t => '<option value="' + t.id + '">' + esc(t.name) + '</option>').join("") + '</optgroup>' : ''; }).join("") +
@@ -778,8 +784,7 @@ function gzFussHtml(){
 }
 function gzZeigen(){
   const t = tagNachId(gz.tagId), marke = t.gruppe === "Marke";
-  modal('<h3>' + esc(t.name) + ' zuordnen</h3><p class="sub" style="margin-top:-6px">' + esc(t.gruppe) + ' · über alle Kategorien. Angehakt = ' +
-        (marke ? 'hat diese Marke. Anhaken setzt das Feld „Marke“, abhaken leert es.' : 'hat den Tag.') + '</p>' +
+  modal('<h3>' + esc(t.name) + ' zuordnen</h3><p class="sub" style="margin-top:-6px">Angehakt = ' + (marke ? 'hat diese Marke.' : 'hat den Tag.') + '</p>' +
         '<div class="feld"><div class="seg">' + segBtn("gzArt", "artikel", "Lager-Artikel", gz.art) + segBtn("gzArt", "stueck", "Ausrüstung", gz.art) + '</div></div>' +
         '<div class="feld"><input type="search" id="gzSuche" data-c="gzSuche" placeholder="Name, Nummer, Marke, Tag" value="' + esc(gz.q) + '" autocomplete="off"></div>' +
         '<div id="gzKopf">' + gzKopfHtml() + '</div>' +
@@ -818,7 +823,8 @@ function rechnungenVerw(){
   return h + '</div>';
 }
 function exportVerw(){
-  return '<div class="card"><p style="margin-top:0">Einzelne Tabellen zum Weiterverarbeiten in Excel. Getrennt mit Semikolon, Dezimalkomma.</p>' +
+  return '<div class="card">' +
+    hilfe("Export", "Einzelne Tabellen zum Weiterverarbeiten in Excel. Getrennt mit Semikolon, Dezimalkomma.") +
     '<div style="display:grid;gap:8px"><button class="btn" data-a="export" data-x="bestand">Bestand</button>' +
     '<button class="btn" data-a="export" data-x="buchungen">Alle Buchungen</button>' +
     '<button class="btn" data-a="export" data-x="tickets">Alle Tickets</button>' +
@@ -1015,7 +1021,7 @@ function nummernWahl(typ, gruppe, radTyp, eig){
   }
   h += '<p class="sub" style="margin:6px 0 0" id="nrVorschau">' + (typ === "rad" ? "" : "Kategorie wählen …") + '</p></div>';
   h += '<div id="nrEigen"' + (modus === "eigen" ? '' : ' hidden') + '>';
-  if(vorlage || kt) h += radNummerFeld(radTyp || "Bahn", "", eig) + '<p class="sub" style="margin:6px 0 0">Nur die Zahl eintragen, z. B. 42 → ' + esc("42".padStart(radStellen(), "0")) + '. Der Teil davor folgt aus ' + (kt ? 'Eigentümer und Typ' : 'dem Typ') + '.</p>';
+  if(vorlage || kt) h += radNummerFeld(radTyp || "Bahn", "", eig) + '<p class="sub" style="margin:6px 0 0">Nur die Zahl, z. B. 42 → ' + esc("42".padStart(radStellen(), "0")) + '</p>';
   else h += '<input type="text" id="nrEigenWert" data-c="nrEigen" autocapitalize="characters" placeholder="' + (typ === "rad" ? "z. B. BR-01" : typ === "stueck" ? "z. B. L-201 oder eigene Nummer" : "z. B. B-120") + ' — ' + esc(kuerzel()) + '- wird ergänzt">';
   return h + '</div></div>';
 }
@@ -1059,8 +1065,9 @@ function nrMerkmalAbschnitt(k){
          l.map(m => '<option value="' + m.id + '"' + (akt && akt.id === m.id ? " selected" : "") + '>' + esc(m.name) + '</option>').join("") + '</select>' +
          (l.length ? '' : '<p class="sub" style="margin:6px 0 0">Dafür zuerst unten ein Merkmal hinzufügen, z. B. „Zähnezahl“.</p>');
   } else h += '<p style="margin:0">' + (akt ? 'Fortlaufend je „' + esc(akt.name) + '“' : 'Eine Reihe für alle') + '</p>';
-  h += '<p class="sub" style="margin:6px 0 0">' + (akt ? 'Neue Ausrüstungsteile heißen z. B. <span class="mono">' + esc(bsp) + '56-01</span>, <span class="mono">' + esc(bsp) + '56-02</span> … und <span class="mono">' + esc(bsp) + '57-01</span> … — der Wert von „' + esc(akt.name) + '“ steht in der Nummer, jeder Wert zählt für sich weiter. Vorhandene Nummern bleiben; am Ausrüstungsteil lassen sie sich mit „Nummer anpassen“ einreihen.'
-                                                 : 'Mit einem Merkmal (z. B. Zähnezahl) bekommt jeder Wert eine eigene, fortlaufende Nummernreihe: ' + esc(bsp) + '56-01 … und ' + esc(bsp) + '57-01 …') + '</p></div>';
+  h += '</div>';
+  if(akt) hilfe("Nummernreihe", "Der Wert von „" + akt.name + "“ steht in der Nummer und zählt für sich weiter: " + bsp + "56-01, " + bsp + "56-02, dann " + bsp + "57-01. Vorhandene Nummern bleiben. Am Ausrüstungsteil geht „Nummer anpassen“.");
+  else hilfe("Nummernreihe", "Mit einem Merkmal (z. B. Zähnezahl) bekommt jeder Wert eine eigene Reihe: " + bsp + "56-01 und " + bsp + "57-01.");
   return h;
 }
 /** Anzahl im Einzelstück-Formular (1, wenn es das Feld nicht gibt). Bei mehreren Stück gilt die Seriennummer nicht. */
@@ -1235,7 +1242,7 @@ function artikelForm(code, zweck){
     '<div class="feld" data-zeig="K G"><span class="lbl">Größen (durch Komma getrennt)</span><input type="text" id="aGroessen" data-c="aGroessen" value="' + esc((a.groessen || []).join(", ")) + '" placeholder="z. B. XS, S, M, L, XL">' +
       '<div class="row wrapr" data-zeig="K" style="gap:6px;margin-top:6px">' + GROESSEN_VORLAGEN.map((v, i) => '<button class="btn small" data-a="grVorlage" data-x="' + i + '">' + esc(v[0]) + '</button>').join("") + '</div></div>' +
     '<div class="feld" id="aGrMinBox" data-zeig="G"><span class="lbl">Je Größe</span><div id="aGrMin" data-neu="' + (code ? 0 : 1) + '" data-alt="' + esc(JSON.stringify(a.mindest_groesse || {})) + '"></div>' +
-      '<p class="sub" style="margin:4px 0 0">Mindestbestand leer = ' + (num(a.mindestbestand) ? zahl(a.mindestbestand) + ' (allgemeiner Wert)' : 'keine Warnung') + '. Die Bestellliste meldet, welche Größe nachgekauft werden muss.</p></div>' +
+      '<p class="sub" style="margin:4px 0 0">Mindestbestand leer = ' + (num(a.mindestbestand) ? zahl(a.mindestbestand) + ' (allgemeiner Wert)' : 'keine Warnung') + '</p></div>' +
     // kleine Felder: im Raster rücken ausgeblendete Felder einfach heraus
     '<div class="grid2">' +
       auswahl("Einheit", "aEinheit", einheitenListe(a.einheit), a.einheit || "Stück") +
@@ -1258,10 +1265,10 @@ function artikelForm(code, zweck){
       '<div class="grid2">' + feld("Lieferzeit (Werktage Mo–Fr)", "aLz", a.lieferzeit_tage, "number", ' step="1" min="0"') +
         feld("Inhalt je Packung (in Einheit)", "aPack", a.packungsinhalt, "number", ' step="any" min="0" inputmode="decimal" placeholder="leer = 1"') + '</div>' +
       feld("Shop-Link", "aLink", a.shop_link) +
-      '<p class="sub">Inhalt je Packung: z. B. 500, wenn der Shop das Bremsöl als 500-ml-Kanister verkauft und die Einheit ml ist. Der Warenkorb bestellt dann ganze Packungen.</p></details>' +
+      '<p class="sub">Inhalt je Packung: z. B. 500 bei einem 500-ml-Kanister.</p></details>' +
     (code ? auswahl("Status", "aAktiv", [["true","aktiv"],["false","inaktiv"]], String(a.aktiv)) : '<input type="hidden" id="aAktiv" value="true">') +
-    '<p class="sub" data-zeig="K">Bestand wird je Größe geführt; ausgegeben wird als Leihgabe an Sportler (nie berechnet).</p>' +
-    (code ? '' : '<p class="sub" data-zeig="W">Die Ziffer richtet sich nach der Art: Stück 1xx, Vorrat 5xx, Pauschale 9xx.</p>') +
+    '<p class="sub" data-zeig="K">Bestand je Größe, Ausgabe nur als Leihgabe.</p>' +
+    (code ? '' : '<p class="sub" data-zeig="W">Stück 1xx, Vorrat 5xx, Pauschale 9xx.</p>') +
     (code ? erweitertBox([
       darf("arbeiten") && ["nrAendern", "artikel|" + code, "Code ändern"],
       darf("manager") && ["artikelLoeschen", code, "Löschen"]]) : '') +
@@ -1311,8 +1318,7 @@ function eigFeld(r){
 /** Feld „Zugeordnet an“ (ab 21.11.0; vorher „fest zugeordnet an“ und „am Rad“ getrennt). */
 function zuordnungFeld(s, neu){
   return '<div class="feld"><span class="lbl">Zugeordnet an</span><select id="eZu">' + zuordnungOptionen(s, !neu) + '</select>' +
-         '<p class="sub" style="margin:6px 0 0">' + (neu ? 'An ein Rad hängst du das Teil nach dem Anlegen. ' : 'Rad = gehört dem jeweiligen Fahrer. ') +
-         'Der Name steht auf Etikett und Laufradtaschen-Tag; der Sportler sieht das Stück in seiner App.</p></div>';
+         '<p class="sub" style="margin:6px 0 0">Der Name steht auf dem Etikett, der Sportler sieht das Teil in seiner App.</p></div>';
 }
 function stueckForm(nr){
   const s = nr ? (DB.stueck||[]).find(x => x.nummer === nr) : { nummer:"", typ:"", marke:"", detail:"", seriennummer:"", kaufdatum:"", wert:"", notiz:"" };
@@ -1326,7 +1332,7 @@ function stueckForm(nr){
     '<div class="grid2">' + feld("Typ", "eTyp", s.typ, "text", ' list="typenDL" autocomplete="off" placeholder="z. B. Laufrad, TT-Lenker"') + feld("Marke", "eMarke", s.marke, "text", ' list="markenDL" placeholder="z. B. Mavic"') + '</div>' + markenDL() +
     typenDL(nr ? stueckKategorie(nr) : "") + feld("Detail", "eDet", s.detail, "text", ' placeholder="Modell, z. B. FFWD Scheibe Holz"') +
     (nr ? '' : '<div class="feld"><span class="lbl">Anzahl gleicher Teile</span><input type="number" id="eAnzahl" value="1" min="1" max="50" step="1" inputmode="numeric" data-c="nrVorschau" style="max-width:120px">' +
-              '<p class="sub" style="margin:6px 0 0">Mehr als 1, z. B. 4 Laufräder vorne: legt alle mit fortlaufenden Nummern an.</p></div>') +
+              '<p class="sub" style="margin:6px 0 0">Mehr als 1: fortlaufende Nummern.</p></div>') +
     '<div class="grid2">' + feld("Seriennummer", "eSer", s.seriennummer) + kaufFeld("eKauf", s.kaufdatum) + '</div>' +
     zuordnungFeld(s, !nr) +
     feld("Notiz", "eNotiz", s.notiz) +
@@ -1352,7 +1358,7 @@ function nummerAendernForm(art, alt){
   let feldH;
   if(mitVorlage){
     const zahl = kurz.indexOf(p) === 0 && /^[0-9]+$/.test(kurz.slice(p.length)) ? kurz.slice(p.length) : "";
-    feldH = radNummerFeld(r.typ, zahl, r.eigentuemer_id) + '<p class="sub" style="margin:6px 0 0">Nur die Zahl. Der Teil davor folgt aus ' + (ktKuerzel(r.eigentuemer_id) ? 'Eigentümer (' + esc(sportlerName(r.eigentuemer_id)) + ')' : 'Vorlage') + ' und Typ (' + esc(r.typ) + ') — stimmt das nicht, erst im Rad ändern und speichern.</p>';
+    feldH = radNummerFeld(r.typ, zahl, r.eigentuemer_id) + '<p class="sub" style="margin:6px 0 0">Nur die Zahl. Der Rest folgt aus ' + (ktKuerzel(r.eigentuemer_id) ? 'Eigentümer' : 'Vorlage') + ' und Typ (' + esc(r.typ) + ').</p>';
   } else {
     feldH = '<input type="text" id="nrEigenWert" autocapitalize="characters" autocomplete="off" value="' + esc(kurz) + '">' +
             '<p class="sub" style="margin:6px 0 0">' + esc(kuerzel()) + '- wird ergänzt.' + (art === "artikel" ? ' Format wie B-120.' : '') + '</p>';
@@ -1376,27 +1382,29 @@ function nummerAusFormular(art, alt){
 function invNebenbeiVerw(){
   const t = invNebenbeiTage(), wahl = [0, 30, 60, 90, 120, 180, 365];
   if(wahl.indexOf(t) < 0) wahl.push(t);
-  let h = '<div class="card"><p class="sub" style="margin-top:0">Wer einen Artikel scannt, der in einem Raum dieses Standorts länger nicht gezählt wurde, ' +
-          'bekommt auf der Artikel-Seite eine kurze Frage: „Stimmt“, „Andere Menge“ oder „Später“. So bleibt der Bestand aktuell, ohne große Inventur. ' +
-          'Koffer, Leistungen und Bekleidung sind ausgenommen.</p>';
+  hilfe("Was passiert?", "Wer einen Artikel scannt, der länger nicht gezählt wurde, wird kurz gefragt: „Stimmt“, „Andere Menge“ oder „Später“. So bleibt der Bestand ohne große Inventur aktuell.");
+  hilfe("Ausgenommen", "Koffer, Leistungen und Bekleidung.");
+  hilfe("Gültigkeit", "Gilt für alle an diesem Standort. „Später“ gilt 7 Tage auf dem jeweiligen Gerät.");
+  let h = '<div class="card">';
   h += '<div class="feld"><span class="lbl">Nachfragen, wenn nicht gezählt seit</span><select id="invTage">' +
        wahl.sort((a, b) => a - b).map(n => '<option value="' + n + '"' + (n === t ? " selected" : "") + '>' + (n ? n + " Tagen" : "aus (nie nachfragen)") + '</option>').join("") + '</select></div>';
   h += '<button class="btn primary" data-a="invIntervallSpeichern">Speichern</button>';
-  h += '<p class="sub" style="margin:12px 0 0">Gilt für alle an diesem Standort. „Später“ gilt 7 Tage auf dem jeweiligen Gerät.</p></div>';
+  h += '</div>';
   return h;
 }
 
 /* ---------- Mehr → Rad-Nummern (Werkstatt-Manager) ---------- */
 function radNummernVerw(){
   const S = STANDORT || {};
-  let h = '<div class="card"><p class="sub" style="margin-top:0">Haben eure Räder schon feste Nummern, z. B. HSG-TR-BR-0042, hier den gleichbleibenden Teil eintragen (HSG-TR). ' +
-          'Beim Anlegen wird dann nur noch die Zahl eingetippt; Bahn/Straße usw. kommt aus dem Typ. Das Standort-Kürzel ' + esc(kuerzel()) + '- steht intern immer davor, damit kein Etikett mit einem anderen Standort verwechselt wird.</p>';
+  hilfe("Fester Teil", "Haben eure Räder schon feste Nummern, z. B. HSG-TR-BR-0042, hier den gleichbleibenden Teil eintragen (HSG-TR). Beim Anlegen tippt ihr dann nur noch die Zahl ein, BR kommt aus dem Typ.");
+  hilfe("Vorhandene Räder", "Behalten ihre Nummer. Ändern: Rad öffnen → Bearbeiten → Erweitert → „Nummer ändern“.");
+  let h = '<div class="card">';
   h += '<div class="grid2">' + feld("Fester Teil (leer = Standard)", "rnVorlage", S.rad_vorlage || "", "text", ' autocapitalize="characters" maxlength="20" placeholder="z. B. HSG-TR" data-c="radNrVorschau"') +
        '<div class="feld"><span class="lbl">Stellen der Zahl</span><select id="rnStellen" data-c="radNrVorschau">' +
        [2,3,4,5,6].map(n => '<option' + (n === radStellen() ? " selected" : "") + '>' + n + '</option>').join("") + '</select></div></div>';
   h += '<p class="sub" id="rnVorschau" style="margin:0 0 12px">' + radNrVorschauText(S.rad_vorlage || "", radStellen()) + '</p>';
   h += '<button class="btn primary" data-a="radNrSpeichern">Speichern</button>';
-  h += '<p class="sub" style="margin:12px 0 0">Vorhandene Räder behalten ihre Nummer. Falsch vergebene Nummern: Rad öffnen → Bearbeiten → Erweitert → „Nummer ändern“.</p></div>';
+  h += '</div>';
   return h;
 }
 /** Vorschau für Vorlage v und Stellen n (beim Zeichnen aus der Datenbank, beim Tippen aus den Feldern). */
@@ -1594,7 +1602,7 @@ function verbrauchView(){
   if(!o.length) h += '<div class="sub">Keine Tickets oder Buchungen in den letzten 30 Tagen.</div>';
   o.forEach(x => h += '<div class="row" style="gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1"><strong>' + esc(x.name) + '</strong> <span class="sub">' + esc(x.kuerzel) + '</span></span>' +
                       '<span class="sub">' + x.tickets + ' Tickets · ' + x.buchungen + ' Buchungen</span><span class="chip grau">' + x.anteil + ' %</span></div>');
-  h += '</div><p class="sub">Grober Anhaltspunkt, wer wie viel Last erzeugt: Tickets und Buchungen, nicht die echte Rechenzeit je Werkstatt.</p>';
+  h += '</div>' + hilfe("Verbrauch", "Grober Anhaltspunkt aus Tickets und Buchungen, nicht die echte Rechenzeit je Werkstatt.");
   return h;
 }
 function impressumZeigen(){ modal('<h2 class="sec" style="margin-top:0">Impressum</h2>' + impressumHtml() + '<button class="btn voll" data-a="modalZu">Schließen</button>'); }
@@ -1652,7 +1660,7 @@ function orgView(){
     '<div><span class="sub">Kontakt</span><span>' + (o.kontakt_name || o.kontakt_mail ? esc([o.kontakt_name, o.kontakt_mail].filter(Boolean).join(" · ")) : '<span class="sub">noch nicht eingetragen</span>') + '</span></div>' +
     '<div><span class="sub">Standorte</span><span>' + esc((o.standorte || []).map(x => x.name).join(", ")) + '</span></div></div>' +
     (o.darf_aendern ? '<button class="btn" style="margin-top:10px" data-a="orgBearbeiten">bearbeiten</button>' : '') + '</div>' +
-    '<p class="sub">Das Kürzel erscheint später nur an Rädern und Material, die ihr an andere Organisationen verleiht (z. B. „BR-01 · ' + esc(o.kuerzel) + '“).</p>';
+    hilfe("Kürzel", "Erscheint nur an Rädern und Material, die ihr verleiht (z. B. „BR-01 · " + o.kuerzel + "“).");
   if(Array.isArray(o.mitglieder)){
     h += '<h2 class="sec">Team · ' + o.mitglieder.length + '</h2><div class="card liste">';
     o.mitglieder.forEach(m => {
@@ -1663,7 +1671,7 @@ function orgView(){
         h += '<div class="knoepfe"><button class="btn small" data-a="orgManager" data-x="' + m.konto_id + '">' + (m.org_manager ? "Org-Manager entfernen" : "zum Org-Manager") + '</button></div>';
       h += '</div>';
     });
-    h += '</div><p class="sub">Organisations-Manager haben an allen Standorten der Organisation die Rechte eines Werkstatt-Managers und verwalten Name, Kürzel und Kontakt.</p>';
+    h += '</div>' + hilfe("Organisations-Manager", "Haben an allen Standorten die Rechte eines Werkstatt-Managers und verwalten Name, Kürzel und Kontakt.");
   }
   return h;
 }
@@ -1766,7 +1774,8 @@ function protokollView(){
   });
   h += '</div>';
   if(protCache.mehr) h += '<button class="btn voll" data-a="protMehr"' + (protCache.laedt ? ' disabled' : '') + '>ältere laden</button>';
-  return h + '<p class="sub">Alltag (z. B. Buchungen) bleibt 24 Monate, Räder, Leihen, Rollen und erledigte Tickets 5 Jahre, Rechnungen 10 Jahre.</p>';
+  hilfe("Aufbewahrung", "Alltag (z. B. Buchungen) 24 Monate. Räder, Leihen, Rollen und erledigte Tickets 5 Jahre. Rechnungen 10 Jahre.");
+  return h;
 }
 function protFilterHtml(){
   return '<div class="row wrapr" style="gap:6px;margin-bottom:10px">' + PROT_FILTER.map(([k, t]) =>

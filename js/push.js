@@ -140,7 +140,7 @@ function pushVerw(){
   }else{
     h += '<div class="row"><span class="sp"><strong>Dieses Gerät</strong><br><span class="sub">bekommt noch keine Benachrichtigungen</span></span><span class="chip grau">aus</span></div>' +
          '<button class="btn primary" data-a="pushEin">Auf diesem Gerät einschalten</button>' +
-         '<span class="sub">Das Handy fragt einmal, ob die App Benachrichtigungen senden darf — bitte „Erlauben“.</span>';
+         '<span class="sub">Danach bitte „Erlauben“ antippen.</span>';
   }
   h += '</div>';
 
@@ -152,7 +152,7 @@ function pushVerw(){
   }
   h += '<h2 class="sec">Wann</h2><div class="card pz-stapel">' +
        '<div><label class="lbl" for="pzUhr">Uhrzeit</label><select id="pzUhr">' + opt + '</select>' +
-       '<span class="sub">07:00–18:00, zur vollen oder halben Stunde. Die Nachricht kommt meist 1–2 Minuten danach.</span></div>' +
+       '<span class="sub">07:00–18:00, volle oder halbe Stunde.</span></div>' +
        '<div><span class="lbl">Tage</span><div class="pz-tage" role="group" aria-label="Tage">' +
        PUSH_TAGE.map((t, i) => '<button type="button" data-a="pushTag" data-x="' + (i + 1) + '" aria-pressed="' + (e.tage.indexOf(i + 1) >= 0) + '">' + t + '</button>').join("") +
        '</div><span class="sub">Tippen zum An- und Abwählen.</span></div></div>';
@@ -169,9 +169,8 @@ function pushVerw(){
        wahl("pzMeine", !e.alle_tickets, "Meine + noch nicht übernommene", "", "radio", "pzWelche") +
        wahl("pzAlle", e.alle_tickets, "Alle am Standort", "", "radio", "pzWelche") + '</div>';
   const nSt = ((aktiveSitzung() || {}).standorte || []).filter(s => (s.rollen || [s.rolle]).some(r => r === "manager" || r === "trainer")).length;
-  h += '<p class="sub" style="margin:8px 2px 0">Gilt für ' + esc(GERAET.standortName || "diesen Standort") + '.' +
-       (nSt > 1 ? ' Andere Standorte stellst du dort ein (Standort wechseln); sind mehrere eingeschaltet, steht der Standort in der Nachricht.' : '') +
-       ' Steht nichts an, kommt keine Nachricht.</p>';
+  hilfe("Standort", "Gilt für " + (GERAET.standortName || "diesen Standort") + "." + (nSt > 1 ? " Andere Standorte stellst du dort ein (Standort wechseln)." : ""));
+  hilfe("Wann kommt etwas?", "Meist 1–2 Minuten nach der eingestellten Zeit. Steht nichts an, kommt keine Nachricht.");
   h += '<div style="margin-top:12px"><button class="btn primary voll" data-a="pushSpeichern">Speichern</button></div>';
 
   // Geräte
@@ -184,7 +183,7 @@ function pushVerw(){
          (g.fehler ? ' · <span style="color:var(--warn)">' + g.fehler + '× nicht zugestellt</span>' : '') + '</span></div>' +
          (dieses ? '' : '<button class="btn small" data-a="pushWeg" data-x="' + g.id + '">Entfernen</button>') + '</div>';
   });
-  h += '</div><p class="sub">Ein Gerät, das du nicht mehr benutzt, hier entfernen. Abgemeldete Geräte verschwinden beim nächsten Versand von selbst.</p>';
+  h += '</div>' + hilfe("Geräte", "Ein Gerät, das du nicht mehr benutzt, hier entfernen. Abgemeldete Geräte verschwinden von selbst.");
   return h;
 }
 
