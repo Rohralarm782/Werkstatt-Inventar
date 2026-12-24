@@ -97,15 +97,15 @@ function tourKarte(){
 /* ---------- Mehr › Erste Schritte ---------- */
 function erstesView(){
   const st = tourAbgleich() || {};
-  let h = '<p class="sub" style="margin-top:0">Sechs Schritte, bis eure Werkstatt startklar ist. Ein Schritt ist erledigt, wenn es das Angelegte wirklich gibt.</p><div class="card liste">';
+  let h = '<div class="card liste">';
   TOUR_SCHRITTE.forEach((s, i) => {
     const ok = tourErledigt(s, st);
     h += '<div class="eintrag"><div class="txt"><strong>' + (ok ? '✓ ' : (i + 1) + '. ') + esc(s.titel) + '</strong><br><span class="sub">' + esc(s.text) + '</span></div>' +
          '<div class="knoepfe"><button class="btn small' + (ok ? '' : ' primary') + '" data-a="tourSchritt" data-x="' + i + '">' + (ok ? 'ansehen' : 'zeigen') + '</button></div></div>';
   });
   h += '</div>';
-  h += st.aus || !tourStand() ? '<button class="btn" data-a="tourEin">Fortschritt in den Tickets zeigen</button>'
-                              : '<button class="btn" data-a="tourAus">Fortschritt in den Tickets ausblenden</button>';
+  h += st.aus || !tourStand() ? '<button class="btn umbruch" data-a="tourEin">Fortschritt in den Tickets zeigen</button>'
+                              : '<button class="btn umbruch" data-a="tourAus">Fortschritt in den Tickets ausblenden</button>';
   return h;
 }
 
@@ -181,7 +181,7 @@ function tourWillkommen(org){
   modal('<h3>Willkommen, ' + esc(org) + '!</h3><p>Eure Werkstatt ist angelegt und du bist Werkstatt-Manager. In sechs kurzen Schritten ist sie startklar:</p>' +
         '<ol class="text">' + TOUR_SCHRITTE.map(s => '<li>' + esc(s.titel) + '</li>').join("") + '</ol>' +
         '<p class="sub">Den Fortschritt seht ihr oben in den Tickets, alle Schritte unter Mehr › Erste Schritte. Probebetrieb: 30 Tage voller Zugriff, in der Zeit gibt der Betreiber die Werkstatt frei.</p>' +
-        '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Später</button><span class="sp"></span><button class="btn primary" data-a="tourSchritt" data-x="0">Los geht’s</button></div>');
+        '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Später</button><span class="sp"></span><button class="btn primary" data-a="tourSchritt" data-x="0">Los geht’s</button></div>');
 }
 /** Neues Konto (noch nie „Was ist neu?“ gesehen, js/neuigkeiten.js): passende Tour. true = gestartet */
 function tourNeuesKonto(){

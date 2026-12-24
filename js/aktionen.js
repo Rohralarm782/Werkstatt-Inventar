@@ -75,6 +75,7 @@ const A = {
   rFilterWeg: () => { view.rTyp = ""; view.rOrt = undefined; view.radMk = {}; sortSetzen("rad", "standard"); radFilterMerken(); render(); },
   radGrKlapp: x => { const l = radGrZu(), i = l.indexOf(x); if(i >= 0) l.splice(i, 1); else l.push(x); try{ localStorage.setItem("wRadGrZu", JSON.stringify(l)); }catch(e){} render(); },
   datenschutz: () => datenschutzZeigen(),
+  hilfe: () => hilfeZeigen(),
   impressum: () => impressumZeigen(),
   spendeSpaeter: () => { try{ localStorage.setItem("wSpendeSpaeter", String(Date.now() + 30 * 864e5)); }catch(e){} render(); },
   ortFilter: x => { view.lOrt = view.lOrt === x ? "" : x; view.suche = ""; render(); },
@@ -298,7 +299,7 @@ const A = {
     modal('<h3 style="margin:0 0 8px">Beschreibung ändern</h3>' +
           '<textarea id="tProblemNeu" rows="4" style="width:100%">' + esc(t.problem) + '</textarea>' +
           '<p class="sub" style="margin:6px 0 0">Die erste Zeile erscheint in der Morgen-Nachricht, offene Schritte werden dort zusätzlich genannt.</p>' +
-          '<div class="row" style="gap:8px;margin-top:12px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
+          '<div class="row wrapr" style="gap:8px;margin-top:12px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
           '<button class="btn primary" data-a="problemSpeichern">Speichern</button></div>');
     const f = $("tProblemNeu"); if(f){ f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
   },
@@ -334,7 +335,7 @@ const A = {
     const t = ticket(view.ticket), L = t && rad(t.rad_id) && rad(t.rad_id).leihe; if(!L) return;
     modal('<h3>An ' + esc(L.partner_name) + ' abgeben?</h3><p class="sub">Die Werkstatt des Eigentümers bekommt ein neues Ticket mit derselben Beschreibung' +
           ' (ist dort jemand für das Rad zuständig, wird er gefragt). Euer Ticket wird storniert, reservierte Teile werden frei.</p>' +
-          '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="anEigentuemerOk">Abgeben</button></div>');
+          '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="anEigentuemerOk">Abgeben</button></div>');
   },
   anEigentuemerOk: () => {
     const id = view.ticket;
@@ -741,7 +742,7 @@ const A = {
     const pk = packungen(e.a, e.rest);
     modal('<h3>Als bestellt markieren</h3><p class="sub" style="margin-top:-6px">' + esc(e.a.name) + ' · ' + esc(e.a.code) + (pk ? ' · ' + esc(packungText(e.a, pk)) : '') + '</p>' +
           feld("Bestellte Menge (" + esc(e.a.einheit) + ")", "bMenge", bestellVorschlag(e), "number", ' min="0" step="any" inputmode="decimal"') +
-          '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="bestellSpeichern" data-x="' + esc(x) + '">Bestellt</button></div>');
+          '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="bestellSpeichern" data-x="' + esc(x) + '">Bestellt</button></div>');
   },
   bestellSpeichern: x => {
     const m = zahlOderNull("bMenge"); if(!m || m <= 0){ toast("Menge fehlt.", true); return; }
@@ -762,7 +763,7 @@ const A = {
     modal('<h3>In Warenkorb legen</h3><p>' + w.mit.length + ' Artikel kommen in den Warenkorb. Ohne Produkt-Link (bitte von Hand dazulegen):</p>' +
           '<ul>' + w.ohne.map(y => '<li>' + (packungen(y.a, y.rest) ? esc(packungText(y.a, packungen(y.a, y.rest))) : zahl(y.rest) + ' ' + esc(y.a.einheit)) + ' ' + esc(y.a.name) + '</li>').join("") + '</ul>' +
           '<p class="sub">Damit ein Artikel automatisch mitkommt, als Shop-Link die Form <span class="mono">bike-discount.de/de/detail/&lt;Produkt-ID&gt;</span> eintragen.</p>' +
-          '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="bestellWarenkorbOk" data-x="' + esc(x) + '">Warenkorb öffnen</button></div>');
+          '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="bestellWarenkorbOk" data-x="' + esc(x) + '">Warenkorb öffnen</button></div>');
   },
   bestellWarenkorbOk: x => { const n = warenkorbSenden(warenkorbPositionen(x).mit); modalZu(); if(n) toast(n + " Positionen an den Warenkorb geschickt"); },
   bestellKopieren: async x => {
@@ -945,7 +946,7 @@ const A = {
   katUmbenennen: x => {
     const alt = katNamen()[x] || "";
     modal('<h3>Kategorie ' + esc(x) + '</h3><p class="sub" style="margin-top:-6px">Nur der Name ändert sich — Codes und Etiketten bleiben gleich.</p>' + feld("Name", "katName", alt) +
-          '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
+          '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
           '<button class="btn primary" data-a="katNameSpeichern" data-x="' + esc(x) + '">Speichern</button></div>');
   },
   katNameSpeichern: x => {
@@ -986,7 +987,7 @@ const A = {
     modal('<h3>' + (t.gruppe === "Marke" ? "Marke bearbeiten" : "Tag bearbeiten") + '</h3><p class="sub" style="margin-top:-6px">' + esc(t.gruppe ? t.gruppe + " · übergreifend" : kategorieName(t.buchstabe)) + '</p>' +
           feld("Name", "ukName", t.name, "text", t.gruppe === "Marke" ? ' list="markenDL" autocomplete="off"' : '') + (t.gruppe === "Marke" ? markenDL() : '') +
           (t.gruppe === "Marke" ? '<p class="sub" style="margin-top:-4px">Ändert das Feld „Marke“ überall mit. Eine vorhandene Marke als Name führt beide zusammen.</p>' : '') +
-          '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button>' +
+          '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button>' +
           (markeBelegt ? '' : '<button class="btn small" data-a="ukLoeschen" data-x="' + t.id + '">Löschen</button>') +
           '<span class="sp"></span><button class="btn primary" data-a="ukNameSpeichern" data-x="' + t.id + '">Speichern</button></div>');
   },

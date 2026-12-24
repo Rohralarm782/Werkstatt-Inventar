@@ -33,14 +33,15 @@ function sicherungVerw(){
   const an = num(i.wochen) > 0;
   return '<div class="card"><p style="margin-top:0"><strong>' + sicherungText() + '</strong>' +
       (i.gesichert_am ? '<br><span class="sub">' + new Date(i.gesichert_am).toLocaleString("de-DE", { dateStyle:"medium", timeStyle:"short" }) + (i.gesichert_von ? " · " + esc(i.gesichert_von) : "") + '</span>' : '') + '</p>' +
-    '<p class="sub">Eine Excel-Datei mit allen Daten dieses Standorts: Bestand, Räder, Ausrüstung, Tickets, Buchungen, Sportler, Rechnungen. Fotos sind nicht dabei.</p>' +
+    '<p class="sub">Excel-Datei mit allen Daten dieses Standorts, ohne Fotos.</p>' +
     '<button class="btn primary" data-a="sicherungStart">Jetzt sichern</button>' +
-    '<p class="sub" style="margin-bottom:0">Die Datei enthält Namen von Sportlern. Bitte nur dort ablegen, wo niemand Fremdes herankommt.</p></div>' +
+    '<p class="sub" style="margin-bottom:0">Enthält Namen von Sportlern, bitte sicher ablegen.</p></div>' +
     '<div class="card"><h3 style="margin-top:0">Erinnerung</h3>' +
     '<label class="row" style="gap:8px;margin-bottom:12px"><input type="checkbox" id="siAn"' + (an ? " checked" : "") + ' style="width:auto"> Beim Öffnen der App an die Sicherung erinnern</label>' +
     feld("Alle wie viele Wochen?", "siWochen", an ? i.wochen : 2, "number", ' min="1" step="1" inputmode="numeric"') +
     '<button class="btn" data-a="sicherungEinstellen">Speichern</button>' +
-    '<p class="sub" style="margin:12px 0 0">Gilt nur für dich. Du wirst nur erinnert, wenn sich seit der letzten Sicherung etwas geändert hat. Sichert jemand anderes aus eurem Team diesen Standort, zählt das auch für dich.</p></div>';
+    hilfe("Inhalt", "Bestand, Räder, Ausrüstung, Tickets, Buchungen, Sportler und Rechnungen.") +
+    hilfe("Erinnerung", "Gilt nur für dich und nur, wenn sich seit der letzten Sicherung etwas geändert hat. Sichert jemand anderes aus eurem Team, zählt das auch für dich.") + '</div>';
 }
 
 /* ---------- Datei erstellen und speichern ---------- */
@@ -63,7 +64,7 @@ async function sicherungErstellen(){
   const kb = Math.max(1, Math.round(sicherungDatei.blob.size / 1024));
   const teilen = sicherungTeilbar();
   modal('<h3>Datensicherung ist fertig</h3><p><strong>' + esc(sicherungDatei.name) + '</strong><br><span class="sub">' + zahl(kb) + ' KB · ohne Fotos</span></p>' +
-    '<p class="sub">Die Datei landet bei den Downloads. Von dort kannst du sie z. B. in OneDrive oder auf einen anderen Rechner legen. Sie enthält Namen von Sportlern, bitte nicht offen herumliegen lassen.</p>' +
+    '<p class="sub">Die Datei landet bei den Downloads. Sie enthält Namen von Sportlern, bitte sicher ablegen.</p>' +
     '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
     (teilen ? '<button class="btn" data-a="sicherungTeilen">Teilen …</button>' : '') +
     '<button class="btn primary" data-a="sicherungLaden">Speichern</button></div>');

@@ -98,7 +98,7 @@ function etikettSchritt1(){
          (v.id === gemerkt ? ' <span class="chip grau">zuletzt</span>' : '') + '<span class="sub">' + esc(vorlageInfo(v)) + '</span></button>';
   });
   h += '</div><button class="btn small link umbruch" data-a="vorlagenVerwalten">Andere Etiketten? Eigene Art anlegen …</button>';
-  h += '<div class="row" style="gap:8px;margin-top:10px"><button class="btn" data-a="modalZu">Abbrechen</button></div>';
+  h += '<div class="row wrapr" style="gap:8px;margin-top:10px"><button class="btn" data-a="modalZu">Abbrechen</button></div>';
   modal(h);
 }
 function etikettSchritt2(){
@@ -114,8 +114,8 @@ function etikettSchritt2(){
        '<label class="row" style="gap:6px" id="etMitCodeFeld"' + (v.tasche ? " hidden" : "") + '><input type="checkbox" id="etMitCode" data-c="etMitCode"' + (mitCode() ? " checked" : "") + '> Code</label></div>' +
        '<p class="sub" style="margin:6px 0 0">' + (mitN ? (mitN === items.length ? (items.length === 1 ? 'Name: ' + esc(items[0].name) : 'Alle haben einen Namen.') : mitN + ' von ' + items.length + ' haben einen Namen, die anderen bleiben ohne.')
                                                     : 'Keins hat einen zugeordneten Sportler bzw. Fahrer.') +
-       ' Ohne Code: nur Name und Nummer, groß.</p></div>';
-  h += '<div class="feld" id="etCodeFeld"' + (v.tasche || !mitCode() ? " hidden" : "") + '><span class="lbl">Code</span><div class="row" style="gap:16px">' +
+       '</p></div>';
+  h += '<div class="feld" id="etCodeFeld"' + (v.tasche || !mitCode() ? " hidden" : "") + '><span class="lbl">Code</span><div class="row wrapr" style="gap:4px 16px">' +
        [["qr","QR-Code"],["bar","Barcode (für schmale Etiketten)"]].map(o => '<label class="row" style="gap:6px"><input type="radio" name="etCode" value="' + o[0] + '"' + (codeArt() === o[0] ? " checked" : "") + '> ' + o[1] + '</label>').join("") +
        '</div><label class="row" style="gap:6px;margin-top:6px"><input type="checkbox" id="etKurz"' + (barKurz() ? " checked" : "") + '> Kurzer Barcode: Standort-Kürzel nicht mit in die Striche (dickere Striche, besser lesbar)</label></div>';
   h += '<p class="sub" id="etBandLaenge" data-n="' + items.length + '"' + (v.band ? '' : ' hidden') + '>Band: ' + (v.band ? esc(bandLaengeText(v, items.length)) : '') +
@@ -130,9 +130,7 @@ function etikettSchritt2(){
          '<input type="text" id="etKopf1" maxlength="30" value="' + esc(k[0]) + '" placeholder="Zeile 1">' +
          '<input type="text" id="etKopf2" maxlength="40" value="' + esc(k[1]) + '" placeholder="Zeile 2 (optional)"></div></div>';
   }
-  h += '<p class="sub">' + (v.seite === "A4" ? 'Bei einem angefangenen Bogen das erste freie Feld angeben — gezählt wird zeilenweise von links oben. ' : '') +
-       (v.seite === "einzeln" ? '„als Bild“: für Etikettendrucker mit Handy-App. ' : '') +
-       (v.tasche ? 'Auf normales Papier drucken, im Druckdialog „Hintergrundgrafiken“ einschalten, an den Schnittmarken schneiden.' : '') + '</p>';
+  h += (v.tasche ? '<p class="sub">Im Druckdialog „Hintergrundgrafiken“ einschalten.</p>' : '');
   if(quelle === "druckliste") h += '<label class="row" style="gap:8px;margin-bottom:10px"><input type="checkbox" id="etLeeren" checked> Druckliste danach leeren</label>';
   h += '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>';
   if(quelle !== "druckliste") h += '<button class="btn" data-a="etSammeln">auf Druckliste</button>';
@@ -660,7 +658,7 @@ function etikettenDrucken(items, v, start, kopien, test, art){
 /* ---- Eigene Vorlagen: Maße von der Packung ---- */
 function vorlagenVerwalten(){
   const l = eigeneVorlagen();
-  let h = '<h3>Eigene Etiketten-Arten</h3><p class="sub" style="margin-top:-6px">Maße stehen auf der Packung bzw. dem Bogen. Mit „Testseite“ auf normales Papier drucken und gegen den Bogen halten.</p>';
+  let h = '<h3>Eigene Etiketten-Arten</h3><p class="sub" style="margin-top:-6px">Maße stehen auf der Packung.</p>';
   h += '<div class="card liste">' + (l.length ? l.map(v => '<div class="eintrag"><div class="txt"><strong>' + esc(v.name) + '</strong><br><span class="sub">' +
         (v.form === "rund" ? "rund Ø " + v.b : v.b + " × " + v.h) + ' mm · ' + (v.seite === "A4" ? "A4 " + v.sp + " × " + v.ze : "einzeln") + '</span></div>' +
         '<div class="knoepfe"><button class="btn small" data-a="vorlageTest" data-x="' + esc(v.id) + '">Testseite</button><button class="btn small" data-a="vorlageForm" data-x="' + esc(v.id) + '">bearbeiten</button></div></div>').join("")
@@ -680,7 +678,7 @@ function vorlageForm(id){
   h += '<div class="grid2">' + zahlFeld("Spalten", "vSp", v.sp) + zahlFeld("Zeilen", "vZe", v.ze) + '</div>';
   h += '<div class="grid2">' + zahlFeld("Rand oben (mm)", "vRo", v.ro) + zahlFeld("Rand links (mm)", "vLi", v.li) + '</div>';
   h += '<div class="grid2">' + zahlFeld("Abstand waagerecht (mm)", "vAh", v.ah) + zahlFeld("Abstand senkrecht (mm)", "vAv", v.av) + '</div>';
-  h += '<p class="sub">Rand = vom Papierrand bis zum ersten Etikett. Abstand = Lücke zwischen zwei Etiketten.</p>';
+  h += '<p class="sub">Rand = Papierrand bis zum ersten Etikett.</p>';
   h += '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="vorlagenVerwalten">Zurück</button>' +
        (id ? '<button class="btn small" data-a="vorlageLoeschen" data-x="' + esc(id) + '">löschen</button>' : '') +
        '<span class="sp"></span><button class="btn primary" data-a="vorlageSpeichern" data-x="' + esc(id || "") + '">Speichern</button></div>';

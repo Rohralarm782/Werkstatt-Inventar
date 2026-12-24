@@ -2,7 +2,7 @@
 
 **22.27.6** — 24.12.2026
 
-Datensicherung: „später“ blendet den Hinweis jetzt eine Woche aus statt nur bis zum nächsten Tag. Ohne Migration. (22.27.4 und 22.27.5 sind an einen anderen, noch nicht hochgeladenen Stand vergeben.)
+Datensicherung: „später“ blendet den Hinweis jetzt eine Woche aus statt nur bis zum nächsten Tag. Ohne Migration.
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -27,6 +27,8 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 | Version | Datum | Kurz |
 |---|---|---|
 | 22.27.6 | 24.12.2026 | Datensicherung: „später“ blendet den Hinweis eine Woche aus statt bis zum nächsten Tag |
+| 22.27.5 | 24.12.2026 | Kürzere Seiten: Erklärtexte stehen nicht mehr auf den Seiten, sondern hinter einem kleinen Knopf „Hilfe“ am Seitenende. Köpfe zusammengelegt, Abstände kleiner, „Mehr“ als Kacheln, Schritte und Abschluss im Ticket nach oben. Ohne Migration. |
+| 22.27.4 | 24.12.2026 | Handytauglichkeit: Briefkopf und Fotoauswahl der Sportler ragen nicht mehr über den Bildschirm, Knopfreihen brechen um, Meldungen nutzen die ganze Breite, Suchfeld im Bedarf in eigener Zeile, „Maße eintragen“ zeigt Fahrer und Rad ausgeschrieben, größere Tippflächen. Ohne Migration. |
 | 22.27.3 | 24.12.2026 | Etikett, NFC-Chip, Nummer ändern und Löschen stehen beim Bearbeiten gesammelt unter „Erweitert“ (Ausrüstungsteil, Rad, Artikel); das Fenster ist auf dem Handy nicht mehr breiter als der Bildschirm. Löschen und Nummer ändern haben eine eigene Abfrage, der Knopf wird erst nach 3 Sekunden aktiv. Ohne Migration. |
 | 22.27.2 | 24.12.2026 | Teile am Rad: Antippen öffnet das Teil unter „Räder & Teile“ (mit „← Rad“ zurück). Tauschen nur noch gegen die gleiche Art: Lenker gegen Lenker (auch TT), Laufrad gegen Laufrad usw. Ohne Migration. |
 | 22.27.1 | 24.12.2026 | Suche nach Größe verzeiht Tippfehler („Vorabu 80“, „Kettenblat 56“), Satzzeichen und Zentimeter („Vorbau 8 cm“). Ohne Migration. |
