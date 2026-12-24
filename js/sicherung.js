@@ -18,10 +18,10 @@ function sicherungText(){
   const t = Math.round((heute() - new Date(new Date(i.gesichert_am).setHours(0, 0, 0, 0))) / 86400000);
   return "Letzte Sicherung " + (t <= 0 ? "heute" : t === 1 ? "gestern" : "vor " + t + " Tagen");
 }
-/** Hinweis oben in der App; „Später“ blendet ihn auf diesem Gerät bis morgen aus. */
+/** Hinweis oben in der App; „Später“ blendet ihn auf diesem Gerät eine Woche lang aus (ab 22.27.6). */
 function sicherungBanner(){
   const i = sicherungInfo();
-  if(offline || !i || !i.faellig || lies("wSichSpaeter", {})[sicherungSchluessel()] === iso(heute())) return "";
+  if(offline || !i || !i.faellig || (lies("wSichSpaeter", {})[sicherungSchluessel()] || "") > iso(heute())) return "";
   return '<div class="banner gelb kurz"><span>' + (i.gesichert_am ? sicherungText() + ", seitdem wurde etwas geändert." : "Eure Daten wurden noch nie gesichert.") + '</span>' +
          '<span><button class="btn small" data-a="sicherungStart">sichern</button> <button class="btn small link" data-a="sicherungSpaeter">später</button></span></div>';
 }
@@ -192,9 +192,11 @@ async function xlsxBauen(blaetter){
 Object.assign(A, {
   sicherungStart: () => sicherungErstellen(),
   sicherungSpaeter: () => {
-    const s = lies("wSichSpaeter", {}); s[sicherungSchluessel()] = iso(heute());
+    const s = lies("wSichSpaeter", {}), bis = heute(); bis.setDate(bis.getDate() + 7);
+    s[sicherungSchluessel()] = iso(bis);   // ab diesem Tag wieder zeigen
     try{ localStorage.setItem("wSichSpaeter", JSON.stringify(s)); }catch(e){}
     render();
+    toast("Erinnerung kommt in einer Woche wieder");
   },
   sicherungLaden: () => {
     if(!sicherungDatei) return;
