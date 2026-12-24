@@ -930,6 +930,25 @@ function kuerzelAusblenden(root){
    Modal
 ----------------------------------------------------------------*/
 function modal(html){ $("modal").innerHTML = '<div class="overlay" data-a="modalHintergrund"><div class="sheet">' + html + '</div></div>'; }
+/** Sicherheitsabfrage für Löschen und Nummer ändern (ab 22.27.3): eigenes Fenster,
+    der Knopf wird erst nach SICHER_SEKUNDEN aktiv. html ist fertiges HTML (vorher esc()),
+    ok läuft beim Bestätigen. */
+const SICHER_SEKUNDEN = 3;
+let sicherOkFn = null;
+function sicherFrage(titel, html, knopf, ok, rot){
+  sicherOkFn = ok;
+  modal('<h3>' + esc(titel) + '</h3>' + html +
+    '<div class="row" style="gap:8px;margin-top:16px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
+    '<button class="btn ' + (rot ? "rot" : "primary") + ' warte" id="sicherKnopf" data-a="sicherOk" disabled><span></span></button></div>');
+  const k = $("sicherKnopf"), t = k.firstElementChild;
+  let rest = SICHER_SEKUNDEN;
+  const tick = () => {
+    if(!k.isConnected) return;                       // Fenster zu oder ersetzt
+    if(rest > 0){ t.textContent = knopf + " in " + rest + " s"; rest--; setTimeout(tick, 1000); return; }
+    k.disabled = false; k.classList.remove("warte"); t.textContent = knopf;
+  };
+  tick();
+}
 function modalZu(){ scanStopp(); nfcStopp(); $("modal").innerHTML = ""; }
 
 /* ---------------------------------------------------------------

@@ -218,6 +218,7 @@ const A = {
   zurueck: () => { view.ticket = null; render(); },
   navVerwerfen: () => navVerwerfen(),   // „Ticket verwerfen?“ nach Zurück-Taste (ab 21.13.1)
   modalZu: () => modalZu(),
+  sicherOk: () => { if(sicherOkFn) sicherOkFn(); },   // Sicherheitsabfrage mit Wartezeit, js/core.js
   modalHintergrund: (x, el, ev) => { if(ev.target === el) modalZu(); },
   scan: x => scanStart(x),
   drucken: () => window.print(),
@@ -593,7 +594,7 @@ const A = {
     if(x){
       // Neuer Eigentümer mit anderer Nummernreihe: die Nummer bleibt (Etiketten), nur Hinweis
       const r = rad(x), anders = r && radPraefix(r.typ, r.eigentuemer_id) !== radPraefix(d.typ, d.eigentuemer_id) && ohneKuerzel(x).indexOf(radPraefix(d.typ, d.eigentuemer_id)) !== 0;
-      aktion(() => aendern("rad", "id=eq." + encodeURIComponent(x), d), anders ? "Gespeichert · Nummer bleibt " + x + " (ändern: bearbeiten → „Nummer ändern“)" : "Gespeichert");
+      aktion(() => aendern("rad", "id=eq." + encodeURIComponent(x), d), anders ? "Gespeichert · Nummer bleibt " + x + " (ändern: bearbeiten → Erweitert → „Nummer ändern“)" : "Gespeichert");
       return;
     }
     if(nrForm && nrForm.modus === "auto"){
@@ -613,11 +614,11 @@ const A = {
     const a = artikel(x);
     if(!a) return;
     const b = bestand(x), n = b && a.art !== "Pauschale" ? num(b.gesamt) : 0;
-    if(!confirm("„" + a.name + "“ (" + x + ") endgültig löschen?" +
-        (n ? "\n\nIm Lager sind noch " + zahl(n) + " " + a.einheit + " gebucht — die verschwinden mit." : "") +
-        "\n\nNur für Fehleingaben: Lagerbuchungen, Bestellungen, Packlisten-Zeilen und Tags dieses Artikels gehen mit. " +
-        "Artikel, die es gab und die nicht mehr gebraucht werden, besser auf „inaktiv“ setzen.")) return;
-    aktion(() => rpc("artikel_loeschen", { p_code:x }), a.name + " gelöscht");
+    sicherFrage(x + " löschen?", '<p style="margin:0 0 10px">' + esc(a.name) + '</p>' +
+      (n ? '<p style="margin:0 0 10px"><strong>Im Lager sind noch ' + esc(zahl(n) + " " + a.einheit) + ' gebucht — die verschwinden mit.</strong></p>' : '') +
+      '<p class="sub">Endgültig, nur für Fehleingaben: Lagerbuchungen, Bestellungen, Packlisten-Zeilen und Tags dieses Artikels gehen mit. ' +
+      'Artikel, die es gab und die nicht mehr gebraucht werden, besser auf „inaktiv“ setzen.</p>',
+      "Löschen", () => aktion(() => rpc("artikel_loeschen", { p_code:x }), a.name + " gelöscht"), true);
   },
   artikelSpeichern: x => {
     const kleid = artZweck === "kleidung";
@@ -901,9 +902,9 @@ const A = {
   stueckNrNachziehen: x => {
     const s = stueckNr(x); if(!s) return;
     const r = nrReiheFalsch(s); if(!r){ toast("Die Nummer passt schon.", false); return; }
-    if(!confirm(x + " bekommt die nächste freie Nummer der Reihe " + r + ".\n\nBuchungen, Tickets und Zuordnungen ziehen mit. Das alte Etikett findet das Teil weiter.")) return;
-    aktion(() => rpc("stueck_nummer_nachziehen", { p_nummer:x }), n => x + " → " + n)
-      .then(n => { if(n && stueckNr(n)) etikettDialog([etikettStueck(stueckNr(n))], x + " → " + n + " — neues Etikett drucken?"); });
+    sicherFrage("Nummer ändern?", '<p style="margin:0 0 10px"><strong>' + esc(x) + '</strong> bekommt die nächste freie Nummer der Reihe ' + esc(r) + '.</p>' +
+      '<p class="sub">Buchungen, Tickets und Zuordnungen ziehen mit. Das alte Etikett findet das Teil weiter.</p>', "Nummer ändern", () => aktion(() => rpc("stueck_nummer_nachziehen", { p_nummer:x }), n => x + " → " + n)
+      .then(n => { if(n && stueckNr(n)) etikettDialog([etikettStueck(stueckNr(n))], x + " → " + n + " — neues Etikett drucken?"); }));
   },
   stFahrbereit: (x, el) => { stFahrbereit = x === "ja"; el.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.x === x))); },
   stueckTicketAnlegen: x => {
@@ -1149,14 +1150,16 @@ const A = {
     if(!NUMMER_FORMAT.test(nr)){ toast("Nur Buchstaben, Ziffern und Bindestriche.", true); return; }
     if(art === "artikel" && !/^[A-Z]{2,3}-[A-Z]{1,3}-[0-9]+$/.test(nr)){ toast("Code im Format B-120.", true); return; }
     if(nummerVergeben(nr) || rad(nr)){ toast(nr + " ist schon vergeben.", true); return; }
-    if(!confirm(alt + " → " + nr + "\n\nNummer ändern?" + (art === "artikel" ? " Das alte Etikett passt danach nicht mehr." : " Ältere Etiketten finden es weiter."))) return;
-    aktion(() => rpc("nummer_aendern", { p_art:art, p_alt:alt, p_neu:nr }), n => alt + " → " + n)
+    sicherFrage(art === "artikel" ? "Code ändern?" : "Nummer ändern?",
+      '<p style="margin:0 0 10px;font-size:20px"><strong>' + esc(alt) + ' → ' + esc(nr) + '</strong></p>' +
+      '<p class="sub">' + (art === "artikel" ? "Das alte Etikett passt danach nicht mehr." : "Ältere Etiketten finden es weiter.") + '</p>',
+      art === "artikel" ? "Code ändern" : "Nummer ändern", () => aktion(() => rpc("nummer_aendern", { p_art:art, p_alt:alt, p_neu:nr }), n => alt + " → " + n)
       .then(n => {
         if(!n) return;
         if(view.rad === alt){ view.rad = n; render(); }
         const et = art === "rad" ? (rad(n) && etikettRad(rad(n))) : art === "stueck" ? (stueckNr(n) && etikettStueck(stueckNr(n))) : (artikel(n) && etikettArtikel(artikel(n)));
         if(et) etikettDialog([et], alt + " → " + n + " — neues Etikett drucken?");
-      });
+      }));
   },
   radNrSpeichern: () => {
     const v = wert("rnVorlage").toUpperCase().replace(/\s+/g, ""), n = Number(wert("rnStellen"));

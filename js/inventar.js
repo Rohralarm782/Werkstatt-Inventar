@@ -384,14 +384,16 @@ function katZuSpeichern(l, key){ try{ localStorage.setItem(key || "wInvKatZu", J
 function stueckeLoeschen(nummern){
   if(!nummern.length) return;
   const text = nummern.length === 1 ? nummern[0] : nummern.length + " Ausrüstungsteile (" + nummernText(nummern) + ")";
-  if(!confirm(text + " endgültig löschen?\n\nNur für Fehleingaben. Teile, die es gab und die weg sind, besser auf Ort „ausgemustert“ setzen — dann bleibt nachvollziehbar, was mit ihnen war.")) return;
-  aktion(async () => {
+  sicherFrage(nummern.length === 1 ? text + " löschen?" : nummern.length + " Ausrüstungsteile löschen?",
+    '<p style="margin:0 0 10px">' + esc(nummern.length === 1 ? stueckText(nummern[0]) : nummernText(nummern)) + '</p>' +
+    '<p class="sub">Endgültig, nur für Fehleingaben. Teile, die es gab und die weg sind, besser auf Ort „ausgemustert“ setzen — dann bleibt nachvollziehbar, was mit ihnen war.</p>',
+    "Löschen", () => aktion(async () => {
     let weg;
     try{ weg = await rest("/stueck?nummer=in.(" + nummern.map(encodeURIComponent).join(",") + ")", { method:"DELETE", headers:{ Prefer:"return=representation" } }); }
     catch(e){ if(/foreign key|ticket/i.test(e.message)) throw new Error("Zu diesem Ausrüstungsteil gibt es Tickets — statt löschen auf Ort „ausgemustert“ setzen."); throw e; }
     if(!weg || !weg.length) throw new Error("Nichts gelöscht.");
     return weg.length;
-  }, n => (n === 1 ? text : n + " Ausrüstungsteile") + " gelöscht");
+  }, n => (n === 1 ? text : n + " Ausrüstungsteile") + " gelöscht"), true);
 }
 
 function inventarView(){

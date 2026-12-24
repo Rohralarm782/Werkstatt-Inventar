@@ -104,6 +104,15 @@
   .mehrfelder{margin:0 0 12px;border-top:1px solid #E7E3DD;padding-top:10px}
   .mehrfelder>summary{cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);font-weight:600;margin-bottom:8px;list-style-position:inside}
   @media (max-width:480px){ .grid2{grid-template-columns:1fr} }
+  /* „Erweitert“ unten in Formularen und Sicherheitsabfrage mit Wartezeit (ab 22.27.3) */
+  .aktliste{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .aktliste button{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:8px 14px;background:none;border:none;border-top:1px solid var(--line);font-weight:600;text-align:left;cursor:pointer}
+  .aktliste button:first-child{border-top:none}
+  .aktliste button.weg{color:var(--sprint)}
+  .btn.warte,.btn.warte:disabled{position:relative;overflow:hidden;opacity:1;background:#E4E0DA;border-color:#E4E0DA;color:var(--ink);font-variant-numeric:tabular-nums}
+  .btn.warte::before{content:"";position:absolute;inset:0;background:#C3BDB5;transform-origin:left;animation:warteVoll 3s linear both}
+  .btn.warte > span{position:relative}
+  @keyframes warteVoll{from{transform:scaleX(0)}to{transform:scaleX(1)}}
   /* Unteroptionen und Auswahlen: heller Umschalter auf grauer Spur */
   .seg{display:flex;gap:4px;flex-wrap:wrap;background:#E7E3DD;padding:4px;border-radius:12px}
   .seg button{flex:1;min-width:84px;min-height:40px;border:none;background:transparent;border-radius:9px;

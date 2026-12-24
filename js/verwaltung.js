@@ -138,7 +138,7 @@ function ktKuerzelForm(id){
   const s = (DB.sportler||[]).find(x => x.id === Number(id)); if(!s) return;
   modal('<h3>Rad-Nummern · ' + esc(s.name) + '</h3>' +
     '<p class="sub" style="margin-top:0">Mit Kürzel bekommen neue Räder dieses Kostenträgers eine eigene Nummernreihe und zählen nicht in eure eigenen Nummern mit. ' +
-    'Vorhandene Räder behalten ihre Nummer (umstellen: Rad → bearbeiten → „Nummer ändern“, dann neues Etikett).</p>' +
+    'Vorhandene Räder behalten ihre Nummer (umstellen: Rad → bearbeiten → Erweitert → „Nummer ändern“, dann neues Etikett).</p>' +
     feld("Kürzel (2–4 Buchstaben, leer = keine eigene Reihe)", "ktKz", s.kuerzel || "", "text", ' maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="z. B. DAS" data-c="ktKzVorschau"') +
     '<p class="sub" id="ktKzVorschau" style="margin:0 0 12px">' + ktKuerzelVorschau(s.kuerzel || "") + '</p>' +
     '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
@@ -1262,12 +1262,19 @@ function artikelForm(code, zweck){
     (code ? auswahl("Status", "aAktiv", [["true","aktiv"],["false","inaktiv"]], String(a.aktiv)) : '<input type="hidden" id="aAktiv" value="true">') +
     '<p class="sub" data-zeig="K">Bestand wird je Größe geführt; ausgegeben wird als Leihgabe an Sportler (nie berechnet).</p>' +
     (code ? '' : '<p class="sub" data-zeig="W">Die Ziffer richtet sich nach der Art: Stück 1xx, Vorrat 5xx, Pauschale 9xx.</p>') +
-    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button>' +
-    (code && darf("arbeiten") ? '<button class="btn small" data-a="nrAendern" data-x="artikel|' + esc(code) + '">Code ändern</button>' : '') +
-    (code && darf("manager") ? '<button class="btn small" data-a="artikelLoeschen" data-x="' + esc(code) + '">Löschen</button>' : '') +
-    '<span class="sp"></span><button class="btn primary" data-a="artikelSpeichern" data-x="' + esc(code || "") + '">Speichern</button></div>');
+    (code ? erweitertBox([
+      darf("arbeiten") && ["nrAendern", "artikel|" + code, "Code ändern"],
+      darf("manager") && ["artikelLoeschen", code, "Löschen"]]) : '') +
+    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="artikelSpeichern" data-x="' + esc(code || "") + '">Speichern</button></div>');
   artikelSichtbar();
   grBestandFelder();
+}
+/** Aufklappbarer Bereich „Erweitert“ unten im Formular (ab 22.27.3). Zeilen: [Aktion, data-x, Text]; Leeres fällt weg. */
+function erweitertBox(zeilen){
+  const z = zeilen.filter(Boolean);
+  if(!z.length) return '';
+  return '<details class="mehrfelder"><summary>Erweitert</summary><div class="aktliste">' +
+    z.map(([a, x, text]) => '<button data-a="' + a + '" data-x="' + esc(x) + '"' + (/Loeschen$/.test(a) ? ' class="weg"' : '') + '>' + esc(text) + '</button>').join("") + '</div></details>';
 }
 function radForm(id){
   const r = id ? rad(id) : { id:"", bezeichnung:"", typ:radTypNamen()[0] || "Bahn", marke:"", rahmennummer:"", groesse:"", eigentuemer_id:null, aktiv:true, notiz:"", ort:HAUPT, merkmale:{} };
@@ -1285,9 +1292,8 @@ function radForm(id){
     // Zuständig am Rad, abweichend vom Sportler (ab 22.0.0)
     (id && "zustaendig_konto_id" in r ? '<div class="feld"><span class="lbl">Zuständiger Mechaniker (nur wenn anders als beim Sportler)</span>' + zustaendigWahl("", "rZust", r.zustaendig_konto_id, "wie beim Sportler") + '</div>' : '') +
     feld("Notiz", "rNotiz", r.notiz) + auswahl("Status", "rAktiv", [["true","aktiv"],["false","inaktiv"]], String(r.aktiv)) +
-    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button>' +
-    (id && darf("arbeiten") ? '<button class="btn small" data-a="nrAendern" data-x="rad|' + esc(id) + '">Nummer ändern</button>' : '') +
-    '<span class="sp"></span><button class="btn primary" data-a="radSpeichern" data-x="' + esc(id || "") + '">Speichern</button></div>');
+    (id ? erweitertBox([darf("arbeiten") && ["nrAendern", "rad|" + id, "Nummer ändern"]]) : '') +
+    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="radSpeichern" data-x="' + esc(id || "") + '">Speichern</button></div>');
 }
 /** Eigentümer des Rads (ab 21.3.0): „Fahrer selbst“ oder ein Kostenträger.
     Steht dort noch eine einzelne Person (alter Stand), bleibt sie wählbar. */
@@ -1324,11 +1330,12 @@ function stueckForm(nr){
     '<div class="grid2">' + feld("Seriennummer", "eSer", s.seriennummer) + kaufFeld("eKauf", s.kaufdatum) + '</div>' +
     zuordnungFeld(s, !nr) +
     feld("Notiz", "eNotiz", s.notiz) +
-    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button>' +
-    (nr ? '<button class="btn small" data-a="stueckLoeschen" data-x="' + esc(nr) + '">Löschen</button><button class="btn small" data-a="stueckEtikett" data-x="' + esc(nr) + '">Etikett</button>' +
-          (nfcDa() && s.uid && darf("arbeiten") ? '<button class="btn small" data-a="nfcTeil" data-x="' + esc(nr) + '">NFC-Chip</button>' : '') +   // ab 22.23.0, js/nfc.js
-          (darf("arbeiten") ? '<button class="btn small" data-a="nrAendern" data-x="stueck|' + esc(nr) + '">Nummer ändern</button>' : '') : '') +
-    '<span class="sp"></span><button class="btn primary" data-a="stueckSpeichern" data-x="' + esc(nr || "") + '">Speichern</button></div>');
+    (nr ? erweitertBox([
+      ["stueckEtikett", nr, "Etikett drucken"],
+      nfcDa() && s.uid && darf("arbeiten") && ["nfcTeil", nr, "NFC-Chip beschreiben"],   // ab 22.23.0, js/nfc.js
+      darf("arbeiten") && ["nrAendern", "stueck|" + nr, "Nummer ändern"],
+      darf("manager") && ["stueckLoeschen", nr, "Löschen"]]) : '') +
+    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="stueckSpeichern" data-x="' + esc(nr || "") + '">Speichern</button></div>');
 }
 /* ---------------------------------------------------------------
    Nummer ändern (ab 19.0.0): Artikel, Einzelstück oder Rad bekommt eine
@@ -1389,7 +1396,7 @@ function radNummernVerw(){
        [2,3,4,5,6].map(n => '<option' + (n === radStellen() ? " selected" : "") + '>' + n + '</option>').join("") + '</select></div></div>';
   h += '<p class="sub" id="rnVorschau" style="margin:0 0 12px">' + radNrVorschauText(S.rad_vorlage || "", radStellen()) + '</p>';
   h += '<button class="btn primary" data-a="radNrSpeichern">Speichern</button>';
-  h += '<p class="sub" style="margin:12px 0 0">Vorhandene Räder behalten ihre Nummer. Falsch vergebene Nummern: Rad öffnen → Bearbeiten → „Nummer ändern“.</p></div>';
+  h += '<p class="sub" style="margin:12px 0 0">Vorhandene Räder behalten ihre Nummer. Falsch vergebene Nummern: Rad öffnen → Bearbeiten → Erweitert → „Nummer ändern“.</p></div>';
   return h;
 }
 /** Vorschau für Vorlage v und Stellen n (beim Zeichnen aus der Datenbank, beim Tippen aus den Feldern). */
