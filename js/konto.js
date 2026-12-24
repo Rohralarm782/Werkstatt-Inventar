@@ -92,7 +92,7 @@ const IMMER_OK = ["anmZweitOk","anmZweitSchicken","kontEntsperren","glockeTeam",
   "geraetEinstellen","geraetModus","werWahl","werWahlAbbrechen","codeKopieren","codeTeilen",
   "kontNeu","kontNeuOk","kontBearbeiten","kontSpeichern","kontCode","kontAktiv","sportlerZugang","standortNeu","standortNeuOk","standortHin",
   "stManagerNeu","stManagerNeuOk","stManagerCode","stManagerAktiv",
-  "briefkopfSpeichern","logoWeg","spProblem","spProblemOk","spFotosOk","spTicket","spZurueck","pushEin","pushAus","modalZu","modalHintergrund","neuigkeiten","neuGelesen","neuAlle","neuSchliessen","navVerwerfen","datenschutz"];
+  "briefkopfSpeichern","logoWeg","spProblem","spProblemOk","spFotosOk","spTicket","spZurueck","pushEin","pushAus","modalZu","modalHintergrund","neuigkeiten","neuGelesen","neuAlle","neuSchliessen","umstiegStart","umstiegWeg","navVerwerfen","datenschutz"];
 const LESEN_OK = ["tourSpaeter","tourMiniWeiter","tourStopp","tourSchritt","tourPasst","tourAus","tourEin","partnerAuf","protFilter","protMehr","tab","filter","verlaufArt","verlaufMehr","verlaufNeu","verlaufTicket","verlaufRad","mat","matFilter","kofferAuf","kofferZu","rt","radAuf","radZu","spAuf","spZu","spModus",
   "geheMehr","mehrZu","teilZeigen","teilZuRad","oeffnen","zurueck","scan","drucken","artikelMenue","export","rechnungZeigen","rechnungDrucken","postenZeigen","fotoZeigen","mZeigen","mZurueck","uebZeigen","uebVergleich","stueckMedien",
   "bestellZu","bestellKopieren","bestellWarenkorb","bestellWarenkorbOk","buchungenArtikel","serieEtiketten","stueckEtikett","artikelEtikett","radEtikett","radEtikettenAlle","etDrucken","etSammeln","etZurueck","etBilder","etTeilen","sortWahl",

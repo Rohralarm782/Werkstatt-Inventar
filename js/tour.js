@@ -1,5 +1,5 @@
 /* ===============================================================
-   Einrichtungstour und Mini-Tour (ab 22.18.0)
+   Einrichtungstour und Mini-Tour (ab 22.18.0), Umstiegs-Tour (ab 22.28.0)
 
    Einrichtungstour für Werkstatt-Manager einer neuen Werkstatt: sechs
    Schritte (Lagerorte prüfen, erstes Rad, erstes Einzelstück z. B. ein
@@ -13,7 +13,13 @@
    (Sportler bzw. Trainer/Mechaniker oder Manager einer bestehenden
    Werkstatt). Neu = das Konto hat „Was ist neu?“ noch nie gesehen.
 
-   Alles nur im Browser (localStorage „wTour“), keine Datenbank.
+   Umstiegs-Tour: Wer die App schon vor dem großen Update benutzt hat (Stand
+   „Was ist neu?“ älter als 22.0.0), bekommt einmal ein paar Hinweise, was sich
+   für die eigene Rolle geändert hat, statt des Fensters „Was ist neu?“.
+   Später wieder über „Was ist neu?“ › „Kurze Tour“. Gemerkt wird sie über
+   denselben Stand wie „Was ist neu?“ (js/neuigkeiten.js).
+
+   Stand der Einrichtungstour nur im Browser (localStorage „wTour“).
    ===============================================================*/
 const TOUR_SCHRITTE = [
   { id:"lagerorte", titel:"Lagerorte prüfen", ziel:'[data-a="ortBearbeiten"][data-x=""]', selbst:true,
@@ -53,7 +59,26 @@ const TOUR_MINI = {
   ]
 };
 
-let tourAktiv = null;   // { art:"setup", i } | { art:"mini", liste, i }
+/* Umstiegs-Tour (ab 22.28.0): nur, was sich gegenüber 21.x im Alltag ändert.
+   Auswahl Hauke 24.12.2026. Sportler und Geschäftsstelle haben keine Schritte und
+   bekommen kein Fenster. fuer wie in js/neuigkeiten.js; da = nur zeigen, wenn es das hier gibt; ziel = Selektor oder Funktion. */
+const UMSTIEG_AB = "22.0.0";   // wer davor zuletzt da war, bekommt die Tour
+const UMSTIEG_SCHRITTE = [
+  { fuer:"werkstatt", titel:"Tickets an den Zuständigen", ziel:'#app [data-a="filter"][data-x="ich"]',
+    text:"Lege bei Sportler oder Rad fest, wer zuständig ist. Neue Tickets kannst du ihm geben, er nimmt sie unter „Ich“ an.",
+    gehe:() => { view.tab = "tickets"; view.ticket = null; view.filter = "offen"; view.suche = ""; } },
+  { fuer:"werkstatt", titel:"Anhänger und NFC-Chips", da:() => anhDa(), ziel:'#app [data-a="geheMehr"][data-x="anhaenger"]',
+    text:"Defekt-Anhänger scannen öffnet das Ticket. Handy an den NFC-Chip der Laufradtasche halten legt ein neues an.",
+    gehe:() => { view.tab = "mehr"; view.mehr = null; } },
+  { fuer:"werkstatt", titel:"Nummern je Größe", ziel:'#app [data-a="rt"][data-x="teile"]',
+    text:"Kettenblätter und Ritzel zählen jetzt je Größe: KB-56-01, KB-56-02, dann KB-57-01.",
+    gehe:() => { view.tab = "raeder"; view.rt = "teile"; view.rad = null; view.sitz = null; view.masse = false; view.radWahl = null; view.suche = ""; } },
+  { fuer:"manager", titel:"Einladen und verbinden per Link", ziel:() => umstiegBereich(["sportler", "konten", "partner"]),
+    text:"Sportler und Team lädst du per Link ein. Andere Werkstätten werden über euren Gruppen-Link Partner.",
+    gehe:() => { view.tab = "mehr"; view.mehr = null; } }
+];
+
+let tourAktiv = null;   // { art:"setup", i } | { art:"mini", liste, i, umstieg }
 
 function tourAlle(){ try{ return JSON.parse(localStorage.getItem("wTour") || "{}") || {}; }catch(e){ return {}; } }
 function tourStand(){ return tourAlle()[String(GERAET.standort)] || null; }
@@ -120,6 +145,8 @@ function tourSchrittDaten(){
   const t = tourAktiv; if(!t) return null;
   return t.art === "setup" ? TOUR_SCHRITTE[t.i] : t.liste[t.i];
 }
+/** Element, das der Schritt hervorhebt (Selektor oder Funktion) */
+function tourZiel(s){ return (typeof s.ziel === "function" ? s.ziel() : document.querySelector(s.ziel)) || null; }
 /** Nach jedem render(): Hervorhebung neu setzen bzw. Schritt als erledigt erkennen */
 function tourMalen(){
   if(!tourAktiv || !DB){ tourWeg(); return; }
@@ -133,7 +160,7 @@ function tourMalen(){
     return;
   }
   if(String(($("modal") || {}).innerHTML || "").trim()){ tourWeg(); return; }   // Fenster offen: nicht stören
-  const el = document.querySelector(s.ziel);
+  const el = tourZiel(s);
   const o = tourEbene();
   const nr = tourAktiv.art === "setup" ? "Schritt " + (tourAktiv.i + 1) + " von " + TOUR_SCHRITTE.length
                                        : (tourAktiv.i + 1) + " von " + tourAktiv.liste.length;
@@ -141,7 +168,7 @@ function tourMalen(){
   const knoepfe = tourAktiv.art === "setup"
     ? (tourAktiv.warFertig ? '<span class="chip ok">erledigt</span><span class="sp"></span><button class="btn small" data-a="tourSpaeter">Schließen</button>'
        : (s.selbst ? '<button class="btn small primary" data-a="tourPasst">Passt so</button>' : '') + '<button class="btn small" data-a="tourSpaeter">Später</button>')
-    : '<button class="btn small" data-a="tourSpaeter">Überspringen</button><span class="sp"></span><button class="btn small primary" data-a="tourMiniWeiter">' + (letzter ? "Fertig" : "Weiter") + '</button>';
+    : (letzter ? '' : '<button class="btn small" data-a="tourSpaeter">Überspringen</button>') + '<span class="sp"></span><button class="btn small primary" data-a="tourMiniWeiter">' + (letzter ? "Fertig" : "Weiter") + '</button>';
   let h = '';
   const r = el ? el.getBoundingClientRect() : null;
   if(r && r.width){
@@ -160,7 +187,7 @@ function tourZeigen(){
   modalZu();
   if(s.gehe) s.gehe();
   render();
-  const el = document.querySelector(s.ziel);
+  const el = tourZiel(s);
   if(el && el.scrollIntoView){ try{ el.scrollIntoView({ block:"center" }); }catch(e){ el.scrollIntoView(); } }
   tourMalen();
 }
@@ -201,6 +228,43 @@ function tourNeuesKonto(){
   return true;
 }
 
+/* ---------- Umstiegs-Tour (ab 22.28.0) ---------- */
+/** Mehrere Zeilen unter „Mehr“ gemeinsam hervorheben (stehen dort untereinander) */
+function umstiegBereich(namen){
+  const l = namen.map(n => document.querySelector('#app [data-a="geheMehr"][data-x="' + n + '"]')).filter(Boolean);
+  if(!l.length) return null;
+  return {
+    scrollIntoView: o => l[Math.floor(l.length / 2)].scrollIntoView(o),
+    getBoundingClientRect: () => {
+      const a = l[0].getBoundingClientRect(), b = l[l.length - 1].getBoundingClientRect();
+      return { top:a.top, bottom:b.bottom, left:a.left, right:a.right, width:a.width, height:b.bottom - a.top };
+    }
+  };
+}
+/** Die Schritte für die angemeldete Person */
+function umstiegSchritte(){ return UMSTIEG_SCHRITTE.filter(s => neuFuerMich(s) && (!s.da || s.da())); }
+let umstiegGefragt = "";   // Konto, dem das Fenster seit dem Laden der Seite schon gezeigt wurde
+/** Aus js/neuigkeiten.js: Ist diese Person vom alten Stand umgestiegen? Dann Fenster anbieten.
+    true = zuständig („Was ist neu?“ bleibt zu). Weggetippt ohne Wahl: beim nächsten Öffnen der App wieder. */
+function umstiegPruefen(k, ab){
+  if(!ab || versionVergleich(ab, UMSTIEG_AB) >= 0 || versionVergleich(APP_VERSION, UMSTIEG_AB) < 0) return false;
+  if(offline || umstiegGefragt === k || tourAktiv || modalOffen()) return true;
+  // Über QR-Code, NFC-Chip oder Benachrichtigung geöffnet: erst die Aufgabe, Tour beim nächsten Mal
+  if(/[?&](rad|teil|anh|ziel)=/.test(location.search)){ umstiegGefragt = k; return true; }
+  umstiegGefragt = k;
+  const n = umstiegSchritte().length;
+  if(!n){ umstiegMerken(); return true; }   // für diese Rolle nichts Wichtiges: still als gesehen merken
+  modal('<h3>Die Werkstatt-App ist neu</h3><p>' + (n === 1 ? 'Ein kurzer Hinweis zeigt' : n + ' kurze Hinweise zeigen') + ' dir das Wichtigste.</p>' +
+        '<div class="row" style="gap:8px"><button class="btn" data-a="umstiegWeg">Überspringen</button><span class="sp"></span><button class="btn primary" data-a="umstiegStart">Zeig’s mir</button></div>');
+  return true;
+}
+/** Als gesehen merken. Beim Gang auf 1.x nur bis 1.0.0, damit spätere Neuerungen noch als „Was ist neu?“ kommen. */
+function umstiegMerken(){
+  const ab = neuGesehen(neuKonto());
+  if(ab && versionVergleich(ab, UMSTIEG_AB) < 0) neuMerken(versionVergleich(APP_VERSION, "1.0.0") >= 0 ? "1.0.0" : APP_VERSION);
+}
+function umstiegEnde(){ if(rolle() !== "sportler"){ view.tab = "tickets"; view.ticket = null; view.rad = null; view.mehr = null; view.filter = "offen"; } render(); window.scrollTo(0, 0); }
+
 // render() bekommt die Hervorhebung dazu (ohne core.js zu ändern)
 const tourRenderAlt = render;
 render = function(){ tourRenderAlt(); try{ tourMalen(); }catch(e){} };
@@ -223,14 +287,24 @@ Object.assign(A, {
     toast("✓ " + s.titel + " · " + n + " von " + TOUR_SCHRITTE.length);
     if(naechst >= 0){ tourAktiv = { art:"setup", i:naechst, warFertig:false }; tourZeigen(); }
   },
-  tourSpaeter: () => { tourAktiv = null; tourWeg(); },
+  tourSpaeter: () => { const u = tourAktiv && tourAktiv.umstieg; tourAktiv = null; tourWeg(); if(u) umstiegEnde(); },
   tourStopp: () => { tourAktiv = null; tourWeg(); toast("Die Schritte findest du unter Mehr › Erste Schritte"); },
   tourMiniWeiter: () => {
     if(!tourAktiv || tourAktiv.art !== "mini") return;
     tourAktiv.i++;
-    if(tourAktiv.i >= tourAktiv.liste.length){ tourAktiv = null; tourWeg(); return; }
+    if(tourAktiv.i >= tourAktiv.liste.length){ const u = tourAktiv.umstieg; tourAktiv = null; tourWeg(); if(u) umstiegEnde(); return; }
     tourZeigen();
   },
+  umstiegStart: () => {
+    if(!DB) return;
+    if(rolle() !== "sportler" && neuHatInhalt()){ modalZu(); toast("Bitte erst das neue Ticket speichern oder verwerfen.", true); return; }
+    umstiegMerken();
+    modalZu();
+    const liste = umstiegSchritte(); if(!liste.length) return;
+    tourAktiv = { art:"mini", liste, i:0, umstieg:true };
+    tourZeigen();
+  },
+  umstiegWeg: () => { umstiegMerken(); modalZu(); toast("Du findest die Tour unten unter „Was ist neu?“"); },
   tourAus: () => { const st = tourStand() || { ok:{} }; st.aus = true; tourSpeichern(st); render(); toast("Ausgeblendet — wieder unter Mehr › Erste Schritte"); },
   tourEin: () => { const st = tourStand() || { ok:{} }; st.aus = false; tourSpeichern(st); render(); }
 });

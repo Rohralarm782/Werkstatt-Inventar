@@ -1,8 +1,8 @@
 # Version
 
-**22.27.3** — 24.12.2026
+**22.28.0** — 24.12.2026
 
-Etikett, NFC-Chip, Nummer ändern und Löschen stehen beim Bearbeiten gesammelt unter „Erweitert“ (Ausrüstungsteil, Rad, Artikel); das Fenster ist auf dem Handy nicht mehr breiter als der Bildschirm. Löschen und Nummer ändern haben eine eigene Abfrage, der Knopf wird erst nach 3 Sekunden aktiv. Ohne Migration.
+Umstiegs-Tour: Werkstatt-Manager und Trainer/Mechaniker, die die App schon vor dem großen Update benutzt haben, bekommen beim ersten Öffnen einmal 3 bis 4 kurze Hinweise (statt „Was ist neu?“). „Was ist neu?“ zählt nach dem Gang auf 1.0.0 richtig weiter. Ohne Migration.
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -26,6 +26,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.28.0 | 24.12.2026 | Umstiegs-Tour: Werkstatt-Manager und Trainer/Mechaniker, die die App schon vor dem großen Update benutzt haben, bekommen beim ersten Öffnen einmal 3 bis 4 kurze Hinweise (statt „Was ist neu?“). „Was ist neu?“ zählt nach dem Gang auf 1.0.0 richtig weiter. Ohne Migration. |
 | 22.27.3 | 24.12.2026 | Etikett, NFC-Chip, Nummer ändern und Löschen stehen beim Bearbeiten gesammelt unter „Erweitert“ (Ausrüstungsteil, Rad, Artikel); das Fenster ist auf dem Handy nicht mehr breiter als der Bildschirm. Löschen und Nummer ändern haben eine eigene Abfrage, der Knopf wird erst nach 3 Sekunden aktiv. Ohne Migration. |
 | 22.27.2 | 24.12.2026 | Teile am Rad: Antippen öffnet das Teil unter „Räder & Teile“ (mit „← Rad“ zurück). Tauschen nur noch gegen die gleiche Art: Lenker gegen Lenker (auch TT), Laufrad gegen Laufrad usw. Ohne Migration. |
 | 22.27.1 | 24.12.2026 | Suche nach Größe verzeiht Tippfehler („Vorabu 80“, „Kettenblat 56“), Satzzeichen und Zentimeter („Vorbau 8 cm“). Ohne Migration. |
