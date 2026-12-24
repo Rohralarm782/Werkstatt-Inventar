@@ -27,6 +27,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 | Version | Datum | Kurz |
 |---|---|---|
 | 22.28.1 | 24.12.2026 | Räder und Ausrüstungsteile mit eigener Nummer lassen sich wieder anlegen (Fehler seit 22.0.0). Demo-Werkstatt nur noch in der Testumgebung. Fehlermeldungen sagen „Ausrüstungsteil“. Datenschutztext nennt Resend, neue Adresse in Benachrichtigungen und README. Mit Migration 22.28.1. |
+| 22.28.0 | 24.12.2026 | Umstiegs-Tour: Werkstatt-Manager und Trainer/Mechaniker, die die App schon vor dem großen Update benutzt haben, bekommen beim ersten Öffnen einmal 3 bis 4 kurze Hinweise (statt „Was ist neu?“). „Was ist neu?“ zählt nach dem Gang auf 1.0.0 richtig weiter. Ohne Migration. |
 | 22.27.6 | 24.12.2026 | Datensicherung: „später“ blendet den Hinweis eine Woche aus statt bis zum nächsten Tag |
 | 22.27.5 | 24.12.2026 | Kürzere Seiten: Erklärtexte stehen nicht mehr auf den Seiten, sondern hinter einem kleinen Knopf „Hilfe“ am Seitenende. Köpfe zusammengelegt, Abstände kleiner, „Mehr“ als Kacheln, Schritte und Abschluss im Ticket nach oben. Ohne Migration. |
 | 22.27.4 | 24.12.2026 | Handytauglichkeit: Briefkopf und Fotoauswahl der Sportler ragen nicht mehr über den Bildschirm, Knopfreihen brechen um, Meldungen nutzen die ganze Breite, Suchfeld im Bedarf in eigener Zeile, „Maße eintragen“ zeigt Fahrer und Rad ausgeschrieben, größere Tippflächen. Ohne Migration. |
