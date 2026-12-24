@@ -1523,9 +1523,9 @@ async function rechnungZeigen(id){
    Datenschutz (ab 21.14.0) — stille Seite unter Mehr › Ich und als Link
    unten auf jeder Seite (auch vor der Anmeldung). Kein Fenster, kein Hinweis.
    Die App ist ein privates Projekt; Verantwortlicher siehe DATENSCHUTZ_WER.
-   Vor dem Gang auf main die Angaben in eckigen Klammern ausfüllen.
+   Ausgefüllt mit 22.27.7.
    ===============================================================*/
-const DATENSCHUTZ_WER = { name:"[Vorname Name]", anschrift:"[Anschrift]", mail:"[E-Mail]" };
+const DATENSCHUTZ_WER = { name:"Hauke Schwarm", anschrift:"Obotritenring 213, 19053 Schwerin", mail:"Hauke.Schwarm@gmx.de" };
 function datenschutzHtml(){
   const w = DATENSCHUTZ_WER;
   return '<div class="card text">' +
@@ -1544,8 +1544,8 @@ function datenschutzHtml(){
     '<h3>Deine Rechte</h3><p>Du kannst Auskunft, Berichtigung, Löschung oder Einschränkung verlangen und widersprechen. Wende dich dafür an ' + esc(w.mail) + '. Außerdem kannst du dich bei der Datenschutz-Aufsichtsbehörde beschweren.</p>' +
     '</div>';
 }
-/* Impressum (ab 22.4.0): Angaben nach § 5 DDG. Vor dem Gang auf main in
-   DATENSCHUTZ_WER (oben) Name, Anschrift und E-Mail eintragen. */
+/* Impressum (ab 22.4.0): Angaben nach § 5 DDG, stehen in
+   DATENSCHUTZ_WER (oben). */
 function impressumHtml(){
   const w = DATENSCHUTZ_WER;
   return '<div class="card text">' +
