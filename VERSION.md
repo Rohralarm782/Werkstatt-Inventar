@@ -1,8 +1,8 @@
 # Version
 
-**22.28.1** — 24.12.2026
+**22.28.2** — 24.12.2026
 
-Räder und Ausrüstungsteile mit eigener Nummer lassen sich wieder anlegen, Demo-Werkstatt nur noch in der Testumgebung, einheitliche Begriffe in Fehlermeldungen, neue Adresse app.teamschrauber.de. Mit Migration 22.28.1.
+Umstiegs-Tour: Text im Hinweis zu NFC geändert („Neben QR- und Barcodes wird auch NFC voll unterstützt“). Ohne Migration.
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -26,6 +26,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.28.2 | 24.12.2026 | Umstiegs-Tour: Text im Hinweis zu NFC geändert („Neben QR- und Barcodes wird auch NFC voll unterstützt“). Ohne Migration. |
 | 22.28.1 | 24.12.2026 | Räder und Ausrüstungsteile mit eigener Nummer lassen sich wieder anlegen (Fehler seit 22.0.0). Demo-Werkstatt nur noch in der Testumgebung. Fehlermeldungen sagen „Ausrüstungsteil“. Datenschutztext nennt Resend, neue Adresse in Benachrichtigungen und README. Mit Migration 22.28.1. |
 | 22.28.0 | 24.12.2026 | Umstiegs-Tour: Werkstatt-Manager und Trainer/Mechaniker, die die App schon vor dem großen Update benutzt haben, bekommen beim ersten Öffnen einmal 3 bis 4 kurze Hinweise (statt „Was ist neu?“). „Was ist neu?“ zählt nach dem Gang auf 1.0.0 richtig weiter. Ohne Migration. |
 | 22.27.6 | 24.12.2026 | Datensicherung: „später“ blendet den Hinweis eine Woche aus statt bis zum nächsten Tag |
