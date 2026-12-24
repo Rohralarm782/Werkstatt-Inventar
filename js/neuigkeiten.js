@@ -244,9 +244,12 @@ const NEU_MAX = 4;   // so viele Versionen höchstens im Fenster nach einem Upda
 // War auf diesem Gerät schon jemand angemeldet, bevor diese Seite geladen wurde?
 const NEU_GERAET_BEKANNT = (() => { try{ return !!localStorage.getItem("wSitzungen"); }catch(e){ return false; } })();
 
-/** Versionen vergleichen: <0, 0, >0 */
+/** Versionen vergleichen: <0, 0, >0.
+    Mit dem Gang auf die Live-Seite beginnt die Zählung neu (nach 22.x kommt 1.0.0, ab 22.26.0):
+    1.x bis 13.x zählen deshalb als neuer als 14.x bis 22.x (Konten gibt es erst seit 14.0.0). */
+function versionTeile(v){ const x = String(v).split(".").map(Number); if(x[0] > 0 && x[0] < 14) x[0] += 1000; return x; }
 function versionVergleich(a, b){
-  const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
+  const x = versionTeile(a), y = versionTeile(b);
   for(let i = 0; i < 3; i++){ const d = (x[i] || 0) - (y[i] || 0); if(d) return d; }
   return 0;
 }
@@ -269,7 +272,8 @@ function neuMerken(v){
   const db = neuKontoStand(k);
   if(!ICH || String(ICH.konto_id) !== k || (db && versionVergleich(db, v) >= 0)) return;
   ICH.neu_gesehen = v;
-  rpc("neu_gesehen_setzen", { p_version:v }).catch(() => {});   // klappt es nicht, beim nächsten Laden wieder
+  // In der Datenbank steht 1.0.0 als 1001.0.0: sie lässt nur höhere Nummern zu (ab 22.26.0)
+  rpc("neu_gesehen_setzen", { p_version:versionTeile(v).join(".") }).catch(() => {});   // klappt es nicht, beim nächsten Laden wieder
 }
 /** Betrifft der Punkt die angemeldete Person? */
 function neuFuerMich(p){
@@ -304,7 +308,7 @@ function neuFenster(liste, alle){
           '<div class="neu-gross">' + (alle ? 'Was ist neu?' : 'Version ' + esc(erste.version)) + '</div>' +
           '<div class="neu-unter">' + (alle ? 'Aktuell: Version ' + esc(APP_VERSION) : esc(neuDatum(erste.datum)) + (liste.length > 1 ? ' · mit den Neuerungen seit deinem letzten Besuch' : '')) + '</div></div>';
   h += '<div class="neu-inhalt">' + (liste.length ? liste.map((v, i) => neuVersionHtml(v, alle || i > 0)).join("") : '<p class="sub">Noch keine Einträge.</p>') + '</div>';
-  h += '<div class="neu-fuss">' + (alle ? '' : '<button class="btn small link" data-a="neuAlle">Alle Neuigkeiten</button>') +
+  h += '<div class="neu-fuss">' + (alle ? (aktiveSitzung() && DB && !offline ? '<button class="btn small link" data-a="umstiegStart">Kurze Tour</button>' : '') : '<button class="btn small link" data-a="neuAlle">Alle Neuigkeiten</button>') +
        '<span class="sp"></span><button class="btn primary" data-a="' + (alle ? 'neuSchliessen">Schließen' : 'neuGelesen">Alles klar') + '</button></div>';
   $("modal").innerHTML = '<div class="overlay" data-a="modalHintergrund"><div class="sheet neu-sheet" role="dialog" aria-label="Neuigkeiten">' + h + '</div></div>';
 }
@@ -314,6 +318,8 @@ function neuigkeitenPruefen(){
   const ab = neuGesehen(k);
   // Neues Konto (noch nie gesehen): Einrichtungstour bzw. Mini-Tour (ab 22.18.0, js/tour.js)
   if(!ab && typeof tourNeuesKonto === "function" && tourNeuesKonto()){ neuMerken(); return; }
+  // Vom alten Stand vor dem großen Update: Umstiegs-Tour statt „Was ist neu?“ (ab 22.26.0, js/tour.js)
+  if(typeof umstiegPruefen === "function" && umstiegPruefen(k, ab)) return;
   if(ab && versionVergleich(ab, neuStufe(APP_VERSION)) >= 0){ neuMerken(ab); return; }   // schon gesehen (ggf. Stand ans Konto übertragen)
   if(String($("modal").innerHTML).trim()) return;   // ein anderes Fenster ist offen → beim nächsten Laden
   // Noch kein Stand (weder Konto noch Browser): auf einem neuen Gerät nichts zeigen, sonst nur die aktuelle Version

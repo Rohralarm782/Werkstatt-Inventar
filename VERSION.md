@@ -1,8 +1,8 @@
 # Version
 
-**22.25.1** — 24.12.2026
+**22.26.0** — 24.12.2026
 
-„Was ist neu?“ zeigt zuerst nur die Überschriften, die Beschreibung klappt beim Antippen auf.
+Umstiegs-Tour: Wer die App schon vor dem großen Update benutzt hat, bekommt beim ersten Öffnen einmal kurze Hinweise, was sich für die eigene Rolle geändert hat (statt „Was ist neu?“). Dazu zählt „Was ist neu?“ nach dem Gang auf 1.0.0 richtig weiter. Ohne Migration.
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -26,6 +26,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.26.0 | 24.12.2026 | Umstiegs-Tour: Wer die App schon vor dem großen Update benutzt hat, bekommt beim ersten Öffnen einmal kurze Hinweise, was sich für die eigene Rolle geändert hat (statt „Was ist neu?“). Dazu zählt „Was ist neu?“ nach dem Gang auf 1.0.0 richtig weiter. Ohne Migration. |
 | 22.25.1 | 24.12.2026 | „Was ist neu?“ kompakter (Wunsch Hauke 24.12.): jeder Punkt zeigt zuerst nur Art und Überschrift, die Beschreibung klappt beim Antippen auf (details/summary mit Pfeil, js/neuigkeiten.js neuVersionHtml, css/app.css .neu-punkt). Gilt im Fenster nach einem Update und in „Alle Neuigkeiten“. Ohne Migration |
 | 22.25.0 | 24.12.2026 | Vorbau gehört zum Lenker: Sitzposition, „Maße eintragen“ und Suche benutzen dieselbe Länge, getrennt für Sprint/Massenstart und TT-Lenker. Beim Umbau zählt automatisch der montierte Lenker. Mit Migration 22.25.0. |
 | 22.24.0 | 23.12.2026 | Teile nach Maß suchen: „Vorbau 80“, „Kettenblatt 56“ oder „Ritzel 14“ im Suchfeld unter Räder & Teile zeigt, an welchen Rädern die Größe verbaut ist und was frei im Lager liegt. Dazu die Liste „Maße eintragen“ für alle Räder und lose Vorbauten. Mit Migration 22.24.0. |

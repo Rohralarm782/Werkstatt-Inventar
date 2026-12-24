@@ -29,7 +29,7 @@ Live: https://rohralarm782.github.io/Werkstatt-Inventar/
 | `js/nfc.js` | NFC-Chips (ab 22.23.0): Chip mit dem Link eines Ausrüstungsteils beschreiben (Web NFC, nur Chrome auf Android) und Link `?teil=<uid>` → neues Ticket |
 | `js/push.js` | Morgen-Benachrichtigungen: Mehr → Benachrichtigungen, Gerät an-/abmelden, Sprung aus einer Nachricht (ab 20.2.0) |
 | `js/neuigkeiten.js` | „Was ist neu?“ (ab 21.4.0): Einträge je Version (`NEUIGKEITEN`) und das Fenster nach einem Update; nur für X.Y.0 oben einen Eintrag ergänzen, Patches zeigen kein Fenster (ab 21.6.2) |
-| `js/tour.js` | Einrichtungstour für neue Werkstätten (sechs Schritte, Fortschrittskarte in den Tickets, Mehr › Erste Schritte, Hervorhebung mit Sprechblase) und Mini-Tour für neue Konten; Stand nur im Browser (`wTour`), ab 22.18.0 |
+| `js/tour.js` | Einrichtungstour für neue Werkstätten (sechs Schritte, Fortschrittskarte in den Tickets, Mehr › Erste Schritte, Hervorhebung mit Sprechblase) und Mini-Tour für neue Konten; Stand nur im Browser (`wTour`), ab 22.18.0; Umstiegs-Tour für alle, die die App vor dem großen Update benutzt haben, ab 22.26.0 |
 | `js/sicherung.js` | Datensicherung (ab 22.22.0): Excel-Datei mit allen Daten des Standorts (selbst geschrieben, ZIP aus `anhaenger.js`), Erinnerung beim Öffnen, Mehr › Datensicherung |
 | `js/start.js` | Globale Ereignisse und Programmstart (immer zuletzt laden) |
 | `sw.js` | Service Worker, nur für Push-Nachrichten (kein Zwischenspeicher); muss im Hauptverzeichnis liegen |
