@@ -410,6 +410,11 @@
   .neu-liste li{display:flex;gap:12px;align-items:flex-start;padding:8px 0}
   .neu-liste strong{display:block;font-size:15px}
   .neu-liste p{margin:2px 0 0;font-size:14px;line-height:1.45;color:var(--ink-2)}
+  .neu-punkt{flex:1;min-width:0}
+  .neu-punkt summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;-webkit-tap-highlight-color:transparent}
+  .neu-punkt summary::-webkit-details-marker{display:none}
+  .neu-punkt summary::after{content:"";flex:0 0 auto;width:7px;height:7px;margin:5px 4px 0 0;border-right:2px solid var(--ink-2);border-bottom:2px solid var(--ink-2);transform:rotate(45deg);transition:transform .15s}
+  .neu-punkt[open] summary::after{transform:rotate(-135deg);margin-top:9px}
   .neu-badge{flex:0 0 78px;text-align:center;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:4px 0;margin-top:1px}
   .neu-badge.neu{background:#E3ECF8;color:var(--steher)}
   .neu-badge.besser{background:#E4F1EA;color:var(--ok)}

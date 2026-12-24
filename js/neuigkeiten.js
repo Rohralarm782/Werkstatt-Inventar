@@ -292,8 +292,9 @@ function neuVersionHtml(v, mitKopf){
   return '<section class="neu-version">' +
     (mitKopf ? '<div class="neu-vkopf"><span class="neu-vnr">Version ' + esc(v.version) + '</span><span class="neu-vdatum">' + esc(neuDatum(v.datum)) + '</span></div>' : '') +
     '<h4 class="neu-vtitel">' + esc(v.titel) + '</h4><ul class="neu-liste">' +
+    // Zuerst nur die Überschrift, die Beschreibung klappt beim Antippen auf (ab 22.25.1)
     v.punkte.map(p => '<li><span class="neu-badge ' + esc(p.art) + '">' + esc(NEU_ART[p.art] || p.art) + '</span>' +
-                      '<div><strong>' + esc(p.titel) + '</strong><p>' + esc(p.text) + '</p></div></li>').join("") +
+                      '<details class="neu-punkt"><summary><strong>' + esc(p.titel) + '</strong></summary><p>' + esc(p.text) + '</p></details></li>').join("") +
     '</ul></section>';
 }
 /** Das Fenster. liste: Versionen (neueste zuerst); alle: Gesamtübersicht statt „seit deinem letzten Besuch“. */
