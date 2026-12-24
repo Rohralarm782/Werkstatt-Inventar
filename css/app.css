@@ -358,8 +358,8 @@
   .scanzoom{position:absolute;right:10px;bottom:10px;min-width:44px;height:36px;padding:0 10px;border-radius:18px;border:1px solid rgba(255,255,255,.5);background:rgba(14,17,20,.6);color:#fff;font:inherit;font-weight:600}
   .reticle::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:var(--sprint);box-shadow:0 0 12px var(--sprint)}
 
-  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;
-    padding:12px 18px;border-radius:10px;font-size:15px;z-index:60;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+  .toast{position:fixed;left:12px;right:12px;width:fit-content;margin:0 auto;bottom:calc(80px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;
+    padding:12px 18px;border-radius:10px;font-size:15px;z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.2)}
   .toast.fehler{background:var(--sprint)}
   .leer{padding:22px;border:1px dashed var(--line);border-radius:var(--radius);color:var(--ink-2);text-align:center}
   .fehlerbox{background:#FBE3E7;border:1px solid #E9B4BC;color:var(--sprint);padding:12px 14px;border-radius:var(--radius);margin:12px 0}
@@ -423,7 +423,7 @@
   .neu-liste strong{display:block;font-size:15px}
   .neu-liste p{margin:2px 0 0;font-size:14px;line-height:1.45;color:var(--ink-2)}
   .neu-punkt{flex:1;min-width:0}
-  .neu-punkt summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;-webkit-tap-highlight-color:transparent}
+  .neu-punkt summary{padding:6px 0;margin:-6px 0;list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;-webkit-tap-highlight-color:transparent}
   .neu-punkt summary::-webkit-details-marker{display:none}
   .neu-punkt summary::after{content:"";flex:0 0 auto;width:7px;height:7px;margin:5px 4px 0 0;border-right:2px solid var(--ink-2);border-bottom:2px solid var(--ink-2);transform:rotate(45deg);transition:transform .15s}
   .neu-punkt[open] summary::after{transform:rotate(-135deg);margin-top:9px}
@@ -479,6 +479,7 @@
   .kofferzeile .zahl.warn{background:var(--warn);color:#fff}
   .banner.kurz{display:flex;align-items:center;gap:8px;padding:8px 12px}
   .banner.kurz > span{flex:1;min-width:0}
+  .banner.kurz > span + span{flex:0 0 auto}   /* Knöpfe nur so breit wie nötig, der Text bekommt den Rest (ab 22.27.4) */
   .kennzahlen{display:flex;flex-wrap:wrap;gap:8px 22px}
   .kennzahlen > div{display:flex;flex-direction:column}
   .zahlgross{font-size:26px;font-weight:700;line-height:1.1}
@@ -529,3 +530,28 @@
 .massreihe input{text-align:center;padding:6px 4px}
 .massreihe .fest{text-align:center;font-weight:600}
 .massfuss{position:sticky;bottom:calc(62px + env(safe-area-inset-bottom,0px));z-index:5;padding:8px 0;background:var(--paper)}
+
+/* Handy (ab 22.27.4): nichts breiter als der Bildschirm, größere Tippflächen */
+input[type=file]{max-width:100%;min-height:40px;font-size:14px}
+.sheet label.row{min-height:36px}
+.sheet label.row > input[type=checkbox],.sheet label.row > input[type=radio]{flex:0 0 auto;width:20px;height:20px;margin:0}
+.btn.zurueck{max-width:100%;white-space:normal;text-align:left;padding-top:6px;padding-bottom:6px;line-height:1.25}
+.aktionsraster .btn{padding:0 8px;white-space:normal;line-height:1.2}
+.ticket .kopf .puffer,.ticket .kopf .mono{white-space:nowrap}
+.tabwrap td:last-child{white-space:nowrap}
+.grid2 > *{min-width:0}
+.ticket .kopf .big{min-width:0;overflow-wrap:anywhere}
+.btn.primary.umbruch{text-align:center}
+button.chip{min-height:32px}
+.mehrfelder > summary{padding:7px 0;margin:-7px 0 4px}
+.lz .lz-vert{flex-wrap:wrap}
+.lz .lz-vert .lz-klein{flex:1 1 90px;overflow-wrap:anywhere}
+@media (max-width:480px){
+  /* Bedarf: Suchfeld in eigener Zeile, sonst blieben neben Ort und Filter nur wenige Buchstaben */
+  .suchzeile.mitort{flex-wrap:wrap}
+  .suchzeile.mitort input[type=search]{flex:1 0 100%}
+  .suchzeile.mitort .ortwahl{flex:1 1 0;max-width:none}
+  /* Maße eintragen: Fahrer und Rad über den Feldern, damit man sie ganz lesen kann */
+  .massliste:not([style*="--spalten:1"]) .massreihe{grid-template-columns:repeat(var(--spalten),minmax(0,1fr))}
+  .massliste:not([style*="--spalten:1"]) .massreihe .wer,.massliste:not([style*="--spalten:1"]) .massreihe.kopf .lbl{grid-column:1 / -1}
+}

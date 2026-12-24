@@ -28,7 +28,7 @@ function etikettenVerw(){
   const block = (key, titel, zeilen) => {
     if(!zeilen.length) return "";
     let b = '<div class="card"><div class="row wrapr" style="gap:8px"><strong>' + titel + '</strong><span class="sp"></span>' +
-            '<button class="btn small link" data-a="dlAlle" data-x="' + key + '">alle</button><button class="btn small link" data-a="dlKeine" data-x="' + key + '">keine</button></div><div class="liste" style="margin-top:6px">';
+            '<span style="white-space:nowrap"><button class="btn small link" data-a="dlAlle" data-x="' + key + '">alle</button> <button class="btn small link" data-a="dlKeine" data-x="' + key + '">keine</button></span></div><div class="liste" style="margin-top:6px">';
     zeilen.forEach(z => b += '<label class="eintrag" style="cursor:pointer"><input type="checkbox" data-dl="' + key + '" value="' + esc(z.wert) + '" style="width:20px;height:20px">' +
                             '<div class="txt">' + z.html + '</div></label>');
     return b + '</div></div>';
@@ -52,7 +52,7 @@ function sportlerVerw(){
   if(darf("manager") && kontenCache === undefined) ladeKonten();   // für „hat Zugang“ (ab 21.14.2)
   if(wkKonten === undefined && DB.sportler.length && "zustaendig_konto_id" in DB.sportler[0]) wkKontenLaden().then(render);   // Zuständige (ab 22.0.0)
   let h = '<div class="card"><span class="lbl">Neu anlegen</span><input type="text" id="sName" placeholder="Name, z. B. Anna Muster oder RST Dassow">' +
-          '<div class="row" style="gap:8px;margin-top:8px"><button class="btn primary" data-a="sportlerNeu" data-x="sportler">als Sportler</button>' +
+          '<div class="row wrapr" style="gap:8px;margin-top:8px"><button class="btn primary" data-a="sportlerNeu" data-x="sportler">als Sportler</button>' +
           '<button class="btn" data-a="sportlerNeu" data-x="kostentraeger">als Kostenträger</button></div>' +
           '<p class="sub" style="margin:8px 0 0">Sportler fahren Räder und können einen Zugang bekommen. Kostenträger sind Vereine, Verbände, Stützpunkte … — sie zahlen, fahren aber nicht.</p></div>';
   // Gruppen-Link (ab 22.1.0): Sportler tragen sich selbst ein
@@ -141,7 +141,7 @@ function ktKuerzelForm(id){
     'Vorhandene Räder behalten ihre Nummer (umstellen: Rad → bearbeiten → Erweitert → „Nummer ändern“, dann neues Etikett).</p>' +
     feld("Kürzel (2–4 Buchstaben, leer = keine eigene Reihe)", "ktKz", s.kuerzel || "", "text", ' maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="z. B. DAS" data-c="ktKzVorschau"') +
     '<p class="sub" id="ktKzVorschau" style="margin:0 0 12px">' + ktKuerzelVorschau(s.kuerzel || "") + '</p>' +
-    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
+    '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
     '<button class="btn primary" data-a="ktKuerzelOk" data-x="' + s.id + '">Speichern</button></div>');
 }
 function ktKuerzelVorschau(v){
@@ -279,7 +279,7 @@ function radWahlCheckForm(){
     '<div class="grid2">' + feld("Soll fertig", "rwSoll", iso(morgen), "date") +
     '<div class="feld"><span class="lbl">Räder fahren noch?</span><select id="rwFaehrt"><option value="1">Ja, fahren</option><option value="0">Nein, stehen</option></select></div></div>' +
     '<p class="sub">' + esc(l.slice(0, 12).map(id => { const r = rad(id); return r.fahrer || r.bezeichnung; }).join(", ") + (l.length > 12 ? " … (+" + (l.length - 12) + ")" : "")) + '</p>' +
-    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="radWahlCheckOk">' + l.length + (l.length === 1 ? ' Ticket' : ' Tickets') + ' anlegen</button></div>');
+    '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="radWahlCheckOk">' + l.length + (l.length === 1 ? ' Ticket' : ' Tickets') + ' anlegen</button></div>');
   setTimeout(() => { const e = $("rwText"); if(e) e.focus(); }, 50);
 }
 function radWahlZustForm(){
@@ -287,7 +287,7 @@ function radWahlZustForm(){
   modal('<h3>Zuständig für ' + l.length + (l.length === 1 ? ' Rad' : ' Räder') + '</h3>' +
     '<p class="sub" style="margin-top:-6px">Gilt nur für diese Räder, abweichend vom Sportler. „wie beim Sportler“ nimmt die Abweichung wieder weg.</p>' +
     '<div class="feld"><span class="lbl">Zuständiger Mechaniker</span>' + zustaendigWahl("", "rwZust", null, "wie beim Sportler") + '</div>' +
-    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="radWahlZustOk">Speichern</button></div>');
+    '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="radWahlZustOk">Speichern</button></div>');
 }
 const SVG_PFEIL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#545B64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 
@@ -527,7 +527,7 @@ function formLagerort(id){
     '<p class="sub" style="margin:6px 0 0">Raum: zählt zum Lager („frei“). Bekleidung: wie ein Raum, mit Größen und Ausleihe an Sportler. Koffer/Werkzeugkasten: zum Mitnehmen, mit Packliste und Soll/Ist.</p></div>' +
     (id ? '<label class="row" style="gap:8px;margin-bottom:12px"><input type="checkbox" id="oAktiv"' + (o.aktiv ? ' checked' : '') + ' style="width:20px;height:20px"> aktiv (in Auswahllisten)</label>' +
           (benutzt ? '<p class="sub" style="margin-top:-6px">Hier liegt noch etwas — zum Deaktivieren erst umbuchen oder per Inventur auf 0 setzen.</p>' : '') : '') +
-    '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-a="modalZu">Abbrechen</button>' +
+    '<div class="row wrapr" style="gap:8px;flex-wrap:wrap"><button class="btn" data-a="modalZu">Abbrechen</button>' +
     (id ? '<button class="btn" data-a="ortLoeschen" data-x="' + id + '">Löschen</button>' : '') +
     '<span class="sp"></span><button class="btn primary" data-a="ortSpeichern" data-x="' + (id || "") + '">' + (id ? 'Speichern' : 'Anlegen') + '</button></div>');
   setTimeout(() => { const e = $("oName"); if(e && !id) e.focus(); }, 50);
@@ -685,7 +685,7 @@ function ukZuordnenDialog(x){
           '</select></div>' +
           '<div class="row" style="gap:4px;justify-content:flex-end"><button class="btn small link" data-a="uzOhne">nur ohne Tag</button><button class="btn small link" data-a="uzAlle">alle</button><button class="btn small link" data-a="uzKeine">keine</button></div>' +
           '<div class="liste" id="uzListe" style="max-height:50vh;overflow:auto;margin-bottom:10px">' + uzListe((l[0] || gl[0]).id) + '</div>' +
-          '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="ukZuordnenSpeichern" data-x="' + esc(x) + '">Speichern</button></div>';
+          '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="ukZuordnenSpeichern" data-x="' + esc(x) + '">Speichern</button></div>';
   modal(h);
 }
 function uzListe(tagId){
@@ -784,7 +784,7 @@ function gzZeigen(){
         '<div class="feld"><input type="search" id="gzSuche" data-c="gzSuche" placeholder="Name, Nummer, Marke, Tag" value="' + esc(gz.q) + '" autocomplete="off"></div>' +
         '<div id="gzKopf">' + gzKopfHtml() + '</div>' +
         '<div class="liste" id="gzListe" style="max-height:50vh;overflow:auto;margin-bottom:10px">' + gzListeHtml() + '</div>' +
-        '<div class="row" style="gap:8px;align-items:center"><button class="btn" data-a="modalZu">Abbrechen</button><span id="gzFuss">' + gzFussHtml() + '</span>' +
+        '<div class="row wrapr" style="gap:8px;align-items:center"><button class="btn" data-a="modalZu">Abbrechen</button><span id="gzFuss">' + gzFussHtml() + '</span>' +
         '<span class="sp"></span><button class="btn primary" data-a="gzSpeichern">Speichern</button></div>');
 }
 /** Nur Liste, Filterzeile und Zähler neu (Fokus im Suchfeld bleibt). */
@@ -1265,7 +1265,7 @@ function artikelForm(code, zweck){
     (code ? erweitertBox([
       darf("arbeiten") && ["nrAendern", "artikel|" + code, "Code ändern"],
       darf("manager") && ["artikelLoeschen", code, "Löschen"]]) : '') +
-    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="artikelSpeichern" data-x="' + esc(code || "") + '">Speichern</button></div>');
+    '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="artikelSpeichern" data-x="' + esc(code || "") + '">Speichern</button></div>');
   artikelSichtbar();
   grBestandFelder();
 }
@@ -1293,7 +1293,7 @@ function radForm(id){
     (id && "zustaendig_konto_id" in r ? '<div class="feld"><span class="lbl">Zuständiger Mechaniker (nur wenn anders als beim Sportler)</span>' + zustaendigWahl("", "rZust", r.zustaendig_konto_id, "wie beim Sportler") + '</div>' : '') +
     feld("Notiz", "rNotiz", r.notiz) + auswahl("Status", "rAktiv", [["true","aktiv"],["false","inaktiv"]], String(r.aktiv)) +
     (id ? erweitertBox([darf("arbeiten") && ["nrAendern", "rad|" + id, "Nummer ändern"]]) : '') +
-    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="radSpeichern" data-x="' + esc(id || "") + '">Speichern</button></div>');
+    '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="radSpeichern" data-x="' + esc(id || "") + '">Speichern</button></div>');
 }
 /** Eigentümer des Rads (ab 21.3.0): „Fahrer selbst“ oder ein Kostenträger.
     Steht dort noch eine einzelne Person (alter Stand), bleibt sie wählbar. */
@@ -1335,7 +1335,7 @@ function stueckForm(nr){
       nfcDa() && s.uid && darf("arbeiten") && ["nfcTeil", nr, "NFC-Chip beschreiben"],   // ab 22.23.0, js/nfc.js
       darf("arbeiten") && ["nrAendern", "stueck|" + nr, "Nummer ändern"],
       darf("manager") && ["stueckLoeschen", nr, "Löschen"]]) : '') +
-    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="stueckSpeichern" data-x="' + esc(nr || "") + '">Speichern</button></div>');
+    '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="stueckSpeichern" data-x="' + esc(nr || "") + '">Speichern</button></div>');
 }
 /* ---------------------------------------------------------------
    Nummer ändern (ab 19.0.0): Artikel, Einzelstück oder Rad bekommt eine
@@ -1361,7 +1361,7 @@ function nummerAendernForm(art, alt){
     '<p class="sub" style="margin-top:0">' + NR_ART_TEXT[art] + ': Buchungen, Tickets, Tags und Zuordnungen ziehen mit. ' + (art === "artikel" ? 'Das alte Etikett passt danach nicht mehr — neues drucken.' : 'Ältere Etiketten finden es weiter; neue tragen die neue Nummer.') + '</p>' +
     '<div class="feld"><span class="lbl">Neue ' + (art === "artikel" ? "Code" : "Nummer") + '</span>' + feldH + '</div>' +
     (darf("manager") ? '' : '<p class="sub">Ist schon etwas gebucht oder ein Ticket abgeschlossen, ändert das nur der Werkstatt-Manager.</p>') +
-    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
+    '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
     '<button class="btn primary" data-a="nrAendernOk" data-x="' + esc(art + "|" + alt) + '">Ändern</button></div>');
   const e = $("nrEigenWert"); if(e){ e.focus(); try{ e.select(); }catch(x){} }
 }
@@ -1503,7 +1503,7 @@ async function rechnungZeigen(id){
     h += '<div class="card tabwrap"><table><thead><tr><th>Datum</th><th>Artikel</th><th>Menge</th><th>Betrag</th></tr></thead><tbody>';
     pos.forEach(p => { h += '<tr><td>' + de(iso(new Date(p.zeit))) + '</td><td style="text-align:left">' + esc(rechnungText(p.code)) + '</td><td class="mono">' + zahl(-p.menge) + '</td><td class="mono">' + eur(-p.menge * p.einzelpreis) + '</td></tr>'; });
     h += '</tbody></table><div class="row trenn"><strong>Summe</strong><span class="sp"></span><strong>' + eur(r.summe) + '</strong></div></div>';
-    h += '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Schließen</button>' +
+    h += '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Schließen</button>' +
          (r.status === "offen" ? '<button class="btn small" data-a="rStorno" data-x="' + r.id + '">Stornieren</button>' : '') +
          '<span class="sp"></span><button class="btn primary" data-a="rechnungDrucken" data-x="' + r.id + '">Drucken</button></div>';
     modal(h);
@@ -1672,7 +1672,7 @@ function orgForm(){
   modal('<h3>Organisation</h3>' + feld("Name", "orgName", o.name) +
     feld("Kürzel (2–4 Buchstaben/Ziffern)", "orgKz", o.kuerzel, "text", ' maxlength="4" autocapitalize="characters" autocomplete="off"') +
     feld("Kontaktperson", "orgKName", o.kontakt_name || "") + feld("Kontakt-E-Mail", "orgKMail", o.kontakt_mail || "", "email", ' inputmode="email"') +
-    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="orgSpeichern">Speichern</button></div>');
+    '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="orgSpeichern">Speichern</button></div>');
 }
 
 /* ===============================================================

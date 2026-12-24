@@ -180,7 +180,7 @@ function invAbschluss(){
     h += '</tbody></table></div>';
   } else h += '<p>Keine Abweichungen — es wird nur festgehalten, dass gezählt wurde.</p>';
   if(bewegt.length) h += '<p class="sub">Bei ' + bewegt.length + ' Position' + (bewegt.length === 1 ? '' : 'en') + ' wurde seit dem Zählen gebucht. Diese Buchungen bleiben erhalten; korrigiert wird nur die Abweichung zum Zeitpunkt des Zählens.</p>';
-  h += '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Zurück</button><span class="sp"></span>' +
+  h += '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Zurück</button><span class="sp"></span>' +
        '<button class="btn primary" data-a="invBuchen">' + (abw.length ? abw.length + " Korrektur" + (abw.length === 1 ? "" : "en") + " buchen" : "Zählung abschließen") + '</button></div>';
   modal(h);
 }

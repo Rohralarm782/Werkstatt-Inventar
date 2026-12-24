@@ -98,7 +98,7 @@ function etikettSchritt1(){
          (v.id === gemerkt ? ' <span class="chip grau">zuletzt</span>' : '') + '<span class="sub">' + esc(vorlageInfo(v)) + '</span></button>';
   });
   h += '</div><button class="btn small link umbruch" data-a="vorlagenVerwalten">Andere Etiketten? Eigene Art anlegen …</button>';
-  h += '<div class="row" style="gap:8px;margin-top:10px"><button class="btn" data-a="modalZu">Abbrechen</button></div>';
+  h += '<div class="row wrapr" style="gap:8px;margin-top:10px"><button class="btn" data-a="modalZu">Abbrechen</button></div>';
   modal(h);
 }
 function etikettSchritt2(){
@@ -115,7 +115,7 @@ function etikettSchritt2(){
        '<p class="sub" style="margin:6px 0 0">' + (mitN ? (mitN === items.length ? (items.length === 1 ? 'Name: ' + esc(items[0].name) : 'Alle haben einen Namen.') : mitN + ' von ' + items.length + ' haben einen Namen, die anderen bleiben ohne.')
                                                     : 'Keins hat einen zugeordneten Sportler bzw. Fahrer.') +
        ' Ohne Code: nur Name und Nummer, groß.</p></div>';
-  h += '<div class="feld" id="etCodeFeld"' + (v.tasche || !mitCode() ? " hidden" : "") + '><span class="lbl">Code</span><div class="row" style="gap:16px">' +
+  h += '<div class="feld" id="etCodeFeld"' + (v.tasche || !mitCode() ? " hidden" : "") + '><span class="lbl">Code</span><div class="row wrapr" style="gap:4px 16px">' +
        [["qr","QR-Code"],["bar","Barcode (für schmale Etiketten)"]].map(o => '<label class="row" style="gap:6px"><input type="radio" name="etCode" value="' + o[0] + '"' + (codeArt() === o[0] ? " checked" : "") + '> ' + o[1] + '</label>').join("") +
        '</div><label class="row" style="gap:6px;margin-top:6px"><input type="checkbox" id="etKurz"' + (barKurz() ? " checked" : "") + '> Kurzer Barcode: Standort-Kürzel nicht mit in die Striche (dickere Striche, besser lesbar)</label></div>';
   h += '<p class="sub" id="etBandLaenge" data-n="' + items.length + '"' + (v.band ? '' : ' hidden') + '>Band: ' + (v.band ? esc(bandLaengeText(v, items.length)) : '') +

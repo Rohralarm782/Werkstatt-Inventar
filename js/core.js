@@ -938,7 +938,7 @@ let sicherOkFn = null;
 function sicherFrage(titel, html, knopf, ok, rot){
   sicherOkFn = ok;
   modal('<h3>' + esc(titel) + '</h3>' + html +
-    '<div class="row" style="gap:8px;margin-top:16px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
+    '<div class="row wrapr" style="gap:8px;margin-top:16px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
     '<button class="btn ' + (rot ? "rot" : "primary") + ' warte" id="sicherKnopf" data-a="sicherOk" disabled><span></span></button></div>');
   const k = $("sicherKnopf"), t = k.firstElementChild;
   let rest = SICHER_SEKUNDEN;
@@ -1053,7 +1053,7 @@ function navSchritt(){
 
 function navVerwerfenFragen(){
   modal('<h3>Ticket verwerfen?</h3><p>Das neue Ticket ist noch nicht gespeichert. Deine Eingaben gehen verloren.</p>' +
-        '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Weiter bearbeiten</button><span class="sp"></span>' +
+        '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Weiter bearbeiten</button><span class="sp"></span>' +
         '<button class="btn rot" data-a="navVerwerfen">Verwerfen</button></div>');
 }
 /** Aus dem Fenster „Ticket verwerfen?“ (Aktion, siehe aktionen.js). */

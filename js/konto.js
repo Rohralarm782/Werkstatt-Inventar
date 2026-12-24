@@ -187,7 +187,7 @@ function anmeldungHtml(){
   if(a.schritt === "standort"){
     h += '<div class="card"><span class="lbl">Standort dieses Geräts</span>';
     if(!a.standorte){ h += a.laedtFehler ? '<button class="btn voll" data-a="anmZurueck">Nochmal versuchen</button>' : '<div class="sub">Lädt…</div>'; }
-    else h += '<div style="display:grid;gap:8px">' + a.standorte.map(s => '<button class="btn" data-a="anmStandort" data-x="' + s.id + '">' + esc(s.name) + '</button>').join("") + '</div>';
+    else h += '<div style="display:grid;gap:8px">' + a.standorte.map(s => '<button class="btn umbruch" data-a="anmStandort" data-x="' + s.id + '">' + esc(s.name) + '</button>').join("") + '</div>';
     h += '</div><div class="card"><span class="lbl">E-Mail hinterlegt?</span><button class="btn voll" data-a="anmMail">Mit E-Mail-Code anmelden</button>' +
          '<p class="sub" style="margin:8px 0 0">Der Standort wird dann automatisch gewählt.</p></div>';
     h += '<div class="card"><span class="lbl">Neu hier?</span><button class="btn voll" data-a="anmCode">Einladungscode eingeben</button>' +
@@ -212,7 +212,7 @@ function anmeldungHtml(){
   }
   if(a.schritt === "name"){
     return h + '<div class="card"><span class="lbl">Dein Name</span><div class="feld"><input type="text" id="anmNameFeld" autocomplete="username" value="' + esc(a.name || "") + '" placeholder="so wie in der Einladung"></div>' +
-      '<div class="row" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="anmNameOk">Weiter</button></div></div>';
+      '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="anmNameOk">Weiter</button></div></div>';
   }
   if(a.schritt === "pin"){
     h += '<div class="card"><div class="sub" style="text-align:center">Passwort für <strong style="color:var(--ink)">' + esc(a.name) + '</strong></div>' +
@@ -228,7 +228,7 @@ function anmeldungHtml(){
          '<p class="sub" style="margin-top:0">Hallo ' + esc(a.name) + ', die Werkstatt-App nutzt jetzt Passwörter statt PINs. Deine PIN war richtig – bitte leg jetzt dein Passwort fest. ' +
          geheimRegel(a.pinLaenge || 4) + '</p>' + geheimFelder("anmPin1", "anmPin2");
     if(GERAET.modus !== "werkstatt") h += '<label class="row" style="gap:8px;font-size:14px;margin-bottom:10px"><input type="checkbox" id="anmBleiben"' + (a.bleiben ? " checked" : "") + ' style="width:20px;height:20px"> Auf diesem Gerät angemeldet bleiben</label>';
-    return h + '<div class="row" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="anmUmstiegOk"' + (a.sendet ? ' disabled' : '') + '>Speichern und anmelden</button></div></div>';
+    return h + '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="anmUmstiegOk"' + (a.sendet ? ' disabled' : '') + '>Speichern und anmelden</button></div></div>';
   }
   // Gesamt-Admin auf neuem Gerät (ab 22.13.0): Passwort war richtig, jetzt der E-Mail-Code
   if(a.schritt === "zweit"){
@@ -238,20 +238,20 @@ function anmeldungHtml(){
          '<div class="feld"><input type="text" id="anmZweitCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" style="font-size:22px;letter-spacing:.2em"></div>';
     if(GERAET.modus !== "werkstatt") h += '<label class="row" style="gap:8px;font-size:14px;margin-bottom:10px"><input type="checkbox" id="anmBleiben"' + (a.bleiben ? " checked" : "") + ' style="width:20px;height:20px"> Auf diesem Gerät angemeldet bleiben</label>';
     return h + '<p class="sub">Danach kennt die App dieses Gerät, und das Passwort reicht wieder.</p>' +
-      '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-a="anmZurueck">Zurück</button><button class="btn small link" data-a="anmZweitSchicken"' + (a.sendet ? ' disabled' : '') + '>Code neu schicken</button><span class="sp"></span>' +
+      '<div class="row wrapr" style="gap:8px;flex-wrap:wrap"><button class="btn" data-a="anmZurueck">Zurück</button><button class="btn small link" data-a="anmZweitSchicken"' + (a.sendet ? ' disabled' : '') + '>Code neu schicken</button><span class="sp"></span>' +
       '<button class="btn primary" data-a="anmZweitOk"' + (a.sendet ? ' disabled' : '') + '>Anmelden</button></div></div>';
   }
   if(a.schritt === "code"){
     return h + '<div class="card"><span class="lbl">Einladungscode</span><div class="feld"><input type="text" id="anmCodeFeld" autocomplete="off" autocapitalize="characters" value="' + esc(a.code || "") + '" placeholder="XXXX-XXXX" style="font-size:22px;letter-spacing:.12em;text-transform:uppercase"></div>' +
       '<p class="sub" style="margin-top:0">Den Code bekommst du vom Werkstatt-Manager — auch, wenn du dein Passwort vergessen hast.</p>' +
-      '<div class="row" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="anmCodeOk">Weiter</button></div></div>';
+      '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="anmCodeOk">Weiter</button></div></div>';
   }
   if(a.schritt === "codepin"){
     const n = a.codeInfo.pin_laenge;
     return h + '<div class="card"><h3 style="margin:0 0 6px">Hallo ' + esc(a.codeInfo.name) + '</h3><p class="sub" style="margin-top:0">Wähle dein Passwort. ' + geheimRegel(n) + '</p>' +
       geheimFelder("anmPin1", "anmPin2") +
       (GERAET.modus !== "werkstatt" ? '<label class="row" style="gap:8px;font-size:14px;margin-bottom:10px"><input type="checkbox" id="anmBleiben" checked style="width:20px;height:20px"> Auf diesem Gerät angemeldet bleiben</label>' : '') +
-      '<div class="row" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="anmCodePinOk">Speichern</button></div></div>';
+      '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="anmCodePinOk">Speichern</button></div></div>';
   }
   // Einladungs-Link (ab 22.1.0): persönlich (für einen Sportler) oder Gruppe (Sportler tragen sich selbst ein)
   if(a.schritt === "link" || a.schritt === "linkcode"){
@@ -297,7 +297,7 @@ function anmeldungHtml(){
       feld("Deine E-Mail-Adresse", "regMail", a.mail || "", "email", ' autocomplete="email" inputmode="email"') +
       '<p class="sub" style="margin-top:-4px">Damit meldest du dich künftig an. Wir schicken dir gleich einen Code. Mit dem Anmelden gelten ' +
       '<button class="btn small link" data-a="datenschutz" style="padding:0">Datenschutz</button> und <button class="btn small link" data-a="impressum" style="padding:0">Impressum</button>.</p>' +
-      '<div class="row" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="regMailOk"' + (a.sendet ? ' disabled' : '') + '>Code schicken</button></div></div>';
+      '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="regMailOk"' + (a.sendet ? ' disabled' : '') + '>Code schicken</button></div></div>';
   }
   if(a.schritt === "regcode"){
     return h + '<div class="card"><p class="sub" style="margin-top:0">Code an <strong style="color:var(--ink)">' + esc(a.mail) + '</strong> geschickt. Schau auch im Spam-Ordner nach.</p>' +
@@ -310,7 +310,7 @@ function anmeldungHtml(){
   if(a.schritt === "mail"){
     return h + '<div class="card"><span class="lbl">Deine E-Mail-Adresse</span><div class="feld"><input type="email" id="anmMailFeld" autocomplete="email" inputmode="email" value="' + esc(a.mail || "") + '" placeholder="name@beispiel.de"></div>' +
       '<p class="sub" style="margin-top:0">Wir schicken dir einen Code. Das klappt nur, wenn die E-Mail an deinem Konto hinterlegt ist.</p>' +
-      '<div class="row" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="anmMailOk"' + (a.sendet ? ' disabled' : '') + '>Code schicken</button></div></div>';
+      '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="anmMailOk"' + (a.sendet ? ' disabled' : '') + '>Code schicken</button></div></div>';
   }
   if(a.schritt === "mailcode"){
     return h + '<div class="card"><span class="lbl">Code aus der E-Mail</span><p class="sub" style="margin-top:0">Gerade an <strong style="color:var(--ink)">' + esc(a.mail) + '</strong> geschickt. Schau auch im Spam-Ordner nach.</p>' +
@@ -319,7 +319,7 @@ function anmeldungHtml(){
       '<div id="anmNeuPinBox"' + (a.neuPin ? "" : " hidden") + '>' + geheimFelder("anmPin1", "anmPin2") +
       '<p class="sub" style="margin-top:-4px">' + geheimRegel(4) + ' Für Werkstatt-Manager und Geschäftsstelle mindestens 8 Zeichen.</p></div>' +
       (GERAET.modus !== "werkstatt" ? '<label class="row" style="gap:8px;font-size:14px;margin-bottom:10px"><input type="checkbox" id="anmBleiben" checked style="width:20px;height:20px"> Auf diesem Gerät angemeldet bleiben</label>' : '') +
-      '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-a="anmZurueck">Zurück</button><button class="btn small link" data-a="anmMailOk">Code neu schicken</button><span class="sp"></span>' +
+      '<div class="row wrapr" style="gap:8px;flex-wrap:wrap"><button class="btn" data-a="anmZurueck">Zurück</button><button class="btn small link" data-a="anmMailOk">Code neu schicken</button><span class="sp"></span>' +
       '<button class="btn primary" data-a="anmMailCodeOk"' + (a.sendet ? ' disabled' : '') + '>Anmelden</button></div></div>';
   }
   return h;
@@ -398,7 +398,7 @@ function mailDialog(){
   if(d.schritt === "mail"){
     h += '<p class="sub" style="margin-top:0">Mit der E-Mail meldest du dich künftig an und bekommst einen Code, wenn du dein Passwort vergisst. Sie ist nur für die Werkstatt-App, keine Werbung.</p>' +
          feld("E-Mail", "mailNeu", d.mail || aktuell || "", "email", ' autocomplete="email" inputmode="email"') +
-         '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="mailSchicken"' + (d.sendet ? ' disabled' : '') + '>Code schicken</button></div>';
+         '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="mailSchicken"' + (d.sendet ? ' disabled' : '') + '>Code schicken</button></div>';
   } else {
     h += '<p class="sub" style="margin-top:0">Code an <strong style="color:var(--ink)">' + esc(d.mail) + '</strong> geschickt. Schau auch im Spam-Ordner nach.</p>' +
          feld("Code aus der E-Mail", "mailCode", "", "text", ' inputmode="numeric" autocomplete="one-time-code" maxlength="8"') +
@@ -594,7 +594,7 @@ function geraetDialog(){
     '<label class="eintrag" style="cursor:pointer"><input type="radio" name="gm" value="werkstatt"' + (GERAET.modus === "werkstatt" ? " checked" : "") + ' style="width:20px;height:20px"><div class="txt"><strong>Werkstatt-Laptop</strong><br><span class="sub">Mehrere tragen sich mit ihrem Passwort ein; beim Buchen fragt die App, wer es macht. Um 23 Uhr werden alle ausgetragen.</span></div></label>' +
     '</div><div class="trenn"><span class="lbl">Standort</span><div class="row" style="gap:8px"><span>' + esc(GERAET.standortName || "—") + '</span><span class="sp"></span><button class="btn small" data-a="anmStandort" data-x="wechseln">ändern</button></div>' +
     '<p class="sub">Den Standort ändern geht nur, wenn niemand eingetragen ist — oder über „Standort wechseln“.</p></div>' +
-    '<div class="row" style="gap:8px;margin-top:10px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="geraetModus">Speichern</button></div>');
+    '<div class="row wrapr" style="gap:8px;margin-top:10px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="geraetModus">Speichern</button></div>');
 }
 
 /* ---------- Konten verwalten (Mehr → Konten) ---------- */
@@ -684,7 +684,7 @@ function standorteVerw(){
   if(standorteCache === "fehler") return '<div class="leer">Konnte nicht geladen werden. <button class="btn small" data-a="geheMehr" data-x="standorte">nochmal</button></div>';
   let h = '<button class="btn primary" data-a="standortNeu" style="margin-bottom:10px">+ Neuer Standort</button>';
   standorteCache.forEach(st => {
-    h += '<div class="card"><div class="row" style="gap:8px"><span class="big" style="flex:1">' + esc(st.name) + '</span><span class="chip grau">' + esc(st.kuerzel) + '</span>' +
+    h += '<div class="card"><div class="row" style="gap:8px"><span class="big" style="flex:1;min-width:0;overflow-wrap:anywhere">' + esc(st.name) + '</span><span class="chip grau">' + esc(st.kuerzel) + '</span>' +
          (st.id === GERAET.standort ? '<span class="chip ok">hier</span>' : st.meine_rolle ? '<button class="btn small" data-a="standortHin" data-x="' + st.id + '">wechseln</button>' : '') + '</div>' +
          '<span class="lbl" style="margin-top:10px">Werkstatt-Manager</span><div class="liste">';
     if(!st.manager.length) h += '<div class="sub">noch keiner</div>';
@@ -889,7 +889,7 @@ function spTicketForm(id){
     h += '<p class="sub">Die Werkstatt schaut es sich an und plant es ein. Bestätigt sie es nicht bis <strong>' + esc(verfallText(t)) + '</strong>, verfällt es — dann bei Bedarf neu melden oder die Werkstatt ansprechen. ' +
          'Bis dahin kannst du Fotos ergänzen oder das Ticket zurückziehen; danach ist es fest eingeplant.</p>';
     if(frei) h += '<div class="feld"><span class="lbl">Fotos ergänzen (' + n + '/' + FOTOS_PRO_TICKET + ')</span><input type="file" id="spFotos" accept="image/*" multiple></div>';
-    h += '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Schließen</button><button class="btn small" data-a="spZurueck" data-x="' + t.id + '">Zurückziehen</button><span class="sp"></span>' +
+    h += '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Schließen</button><button class="btn small" data-a="spZurueck" data-x="' + t.id + '">Zurückziehen</button><span class="sp"></span>' +
          (frei ? '<button class="btn primary" data-a="spFotosOk" data-x="' + t.id + '">Fotos senden</button>' : '') + '</div>';
   } else {
     const alle = schritte(t.id);
@@ -933,7 +933,7 @@ function spProblemForm(radId){
     '<span class="sub">Frühestens übermorgen (' + de(frueh) + '). Für Dringendes bitte die Werkstatt direkt ansprechen.</span></div>' +
     '<div class="feld"><span class="lbl">Fotos (optional)</span><input type="file" id="spFotos" accept="image/*" multiple></div>' +
     '<p class="sub">Beschreib alles, was dir auffällt — nach der Bestätigung durch die Werkstatt lässt sich das Ticket nicht mehr ergänzen.</p>' +
-    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn rot" data-a="spProblemOk" data-x="' + esc(radId) + '">Melden</button></div>');
+    '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn rot" data-a="spProblemOk" data-x="' + esc(radId) + '">Melden</button></div>');
 }
 /** Benachrichtigung „Ticket fertig“ für Sportler (ab 21.13.0) */
 function spPushKarte(){
@@ -1209,7 +1209,7 @@ Object.assign(A, {
     modal('<h3>Passwort ändern</h3>' + feld("Bisheriges Passwort (bzw. PIN)", "pinAlt", "", "password", ' autocomplete="current-password" autocapitalize="off"') +
     geheimFelder("pinNeu1", "pinNeu2") +
     '<p class="sub">' + geheimRegel(s.pin_laenge || 4) + ' Andere Geräte werden dabei abgemeldet.</p>' +
-    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="pinAendernOk">Speichern</button></div>');
+    '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="pinAendernOk">Speichern</button></div>');
   },
   pinAendernOk: async () => {
     const neu = wert("pinNeu1");
@@ -1249,7 +1249,7 @@ Object.assign(A, {
   kontNeu: () => {
     modal('<h3>Neues Konto</h3>' + feld("Name", "knName", "", "text", ' placeholder="bei Sportlern: leer = Name des Sportlers"') +
       rollenAuswahl("kn", ["trainer"], "") +
-      '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
+      '<div class="row wrapr" style="gap:8px;flex-wrap:wrap"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
       '<button class="btn" data-a="kontNeuLink">Per Link einladen</button><button class="btn primary" data-a="kontNeuOk">Einladung erzeugen</button></div>' +
       '<p class="sub" style="margin:8px 0 0">„Per Link einladen“: Die Person öffnet den Link und richtet den Zugang selbst mit ihrer E-Mail ein (eine Rolle, nicht für Sportler).</p>');
   },
@@ -1282,7 +1282,7 @@ Object.assign(A, {
       (rolleFest ? '<p class="sub">Die Rollen eines Werkstatt-Managers ändert nur der Gesamt-Admin.</p>' : rollenAuswahl("kb", l, spName)) +
       '<div class="row" style="gap:8px;margin-bottom:12px;flex-wrap:wrap"><button class="btn" data-a="kontCode" data-x="' + k.id + '">' + (k.pin_gesetzt ? "Passwort zurücksetzen (neuer Code)" : "Neuer Code") + '</button>' +
       '<button class="btn" data-a="kontAktiv" data-x="' + k.id + '">' + (k.aktiv ? "Deaktivieren" : "Aktivieren") + '</button></div>' +
-      '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="kontSpeichern" data-x="' + k.id + '">Speichern</button></div>');
+      '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="kontSpeichern" data-x="' + k.id + '">Speichern</button></div>');
   },
   kontSpeichern: async x => {
     const k = kontenCache.find(y => y.id === Number(x)), n = wert("kbName");
@@ -1335,7 +1335,7 @@ Object.assign(A, {
     feld("Kürzel (2–3 Buchstaben, steht vor jedem Code)", "snKz", "", "text", ' maxlength="3" autocapitalize="characters" placeholder="z. B. HGW"') +
     feld("Name des Werkstatt-Managers (optional)", "snManager", "") +
     '<p class="sub">Das Kürzel steht auf allen Etiketten (HGW-B-101, HGW-BR-01) und lässt sich später nicht mehr ändern. Der neue Standort bekommt die Standard-Kategorien; du selbst hast dort keinen Zugriff.</p>' +
-    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="standortNeuOk">Anlegen</button></div>'),
+    '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="standortNeuOk">Anlegen</button></div>'),
   standortNeuOk: async () => {
     const n = wert("snName"), kz = wert("snKz").toUpperCase(), m = wert("snManager");
     if(!n){ toast("Name fehlt.", true); return; }
@@ -1350,7 +1350,7 @@ Object.assign(A, {
   stManagerNeu: x => {
     const st = (standorteCache || []).find(y => y.id === Number(x)); if(!st) return;
     modal('<h3>Werkstatt-Manager für ' + esc(st.name) + '</h3>' + feld("Name", "smName", "") +
-      '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="stManagerNeuOk" data-x="' + st.id + '">Einladung erzeugen</button></div>');
+      '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="stManagerNeuOk" data-x="' + st.id + '">Einladung erzeugen</button></div>');
   },
   stManagerNeuOk: x => {
     const n = wert("smName"); if(!n){ toast("Name fehlt.", true); return; }

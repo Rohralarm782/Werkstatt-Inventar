@@ -121,7 +121,7 @@ async function verlaufTicket(id){
     h += '</div>';
   }
   h += '<span class="lbl">Fotos</span><div id="vFotos"><p class="sub" style="margin:0">lädt…</p></div>';
-  h += '<div class="row" style="gap:8px;margin-top:12px"><button class="btn" data-a="modalZu">Schließen</button><span class="sp"></span>' +
+  h += '<div class="row wrapr" style="gap:8px;margin-top:12px"><button class="btn" data-a="modalZu">Schließen</button><span class="sp"></span>' +
        (t.rad_id && rad(t.rad_id) ? '<button class="btn small" data-a="verlaufRad" data-x="' + esc(t.rad_id) + '">Zur Rad-Seite</button>' : '') + '</div>';
   modal(h);
   try{
@@ -303,8 +303,8 @@ function detailView(id){
 
   const offen = positionen(t.id).length, fertigMat = schritte(t.id).some(x => x.status === "gebucht");
   h += '<div class="card"><span class="lbl">Abschluss</span><div style="display:grid;gap:8px">';
-  if(!zuBest) h += '<button class="btn primary" data-a="erledigt"' + gesperrt + '>' + (offen ? "Rest erledigt &amp; Ticket schließen" : "Ticket schließen") + '</button>';
-  h += '<div class="row" style="gap:8px">' + (t.status !== "angenommen" && !zuBest ? '<button class="btn" style="flex:1" data-a="annehmen"' + gesperrt + '>Übernehmen</button>' : '<span class="sp"></span>') +
+  if(!zuBest) h += '<button class="btn primary umbruch" data-a="erledigt"' + gesperrt + '>' + (offen ? "Rest erledigt &amp; Ticket schließen" : "Ticket schließen") + '</button>';
+  h += '<div class="row wrapr" style="gap:8px">' + (t.status !== "angenommen" && !zuBest ? '<button class="btn" style="flex:1" data-a="annehmen"' + gesperrt + '>Übernehmen</button>' : '<span class="sp"></span>') +
        '<button class="btn small" data-a="stornieren"' + gesperrt + '>Stornieren</button></div></div>';
   // Geliehenes Rad (ab 22.17.0): Ticket an den Eigentümer abgeben
   const gl = t.rad_id && rad(t.rad_id) && rad(t.rad_id).leihe;
@@ -391,7 +391,7 @@ function schritteKarte(t, gesperrt, zuBest){
   return h + '</div>';
 }
 const SVG_HAKEN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-function zeile(l, r){ return '<div class="row" style="padding:4px 0"><span>' + l + '</span><span class="sp"></span><span class="mono">' + r + '</span></div>'; }
+function zeile(l, r){ return '<div class="row" style="padding:4px 0"><span>' + l + '</span><span class="sp"></span><span class="mono" style="min-width:0;overflow-wrap:anywhere">' + r + '</span></div>'; }
 
 /* ===============================================================
    Neues Ticket
@@ -860,7 +860,7 @@ function fotoKarte(t){
 }
 async function fotoZeigen(id){
   const t = ticket(view.ticket);   // nur offene Tickets stehen in DB.tickets — nur dort darf gelöscht werden
-  modal('<div id="fotoGross"><p class="sub">lädt…</p></div><div class="row" style="gap:8px;margin-top:10px"><button class="btn" data-a="modalZu">Schließen</button><span class="sp"></span>' +
+  modal('<div id="fotoGross"><p class="sub">lädt…</p></div><div class="row wrapr" style="gap:8px;margin-top:10px"><button class="btn" data-a="modalZu">Schließen</button><span class="sp"></span>' +
         (t ? '<button class="btn small" data-a="fotoLoeschen" data-x="' + id + '">Foto löschen</button>' : '') + '</div>');
   try{
     const r = (await rest("/foto?id=eq." + id + "&select=bild,mime,aufgenommen,bearbeiter"))[0];

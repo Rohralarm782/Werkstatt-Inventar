@@ -433,7 +433,7 @@ function rtForm(id){
         '<div class="grid2">' + feld("Name", "rtName", t.name, "text", ' maxlength="30" placeholder="z. B. Mountainbike"') +
         feld("Kürzel (Rad-Nummer)", "rtKuerzel", t.kuerzel, "text", ' maxlength="3" autocapitalize="characters" placeholder="z. B. MT"') + '</div>' +
         '<p class="sub" style="margin-top:-4px">Das Kürzel steht in neuen Rad-Nummern (' + esc(kuerzel()) + '-MT-01). Vorhandene Nummern bleiben.</p>' +
-        '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button>' +
+        '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button>' +
         (id ? '<button class="btn small" data-a="mkLoeschen" data-x="radtyp|' + id + '">Löschen</button>' : '') +
         '<span class="sp"></span><button class="btn primary" data-a="rtSpeichern" data-x="' + (id || "") + '">Speichern</button></div>');
 }
@@ -449,7 +449,7 @@ function mkForm(x){
         Object.keys(MK_TYPEN).map(k => '<option value="' + k + '"' + (m.typ === k ? " selected" : "") + '>' + MK_TYPEN[k] + '</option>').join("") + '</select></div>' +
         feld("Einheit (nur bei Zahl)", "mkEinheit", m.einheit, "text", ' maxlength="10" placeholder="z. B. mm"') + '</div>' +
         (benutzt ? '<p class="sub" style="margin-top:-4px">Schon eingetragen — der Typ bleibt.</p>' : '<p class="sub" style="margin-top:-4px">Auswahl: Werte legst du danach an (z. B. Look Kéo, Shimano SPD-SL).</p>') +
-        '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button>' +
+        '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button>' +
         (id ? '<button class="btn small" data-a="mkLoeschen" data-x="merkmal|' + id + '">Löschen</button>' : '') +
         '<span class="sp"></span><button class="btn primary" data-a="mkSpeichern" data-x="' + esc(x || "") + '">Speichern</button></div>');
 }
@@ -457,7 +457,7 @@ function mkWertForm(id){
   const w = mkWert(id); if(!w) return;
   modal('<h3>Wert bearbeiten</h3><p class="sub" style="margin-top:-6px">' + esc(mkMerkmal(w.merkmal_id).name) + (w.radtyp_id ? ' · nur ' + esc(zielName({ radtyp:w.radtyp_id })) : '') + ' · ' + anzahlText(mkNutzung(w.merkmal_id, w.id), "Eintrag", "Einträge") + '</p>' +
         feld("Wert", "mkWertEdit", w.wert, "text", ' maxlength="40"') +
-        '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button>' +
+        '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button>' +
         '<button class="btn small" data-a="mkLoeschen" data-x="merkmal_wert|' + w.id + '">Löschen</button>' +
         '<button class="btn small" data-a="mkAusblenden" data-x="merkmal_wert|' + w.id + '|' + (mkAus("merkmal_wert", w.id) ? 0 : 1) + '">' + (mkAus("merkmal_wert", w.id) ? "einblenden" : "ausblenden") + '</button>' +
         '<span class="sp"></span><button class="btn primary" data-a="mkWertSpeichern" data-x="' + w.id + '">Speichern</button></div>');
@@ -467,7 +467,7 @@ function tgForm(id){
   modal('<h3>' + (id ? "Tag-Gruppe bearbeiten" : "Eigene Tag-Gruppe") + '</h3>' +
         feld("Name", "tgName", g.name, "text", ' maxlength="30" placeholder="z. B. Saison"') +
         '<p class="sub" style="margin-top:-4px">Übergreifende Tags dieser Gruppe passen zu jeder Kategorie, z. B. Saison → Winter, Trainingslager.</p>' +
-        '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button>' +
+        '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button>' +
         (id ? '<button class="btn small" data-a="mkLoeschen" data-x="tag_gruppe|' + id + '">Löschen</button>' : '') +
         '<span class="sp"></span><button class="btn primary" data-a="tgSpeichern" data-x="' + (id || "") + '">Speichern</button></div>');
 }
@@ -565,7 +565,7 @@ function vgMerkmalVerw(id){
   return h;
 }
 function vgFormular(titel, felder, loeschen, speichern){
-  modal('<h3>' + titel + '</h3>' + felder + '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button>' + (loeschen || '') +
+  modal('<h3>' + titel + '</h3>' + felder + '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button>' + (loeschen || '') +
         '<span class="sp"></span>' + speichern + '</div>');
 }
 /** Vorgabe ändern: danach Vorgaben und Standort-Daten neu laden */

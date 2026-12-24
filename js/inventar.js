@@ -333,7 +333,7 @@ function serieForm(key){
     kaufFeld("eKauf", kaufVerschieden ? "" : (monate[0] ? monate[0] + "-01" : "")) +
     (kaufVerschieden ? '<p class="sub" style="margin:-4px 0 8px">Die Stücke haben verschiedene Kaufdaten. Leer lassen = unverändert.</p>' : '') +
     feld("Notiz", "eNotiz", gleich("notiz")) +
-    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="serieSpeichern" data-x="' + esc(key) + '">Für alle speichern</button></div>');
+    '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="serieSpeichern" data-x="' + esc(key) + '">Für alle speichern</button></div>');
 }
 /* Kaufdatum nur als Monat/Jahr. Gespeichert wird der Monatserste; ein vorhandenes
    genaues Datum bleibt unverändert, solange Monat und Jahr gleich bleiben. */
@@ -369,7 +369,7 @@ function stueckTicketForm(nr, zustand){
   h += '<div class="feld"><span class="lbl">Was ist?</span><textarea id="stProblem" rows="2">' + esc((zustand === "defekt" ? "Defekt: " : "Prüfen: ") + s.typ + (s.marke ? " " + s.marke : "")) + '</textarea></div>';
   if(r) h += '<div class="feld"><span class="lbl">Rad fährt?</span><div class="seg">' + segBtn("stFahrbereit", "ja", "Ja, fährt", "ja") + segBtn("stFahrbereit", "nein", "Nein, steht", "ja") + '</div></div>';
   h += '<p class="sub">Solange das Teil auf „zu prüfen“ steht, lässt sich das Ticket nicht abschließen — erst auf „in Ordnung“ setzen.</p>';
-  h += '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Ohne Ticket</button><span class="sp"></span>' +
+  h += '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Ohne Ticket</button><span class="sp"></span>' +
        '<button class="btn primary" data-a="stueckTicketAnlegen" data-x="' + esc(nr) + '">Ticket anlegen</button></div>';
   modal(h);
   stFahrbereit = true;

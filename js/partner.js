@@ -163,7 +163,7 @@ function leihForm(radId, vor){
   }
   h += feld("Rückgabe gewünscht bis (optional)", "leihWunsch", "", "date") + feld("Notiz (optional)", "leihNotiz", "", "text", ' maxlength="200" placeholder="z. B. für das GC-Wochenende"') +
        '<p class="sub">Der Partner nimmt das Angebot an und sieht das Rad danach in seiner Liste. Weiterverleihen geht nicht.</p>' +
-       '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="leihOk" data-x="' + esc(r.id) + '">Anbieten</button></div>';
+       '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="leihOk" data-x="' + esc(r.id) + '">Anbieten</button></div>';
   modal(h);
 }
 /** Einzelstück ohne Rad verleihen (ab 22.17.0), nur an Partner */
@@ -182,7 +182,7 @@ function leihStueckForm(nr){
   }
   h += feld("Rückgabe gewünscht bis (optional)", "leihWunsch", "", "date") + feld("Notiz (optional)", "leihNotiz", "", "text", ' maxlength="200"') +
        '<p class="sub">Das Stück bleibt in eurer Liste und ist als verliehen markiert. Der Partner nimmt an und meldet später die Rückgabe.</p>' +
-       '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="leihStueckOk" data-x="' + esc(nr) + '">Anbieten</button></div>';
+       '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="leihStueckOk" data-x="' + esc(nr) + '">Anbieten</button></div>';
   modal(h);
 }
 /** Hinweis am Einzelstück (js/inventar.js): verliehen bzw. „Verleihen …“ */
@@ -277,7 +277,7 @@ function ktPartnerForm(ktId){
   h += '<p class="sub" style="margin-top:-6px">Die ' + raeder.length + (raeder.length === 1 ? ' Rad' : ' Räder') + ' von ' + esc(s.name) + ' gehören danach der Partner-Organisation und stehen als Leihe weiter bei euch. Der Partner sieht sie und ihre Tickets.</p>' +
        '<div class="feld"><span class="lbl">Partner-Organisation</span><select id="ktPartner">' + partnerCache.map(p => '<option value="' + p.id + '">' + esc(p.name) + ' (' + esc(p.kuerzel) + ')</option>').join("") + '</select></div>' +
        (raeder.length ? '<p class="sub">' + esc(raeder.map(r => r.id).join(", ")) + '</p>' : '<p class="sub">Dieser Kostenträger hat gerade keine Räder.</p>') +
-       '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
+       '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
        (raeder.length ? '<button class="btn primary" data-a="ktPartnerOk" data-x="' + s.id + '">Räder übergeben</button>' : '') + '</div>';
   modal(h);
 }
@@ -323,7 +323,7 @@ Object.assign(A, {
     const l = leihListe().find(y => y.id === Number(x));
     modal('<h3>Eigentum übertragen?</h3><p class="sub">' + esc(l ? leihRaederText(l) : "") + '</p>' +
           '<p class="sub">Nimmt ' + esc(l ? l.partner : "der Partner") + ' an, gehört alles danach dem Partner: Räder mit den Teilen daran und die Ausrüstungsteile wandern zu ihm, bekommen sein Kürzel und verschwinden bei euch. Der Fahrer wird ausgetragen. Erledigte Tickets und Übergaben bleiben bei euch im Verlauf.</p>' +
-          '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="eigentumAnbietenOk" data-x="' + esc(x) + '">Anbieten</button></div>');
+          '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="eigentumAnbietenOk" data-x="' + esc(x) + '">Anbieten</button></div>');
   },
   eigentumAnbietenOk: x => leihAktion("eigentum_anbieten", { p_leihe:Number(x), p_ja:true }, "Angeboten — der Partner entscheidet"),
   eigentumZurueck: x => leihAktion("eigentum_anbieten", { p_leihe:Number(x), p_ja:false }, "Übertragung zurückgezogen"),
@@ -339,7 +339,7 @@ Object.assign(A, {
     if(st.length <= 1) return leihAktion("leihe_entscheiden", { p_leihe:Number(x), p_annehmen:true, p_standort:GERAET.standort }, "Angenommen — die Räder stehen jetzt unter „Geliehen“");
     modal('<h3>Leihe annehmen</h3><div class="feld"><span class="lbl">Wo steht das Rad?</span><select id="leihStandort">' +
           st.map(s => '<option value="' + s.id + '"' + (s.id === GERAET.standort ? " selected" : "") + '>' + esc(s.name) + '</option>').join("") + '</select></div>' +
-          '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="leihAnnehmenOk" data-x="' + esc(x) + '">Annehmen</button></div>');
+          '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="leihAnnehmenOk" data-x="' + esc(x) + '">Annehmen</button></div>');
   },
   leihAnnehmenOk: x => leihAktion("leihe_entscheiden", { p_leihe:Number(x), p_annehmen:true, p_standort:Number($("leihStandort").value) }, "Angenommen"),
   leihAblehnen: x => { if(confirm("Leihangebot ablehnen?")) leihAktion("leihe_entscheiden", { p_leihe:Number(x), p_annehmen:false, p_standort:null }, "Abgelehnt"); },
@@ -356,7 +356,7 @@ Object.assign(A, {
     const p = x.split("|");
     modal('<h3>Fahrerwechsel anfragen</h3><p class="sub" style="margin-top:-6px">Der Eigentümer entscheidet und trägt den Fahrer ein.</p>' +
           feld("Wer soll das Rad fahren, ab wann?", "fwNotiz", "", "text", ' maxlength="300"') +
-          '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="fwAnfragenOk" data-x="' + esc(x) + '">Anfragen</button></div>');
+          '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="fwAnfragenOk" data-x="' + esc(x) + '">Anfragen</button></div>');
   },
   fwAnfragenOk: x => { const p = x.split("|"); leihAktion("fahrerwechsel_anfragen", { p_leihe:Number(p[0]), p_rad:p.slice(1).join("|"), p_notiz:($("fwNotiz") || {}).value || "" }, "Angefragt"); },
   fwJa: async x => {

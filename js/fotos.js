@@ -251,7 +251,7 @@ function uebForm(art, ziel, id){
   const bereit = (mCache[mSchluessel(ziel, id)] || {}).bereit;
   if(bereit) h += '<div class="feld"><span class="lbl">Fotos (bis ' + M_MAX.uebergabe + ')</span><label class="btn small">+ Fotos wählen<input type="file" accept="image/*" multiple hidden data-c="uebFotos"></label> <span class="sub" id="uebFotoZahl"></span></div>';
   h += '<p class="sub">Das Protokoll lässt sich danach nicht mehr ändern, nur ergänzen.</p>' +
-       '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="uebSpeichern">Speichern</button></div>';
+       '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="uebSpeichern">Speichern</button></div>';
   modal(h);
 }
 

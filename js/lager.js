@@ -11,7 +11,7 @@ function materialView(){
   if(view.artikel && artikel(view.artikel)) return artikelSeite(view.artikel);   // Artikel-Seite (ab 21.14.0)
   view.artikel = null;
   const nb = bestellBedarf().filter(x => x.rest > 0).length;
-  let h = '<h2 class="sec" style="margin-top:4px">Werkstattbedarf</h2><div class="seg" style="margin-bottom:12px">';   // Name ab 22.19.0 (Menü „Bedarf“)
+  let h = '<h2 class="sec" style="margin-top:4px">Werkstattbedarf</h2><div class="seg' + (kleiderOrte().length || view.mat === "kleidung" ? ' zwei' : '') + '" style="margin-bottom:12px">';   // Name ab 22.19.0 (Menü „Bedarf“)
   h += segBtn("mat", "lager", "Lager", view.mat);
   if(kleiderOrte().length || view.mat === "kleidung") h += segBtn("mat", "kleidung", "Bekleidung", view.mat);
   h += segBtn("mat", "bestellen", "Bestellen" + (nb ? " · " + nb : ""), view.mat);
@@ -37,7 +37,7 @@ function lagerView(){
   // Filter (Auswahl, Kategorie, Sortierung) erst nach Antippen von „Filter“.
   let h = kofferZeile();
   const nFilter = (view.matFilter !== "alle" ? 1 : 0) + (view.lKat ? 1 : 0) + (gtAktiv("l") ? 1 : 0) + (sortArt("l") !== "standard" ? 1 : 0);
-  h += '<div class="suchzeile"><input type="search" data-c="suche" placeholder="Artikel, Code, Marke" value="' + esc(view.suche) + '">' + ortWahl() +
+  h += '<div class="suchzeile' + (ortWahl() ? ' mitort' : '') + '"><input type="search" data-c="suche" placeholder="Artikel, Code, Marke" value="' + esc(view.suche) + '">' + ortWahl() +
        '<button class="btn filterknopf' + (nFilter ? ' primary' : '') + '" data-a="lFilterAuf" aria-expanded="' + !!view.lFilterAuf + '">Filter' + (nFilter ? ' · ' + nFilter : '') + '</button></div>';
   const knoepfe = [["alle", "Alle · " + (imOrt ? aktiv.filter(b => amOrt(b, imOrt) !== 0).length : haupt.length)], ["bestellen", "zu bestellen · " + Object.keys(zuBestellen).length], ["reserviert", "reserviert · " + res.length]];
   if(wMat.length || imW) knoepfe.push(["werkstatt", "Werkstattmaterial · " + wMat.length]);
@@ -289,7 +289,7 @@ function formZugang(code){
     '<div class="grid2"><div class="feld"><span class="lbl">Menge (' + esc(a.einheit) + ')</span><input type="number" id="fMenge" min="0" step="any" inputmode="decimal"></div>' +
     '<div class="feld"><span class="lbl">Ort</span>' + ortSelect("fOrt",standardOrt()) + '</div></div>' +
     '<div class="feld"><span class="lbl">Notiz (Lieferant, Rechnung …)</span><input type="text" id="fNotiz"></div>' +
-    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="zugangBuchen" data-x="' + esc(code) + '">Buchen</button></div>');
+    '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="zugangBuchen" data-x="' + esc(code) + '">Buchen</button></div>');
   setTimeout(() => { const e = $("fMenge"); if(e) e.focus(); }, 50);
 }
 function formAusgabe(code){
@@ -303,7 +303,7 @@ function formAusgabe(code){
     '<div class="grid2"><div class="feld"><span class="lbl">Menge (' + esc(a.einheit) + ')</span><input type="number" id="fMenge" value="1" min="0" step="any" inputmode="decimal"></div>' +
     '<div class="feld"><span class="lbl">Aus</span>' + ortSelect("fOrt",standardOrt()) + '</div></div>' +
     '<div class="feld"><span class="lbl">Notiz</span><input type="text" id="fNotiz"></div>' +
-    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="ausgabeBuchen" data-x="' + esc(code) + '">Buchen</button></div>');
+    '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="ausgabeBuchen" data-x="' + esc(code) + '">Buchen</button></div>');
 }
 /** Entnahme ohne Sportler (Werkstattmaterial) — wird nicht berechnet */
 function formEntnahme(code){
@@ -314,7 +314,7 @@ function formEntnahme(code){
     '<div class="grid2"><div class="feld"><span class="lbl">Menge (' + esc(a.einheit) + ')</span><input type="number" id="fMenge" value="1" min="0" step="any" inputmode="decimal"></div>' +
     '<div class="feld"><span class="lbl">Aus</span>' + ortSelect("fOrt",standardOrt()) + '</div></div>' +
     '<div class="feld"><span class="lbl">Notiz</span><input type="text" id="fNotiz"></div>' +
-    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="entnahmeBuchen" data-x="' + esc(code) + '">Buchen</button></div>');
+    '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="entnahmeBuchen" data-x="' + esc(code) + '">Buchen</button></div>');
 }
 function formInventur(code, ort){
   if(hatGroessen(code)) return formGroessen(code, "zaehlen");
@@ -322,7 +322,7 @@ function formInventur(code, ort){
   modal('<h3>Inventur · ' + esc(a.name) + '</h3><p class="sub" style="margin-top:-6px">Gezählten Bestand eintragen — die Differenz wird als Korrektur gebucht.</p>' +
     '<div class="grid2"><div class="feld"><span class="lbl">Ort</span>' + ortSelect("fOrt",o,"invOrt",code) + '</div>' +
     '<div class="feld"><span class="lbl">Gezählt (' + esc(a.einheit) + ')</span><input type="number" id="fMenge" min="0" step="any" inputmode="decimal" placeholder="bisher ' + zahl(b ? amOrt(b, o) : 0) + '"></div></div>' +
-    '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="inventurBuchen" data-x="' + esc(code) + '">Übernehmen</button></div>');
+    '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="inventurBuchen" data-x="' + esc(code) + '">Übernehmen</button></div>');
 }
 function ortSelect(id, wert, dataC, dataX){
   let h = '<select id="' + id + '"' + (dataC ? ' data-c="' + dataC + '" data-x="' + esc(dataX || "") + '"' : '') + '>';
@@ -657,7 +657,7 @@ function formGroessen(code, art, ort){
           '<div class="feld"><span class="lbl">Ort</span><select id="gOrt" data-c="grOrt">' + ortOptionen(ort) + '</select></div><div class="grid2">';
   sp.forEach(x => h += '<div class="feld"><span class="lbl">' + esc(grName(x)) + ' · jetzt ' + zahl(amOrtGr(code, ort, x)) + '</span><input type="number" min="0" step="any" inputmode="decimal" data-gr="' + esc(x) + '"></div>');
   h += '</div>' + (art === "zugang" ? '<div class="feld"><span class="lbl">Notiz (Lieferant, Rechnung …)</span><input type="text" id="gNotiz"></div>' : '') +
-       '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="grSpeichern">' + (art === "zugang" ? "Buchen" : "Übernehmen") + '</button></div>';
+       '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="grSpeichern">' + (art === "zugang" ? "Buchen" : "Übernehmen") + '</button></div>';
   modal(h);
 }
 
@@ -692,7 +692,7 @@ function leihZeichnen(){
   }
   h += '</div><div class="feld"><span class="lbl">Notiz (optional)</span><input type="text" data-c="leihNotiz" value="' + esc(l.notiz) + '" placeholder="z. B. Saison 2027"></div>';
   const n = l.posten.reduce((m, p) => m + p.menge, 0);
-  h += '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
+  h += '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
        '<button class="btn primary" data-a="leihBuchen"' + (n ? '' : ' disabled') + '>' + (n ? zahl(n) + (n === 1 ? ' Teil' : ' Teile') + ' ausleihen' : 'Ausleihen') + '</button></div>';
   modal(h);
 }
@@ -718,7 +718,7 @@ function rueckZeichnen(){
       '<input type="number" min="0" max="' + num(z.menge) + '" step="any" inputmode="decimal" data-rueck="' + i + '" value="' + num(z.menge) + '" style="width:70px" aria-label="Menge zurück"></div>');
     h += '</div><p class="sub" style="margin-top:-4px">Vorgabe: alles zurück. Was behalten wird, auf 0 setzen.</p>';
   }
-  h += '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="rueckBuchen"' + (r.sportler ? '' : ' disabled') + '>Zurückbuchen</button></div>';
+  h += '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="rueckBuchen"' + (r.sportler ? '' : ' disabled') + '>Zurückbuchen</button></div>';
   modal(h);
 }
 
@@ -765,7 +765,7 @@ function postenZeigen(sid){
 function grundAbfragen(titel, text, aktionName, x, knopf){
   modal('<h3>' + titel + '</h3><p class="sub" style="margin-top:-6px">' + text + '</p>' +
         feld("Grund", "sGrund", "", "text", ' placeholder="z. B. falscher Sportler, Menge vertippt"') +
-        '<div class="row" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
+        '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span>' +
         '<button class="btn rot" data-a="' + aktionName + '" data-x="' + esc(x) + '">' + knopf + '</button></div>');
   setTimeout(() => { const e = $("sGrund"); if(e) e.focus(); }, 50);
 }
