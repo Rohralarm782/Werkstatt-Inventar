@@ -257,13 +257,14 @@ function sitzSeite(radId){
   // Montierter Lenker mit Jig-Haken
   const st = sp.lenker[sp.modus];
   h += '<div class="card"><span class="lbl">' + (sp.modus === "tt" ? "Montierter Aufsatz" : "Lenker") + '</span><strong>' + esc(spLenkerName(st, sp.modus)) + '</strong>' +
-       (sp.modus === "bahn" && !st ? '<p class="sub" style="margin:2px 0 6px">Hat noch keine Nummer. Mit Nummer zieht der Vorbau beim Umbau mit.</p>' +
+       (sp.modus === "bahn" && !st ? '<p class="sub" style="margin:2px 0 6px">Hat noch keine Nummer.</p>' +
          (darfS && !sp.lenker.tt && massDa() ? '<button class="btn small" data-a="lenkerNummer" data-x="' + esc(radId) + '">Lenker mit Nummer anlegen</button>' : '') : '') +
        '<label class="sp-jig"><input type="checkbox" data-spjig="1"' + (sp.jig[sp.modus] ? " checked" : "") + aus + '>' +
        '<span><strong>Lenker am Laserjig bestätigt</strong><span class="sub" id="spJigHinweis" style="display:block">' + spJigHinweis() + '</span></span></label></div>';
   // Grafik (bleibt beim Scrollen oben) und Prüf-Hinweise
   h += '<div class="card sp-grafik"><div id="spGrafik">' + spSvg(sp.modus, spEntwurfWerte(), sp.aktiv) + '</div>' +
-       '<p class="sub" style="margin:2px 4px 0;font-size:12px">Die Grafik folgt den Werten. S, E, H wie im UCI-Reglement. Blau = Sitz, Rot = Lenker vorn.</p></div>' +
+       hilfe("Grafik", "Folgt den Werten. S, E, H wie im UCI-Reglement. Blau = Sitz, Rot = Lenker vorn.") +
+       hilfe("Lenker mit Nummer", "Dann zieht der Vorbau beim Umbau mit.") + '</div>' +
        '<div id="spPruef">' + spPruefHtml() + '</div>';
   // Felder
   h += '<div class="card" style="padding-top:4px;padding-bottom:4px">';
@@ -281,11 +282,12 @@ function sitzSeite(radId){
   if(darfS){
     h += '<div class="card"><label class="lbl" for="spNotiz">Notiz</label><textarea id="spNotiz" data-spnotiz="1" rows="2" placeholder="z. B. Sattel 2 mm nach vorn">' + esc(sp.notiz) + '</textarea></div>';
     h += '<div class="row" style="gap:10px;margin-bottom:6px"><button class="btn" data-a="spVerwerfen">Verwerfen</button><button class="btn rot" style="flex:1" data-a="spSpeichern">Speichern</button></div>';
-    h += '<p class="sub" style="margin:0 0 12px">Speichern legt eine neue Einstellung mit Datum und Namen an; ältere bleiben im Verlauf.</p>';
+    hilfe("Speichern", "Legt eine neue Einstellung mit Datum und Namen an. Ältere bleiben im Verlauf.");
   } else if(offline){
     h += '<p class="sub">Offline — Änderungen sind erst mit Netz möglich.</p>';
   }
   h += spVerlaufKarte(radId);
+  hilfe("Verlauf", "Geänderte Werte sind rot, der vorherige Wert steht in Klammern.");
   setTimeout(spFelderFaerben, 0);
   return h;
 }
@@ -431,7 +433,7 @@ function spVerlaufKarte(radId){
   if(v === undefined || v === "laedt") return h + '<p class="sub" style="margin:0">lädt…</p></div>';
   if(v === "fehler") return h + '<p class="sub" style="margin:0">Verlauf konnte nicht geladen werden.</p></div>';
   if(!v.length) return h + '<p class="sub" style="margin:0">Noch keine Einstellungen gespeichert.</p></div>';
-  h += '<p class="sub" style="margin:-2px 0 6px">Geänderte Werte rot, der vorherige Wert in Klammern.</p><div class="liste">';
+  h += '<div class="liste">';
   v.forEach((z, i) => {
     // Vergleich: Sattel mit der Zeile davor, Lenker mit der Zeile davor für denselben Lenker
     const vorS = v[i + 1] || null, vorL = v.slice(i + 1).find(x => x.art === z.art && (x.stueck_nummer || "") === (z.stueck_nummer || "")) || null;

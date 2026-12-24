@@ -14,24 +14,27 @@ function boardView(){
   const alle = offeneTickets();
 
   let h = tourKarte() +   // Einrichtung (ab 22.18.0, js/tour.js)
-          '<div class="row" style="gap:8px;margin-bottom:12px"><button class="btn primary" style="flex:1" data-a="tab" data-x="neu">+ Neues Ticket</button>' +
+          // Kopf in zwei Zeilen (ab 22.27.5): Neues Ticket · Alle/Ich, darunter Suche · Verlauf
+          '<div class="ticketkopf"><button class="btn primary" data-a="tab" data-x="neu">+ Neues Ticket</button><div class="seg">' +
+          segBtn("filter", "offen", "Alle · " + alle.length, view.filter) +
+          segBtn("filter", "ich",   "Ich · " + alle.filter(meins).length, view.filter) +
+          '</div></div><div class="suchzeile"><input type="search" data-c="suche" placeholder="Fahrer, Rad, Problem, Schritt" value="' + esc(view.suche) + '">' +
           '<button class="btn" data-a="filter" data-x="verlauf">Verlauf</button></div>';
-  h += '<div class="seg" style="margin-bottom:10px">';
-  h += segBtn("filter", "offen", "Alle · " + alle.length, view.filter);
-  h += segBtn("filter", "ich",   "Ich · " + alle.filter(meins).length, view.filter);
-  h += '</div><div class="feld"><input type="search" data-c="suche" placeholder="Fahrer, Rad, Problem, Schritt" value="' + esc(view.suche) + '"></div>';
 
   const anMich = alle.filter(anfrageAnMich).length;   // ab 22.15.0
   if(anMich && view.filter !== "ich") h += '<div class="card" style="border-color:var(--warn);padding:10px 14px;margin-bottom:8px"><div class="row"><span style="flex:1"><strong style="color:var(--warn)">' +
        (anMich === 1 ? '1 Ticket wartet' : anMich + ' Tickets warten') + ' auf deine Annahme</strong></span><button class="btn small" data-a="filter" data-x="ich">ansehen</button></div></div>';
   volleTage().forEach(x => h += '<div class="card" style="border-color:var(--warn);padding:10px 14px;margin-bottom:8px"><strong style="color:var(--warn)">Tag zu voll</strong> — ' + esc(volleTageText(x)) + '</div>');
   const summe = liste.reduce((m, t) => { const x = schaetzung(positionen(t.id)); return m + (x ? x.min : 0); }, 0);
-  if(summe) h += '<p class="sub" style="margin:0 0 4px">Noch offene Arbeit in dieser Auswahl: <strong>' + dauerText(summe) + '</strong> (nur Schritte mit Arbeitszeit)</p>';
+  if(summe) h += '<p class="sub" style="margin:0 0 4px">Offene Arbeit: <strong>' + dauerText(summe) + '</strong></p>';
   // Eine Liste für alles (Rad steht, fahrbereit, allgemein) — stehende Räder bleiben rot markiert.
   const sortiertListe = sortiert(liste);
   h += sortiertListe.length ? sortiertListe.map(t => ticketKarte(t, !t.fahrbereit)).join("")
      : '<div class="leer">' + (view.suche ? "Nichts gefunden." : view.filter === "ich" ? "Du hast nichts übernommen." : "Nichts offen.") + '</div>';
-  h += '<p class="sub" style="margin-top:14px">Reihenfolge: „Sofort“ oben, dann nach „soll fertig“, bei gleichem Termin längere Arbeit zuerst. Rot = Rad steht. Puffer = Tage bis „soll fertig“ − Beschaffungszeit; am Soll-fertig-Tag kann noch gearbeitet werden. Ist für einen Tag zu viel Arbeit geplant, warnt die App 2 Tage vorher.</p>';
+  hilfe("Reihenfolge", "„Sofort“ steht oben, dann nach „soll fertig“. Bei gleichem Termin kommt die längere Arbeit zuerst. Rot = Rad steht.");
+  hilfe("Puffer", "Tage bis „soll fertig“ minus Beschaffungszeit. Am Soll-fertig-Tag kann noch gearbeitet werden.");
+  hilfe("Tag zu voll", "Ist für einen Tag zu viel Arbeit geplant, warnt die App 2 Tage vorher.");
+  hilfe("Offene Arbeit", "Zählt nur Schritte mit eingetragener Arbeitszeit.");
   return h;
 }
 /* ---------------------------------------------------------------
@@ -121,7 +124,7 @@ async function verlaufTicket(id){
     h += '</div>';
   }
   h += '<span class="lbl">Fotos</span><div id="vFotos"><p class="sub" style="margin:0">lädt…</p></div>';
-  h += '<div class="row" style="gap:8px;margin-top:12px"><button class="btn" data-a="modalZu">Schließen</button><span class="sp"></span>' +
+  h += '<div class="row wrapr" style="gap:8px;margin-top:12px"><button class="btn" data-a="modalZu">Schließen</button><span class="sp"></span>' +
        (t.rad_id && rad(t.rad_id) ? '<button class="btn small" data-a="verlaufRad" data-x="' + esc(t.rad_id) + '">Zur Rad-Seite</button>' : '') + '</div>';
   modal(h);
   try{
@@ -225,7 +228,7 @@ function detailView(id){
   const p = pufferText(t), b = beschaffung(t), bw = beschaffungWerktage(t), pr = pruefOffen(t);
   const gesperrt = offline ? " disabled" : "";
 
-  let h = '<button class="btn small" data-a="zurueck" style="margin-bottom:10px">← Alle Tickets</button>';
+  let h = '<button class="btn small" data-a="zurueck" style="margin-bottom:8px">← Alle Tickets</button>';
   h += '<div class="card"><div class="row wrapr"><span class="big" style="font-size:26px">' + esc(wer(t)) + '</span>';
   h += '<span class="sub">' + esc(ticketObjekt(t)) + ' · ' + tnr(t.id) + '</span><span class="sp"></span>';
   h += (!t.rad_id ? '' : t.fahrbereit ? '<span class="chip ok">fahrbereit</span>' : '<span class="chip alarm">Rad steht</span>') + '</div>';
@@ -234,21 +237,40 @@ function detailView(id){
   h += '<p class="sub" style="margin:6px 0 0">Angelegt ' + deLang(t.angelegt) + (t.angelegt_von ? ' von ' + esc(t.angelegt_von) : '') +
        (t.uebernommen_von ? ' · übernommen von ' + esc(t.uebernommen_von) : '') + (t.anlass ? ' · ' + esc(t.anlass) : '') + '</p></div>';
 
-  h += anhKarte(t, gesperrt);   // Defekt-Anhänger (ab 22.8.0)
-  h += anfrageKarte(t, gesperrt);   // An den Zuständigen geben (ab 22.15.0)
+  // Reihenfolge ab 22.27.5: Schritte und Abschluss direkt unter dem Problem. Nur eine Anfrage
+  // an mich steht noch davor, sonst folgen „An jemanden geben“ und Defekt-Anhänger weiter unten.
+  const anMich = anfrageAnMich(t);
+  if(anMich) h += anfrageKarte(t, gesperrt);
 
   // Vom Sportler gemeldet (ab 21.13.0): erst Schritte mit Zeit (und Teile) eintragen, dann bestätigen
   const zuBest = unbestaetigt(t);
   if(zuBest){
     const kann = hatZeitSchritt(t.id);
     h += '<div class="card" style="border-color:var(--warn)"><strong style="color:var(--warn)">Zu bestätigen bis ' + esc(verfallText(t)) + '</strong>' +
-         '<p class="sub" style="margin:6px 0 10px">Vom Sportler gemeldet. Teile reservieren und mindestens einen Schritt mit Arbeitszeit eintragen, Termin prüfen, dann bestätigen. ' +
-         'Erst danach lässt es sich übernehmen und abhaken. Ohne Bestätigung wird es nach ' + BESTAETIGEN_TAGE + ' Tagen automatisch storniert.</p>' +
+         '<p class="sub" style="margin:6px 0 10px">Vom Sportler gemeldet. Ohne Bestätigung nach ' + BESTAETIGEN_TAGE + ' Tagen automatisch storniert.</p>' +
+          hilfe("Bestätigen", "Teile reservieren, mindestens einen Schritt mit Arbeitszeit eintragen, Termin prüfen, dann bestätigen. Erst danach lässt sich das Ticket übernehmen und abhaken.") +
          '<button class="btn primary voll" data-a="bestaetigen"' + (kann ? gesperrt : ' disabled') + '>Bestätigen</button>' +
          (kann ? '' : '<p class="sub" style="margin:6px 0 0">Noch kein Schritt mit Arbeitszeit.</p>') + '</div>';
   }
 
   h += schritteKarte(t, gesperrt, zuBest);
+
+  const offen = positionen(t.id).length, fertigMat = schritte(t.id).some(x => x.status === "gebucht");
+  h += '<div class="card"><span class="lbl">Abschluss</span><div style="display:grid;gap:8px">';
+  if(!zuBest) h += '<button class="btn primary umbruch" data-a="erledigt"' + gesperrt + '>' + (offen ? "Rest erledigt &amp; Ticket schließen" : "Ticket schließen") + '</button>';
+  h += '<div class="row wrapr" style="gap:8px">' + (t.status !== "angenommen" && !zuBest ? '<button class="btn" style="flex:1" data-a="annehmen"' + gesperrt + '>Übernehmen</button>' : '<span class="sp"></span>') +
+       '<button class="btn small" data-a="stornieren"' + gesperrt + '>Stornieren</button></div></div>';
+  // Geliehenes Rad (ab 22.17.0): Ticket an den Eigentümer abgeben
+  const gl = t.rad_id && rad(t.rad_id) && rad(t.rad_id).leihe;
+  if(gl && gl.richtung === "geliehen" && !offline)
+    h += '<button class="btn small" style="margin-top:8px" data-a="anEigentuemer">An ' + esc(gl.partner_name) + ' abgeben …</button>';
+  if(offen && !zuBest) hilfe("Ticket schließen", "Bucht alle noch offenen Schritte auf einmal.");
+  if(fertigMat) hilfe("Stornieren", "Gibt nur die offenen Schritte frei. Abgehaktes Material bleibt gebucht.");
+  h += '</div>';
+
+  if(!anMich) h += anfrageKarte(t, gesperrt);   // An den Zuständigen geben (ab 22.15.0)
+  h += anhKarte(t, gesperrt);   // Defekt-Anhänger (ab 22.8.0)
+
   h += '<div class="card"><span class="lbl">Priorität</span>';
   if(t.naechstmoeglich){
     h += '<p style="margin:0"><strong style="color:var(--sprint)">Nächstmöglich</strong> — steht ganz oben in seiner Gruppe.</p>';
@@ -301,18 +323,6 @@ function detailView(id){
   }
   h += '</div>';
 
-  const offen = positionen(t.id).length, fertigMat = schritte(t.id).some(x => x.status === "gebucht");
-  h += '<div class="card"><span class="lbl">Abschluss</span><div style="display:grid;gap:8px">';
-  if(!zuBest) h += '<button class="btn primary" data-a="erledigt"' + gesperrt + '>' + (offen ? "Rest erledigt &amp; Ticket schließen" : "Ticket schließen") + '</button>';
-  h += '<div class="row" style="gap:8px">' + (t.status !== "angenommen" && !zuBest ? '<button class="btn" style="flex:1" data-a="annehmen"' + gesperrt + '>Übernehmen</button>' : '<span class="sp"></span>') +
-       '<button class="btn small" data-a="stornieren"' + gesperrt + '>Stornieren</button></div></div>';
-  // Geliehenes Rad (ab 22.17.0): Ticket an den Eigentümer abgeben
-  const gl = t.rad_id && rad(t.rad_id) && rad(t.rad_id).leihe;
-  if(gl && gl.richtung === "geliehen" && !offline)
-    h += '<button class="btn small" style="margin-top:8px" data-a="anEigentuemer">An ' + esc(gl.partner_name) + ' abgeben …</button>';
-  if(offen && !zuBest) h += '<p class="sub" style="margin:8px 0 0">Schließen bucht alle noch offenen Schritte auf einmal.</p>';
-  if(fertigMat) h += '<p class="sub" style="margin:4px 0 0">Stornieren gibt nur die offenen Schritte frei — abgehaktes Material bleibt gebucht.</p>';
-  h += '</div>';
   return h;
 }
 /** Einzelstücke an ein offenes Ticket nachtragen: Suche + Liste, Serien als eine Zeile. */
@@ -352,7 +362,7 @@ function schritteKarte(t, gesperrt, zuBest){
   let h = '<div class="card"><div class="row"><span class="lbl" style="margin:0;flex:1">Arbeitsschritte · Material aus ' + esc(t.arbeitsort) + '</span>' +
           (alle.length ? '<strong style="font-size:14px">' + fertig.length + ' von ' + alle.length + '</strong>' : '') + '</div>';
   if(alle.length) h += '<div class="fortschritt"><div style="width:' + Math.round(100 * fertig.length / alle.length) + '%"></div></div>';
-  else h += '<p class="sub" style="margin:6px 0 8px">Noch keine Schritte. Teil wählen oder einen Schritt ohne Material eintragen.</p>';
+  else h += '<p class="sub" style="margin:6px 0 8px">Noch keine Schritte.</p>';
   alle.forEach(p => {
     const a = p.code ? artikel(p.code) : null, ok = schrittFertig(p);
     const dauer = a ? num(a.dauer_min) * num(p.menge) : num(p.dauer_min);
@@ -387,11 +397,11 @@ function schritteKarte(t, gesperrt, zuBest){
        '<button class="btn small" data-a="schrittText"' + gesperrt + '>+</button></div></div>';
   const sch = schaetzung(positionen(t.id));
   if(sch) h += '<p class="sub" style="margin:8px 0 0">Noch offen: <strong>' + schaetzText(sch) + '</strong></p>';
-  if(alle.length) h += '<p class="sub" style="margin:4px 0 0">Abhaken bucht das Material sofort — das Ticket bleibt offen. Grüner Haken antippen = wieder öffnen.</p>';
+  if(alle.length) hilfe("Abhaken", "Bucht das Material sofort, das Ticket bleibt offen. Grünen Haken antippen = wieder öffnen.");
   return h + '</div>';
 }
 const SVG_HAKEN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-function zeile(l, r){ return '<div class="row" style="padding:4px 0"><span>' + l + '</span><span class="sp"></span><span class="mono">' + r + '</span></div>'; }
+function zeile(l, r){ return '<div class="row" style="padding:4px 0"><span>' + l + '</span><span class="sp"></span><span class="mono" style="min-width:0;overflow-wrap:anywhere">' + r + '</span></div>'; }
 
 /* ===============================================================
    Neues Ticket
@@ -401,14 +411,14 @@ function neuView(){
   if(!neu) neuStart();
   if(!neu.art) neu.art = "rad";
   const allg = neu.art === "allgemein";
-  let h = '<button class="btn small" data-a="tab" data-x="tickets" style="margin-bottom:10px">← Alle Tickets</button>';
+  let h = '<button class="btn small zurueck" data-a="tab" data-x="tickets">← Alle Tickets</button>';
   h += '<h2 class="sec" style="margin-top:0">Neues Ticket</h2><div class="card">';
   if(!Array.isArray(neu.stuecke)) neu.stuecke = [];
   if(neu.wahlSuche === undefined) neu.wahlSuche = "";
   // 1. Worum geht es: Rad/Material oder allgemein (ohne Rad, z. B. Werkstatt aufräumen)
   h += '<div class="feld"><span class="lbl">Worum geht es?</span><div class="seg">' +
        segBtn("nArt", "rad", "Rad / Ausrüstung", neu.art) + segBtn("nArt", "allgemein", "Allgemein", neu.art) + '</div></div>';
-  if(allg) h += '<p class="sub" style="margin:-4px 0 12px">Für Aufgaben ohne Rad oder Ausrüstungsteil — z. B. Werkstatt aufräumen, Koffer packen, Bestellung einräumen.</p>';
+  if(allg) hilfe("Allgemein", "Für Aufgaben ohne Rad oder Ausrüstungsteil, z. B. Werkstatt aufräumen oder Koffer packen.");
   else h += '<div class="feld">' + wahlFeld() + '</div>';
   // 2. Was ist los
   h += '<div class="feld"><span class="lbl">' + (allg ? 'Was ist zu tun?' : 'Was ist passiert?') + '</span><textarea data-c="nProblem" placeholder="' +
@@ -571,7 +581,7 @@ function wahlListe(){
       if(offen) h += wahlSerien(kats[k]);
     });
   }
-  if(!neu.rad) h += '<p class="sub wahl-tipp">Teile an einem Rad: erst das Rad wählen. Nummer tippen oder scannen findet jedes Teil.</p>';
+  if(!neu.rad) hilfe("Teil finden", "Teile an einem Rad: erst das Rad wählen. Nummer tippen oder scannen findet jedes Teil.");
   return h;
 }
 /** Einzelstücke nach Serie gebündelt: eine Zeile je Serie, Nummern als Knöpfe. */
@@ -677,7 +687,7 @@ function anfrageKarte(t, gesperrt){
     h += '<div class="row" style="gap:8px"><select id="tAnfrageAn" style="flex:1">';
     l.forEach(k => h += '<option value="' + k.id + '"' + (k.id === z ? ' selected' : '') + '>' + esc(k.name) + (k.id === z ? ' (zuständig)' : '') + '</option>');
     h += '</select><button class="btn" data-a="anfrageStellen"' + gesperrt + '>Fragen</button></div>' +
-         '<p class="sub" style="margin:6px 0 0">Muss erst annehmen; bis dahin bleibt das Ticket offen.</p>';
+         '<p class="sub" style="margin:6px 0 0">Muss erst annehmen.</p>';
   }
   return h + '</div>';
 }
@@ -860,7 +870,7 @@ function fotoKarte(t){
 }
 async function fotoZeigen(id){
   const t = ticket(view.ticket);   // nur offene Tickets stehen in DB.tickets — nur dort darf gelöscht werden
-  modal('<div id="fotoGross"><p class="sub">lädt…</p></div><div class="row" style="gap:8px;margin-top:10px"><button class="btn" data-a="modalZu">Schließen</button><span class="sp"></span>' +
+  modal('<div id="fotoGross"><p class="sub">lädt…</p></div><div class="row wrapr" style="gap:8px;margin-top:10px"><button class="btn" data-a="modalZu">Schließen</button><span class="sp"></span>' +
         (t ? '<button class="btn small" data-a="fotoLoeschen" data-x="' + id + '">Foto löschen</button>' : '') + '</div>');
   try{
     const r = (await rest("/foto?id=eq." + id + "&select=bild,mime,aufgenommen,bearbeiter"))[0];
