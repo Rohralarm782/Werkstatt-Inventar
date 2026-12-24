@@ -4,8 +4,8 @@
    für alle Räder und die losen Vorbauten.
    Die Maße stehen als Merkmale am Rad (Vorgaben „Vorbau“, „Kettenblatt“, „Ritzel“).
    Hängt ein nummeriertes Teil am Rad (z. B. SN-KB-56-01), zählt dessen Größe.
-   Der Vorbau gehört zum Lenker (ab 22.25.0): am TT-Lenker und an nummerierten Lenkern
-   steht er am Ausrüstungsteil, am Rad der des Standard-Lenkers (Sprint/Massenstart).
+   Der Vorbau steht am Lenker: Jeder Lenker ist ein Ausrüstungsteil mit Nummer (ab 22.27.0).
+   Ohne nummerierten Lenker zählt die Länge aus der Sitzposition.
    Lose Teile: Ausrüstung und Artikel, erkannt am Merkmal oder am Namen.
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
@@ -15,7 +15,7 @@ const MASS_TEILE = [
   { name:"Kettenblatt", einheit:"Zähne", von:20, bis:120, wort:/(^|[^a-zäöüß])kettenbl(att|ätter)($|[^a-zäöüß])/i, zusatz:"Zähnezahl", suche:/^(kettenbl(att|ätter|aetter)|kb)$/ },
   { name:"Ritzel",      einheit:"Zähne", von:9,  bis:60,  wort:/(^|[^a-zäöüß])ritzel($|[^a-zäöüß])/i,             zusatz:"Zähnezahl", suche:/^(ritzel|rz)$/ }
 ];
-function massTeil(name){ return MASS_TEILE.find(t => t.name === name.replace(" TT", "")) || null; }   // auch „Vorbau TT“
+function massTeil(name){ return MASS_TEILE.find(t => t.name === name) || null; }
 /** Vorgabe-Merkmal zu einem Maß (null vor Migration 22.24.0) */
 function massMerkmal(name){ return mkDa() ? DB.mk.merkmale.find(m => istVorgabe(m) && m.name === name) || null : null; }
 function massDa(){ return !!massMerkmal("Vorbau"); }
@@ -57,51 +57,44 @@ function massVonTeil(t, x, art){
   const zahlen = Array.from(new Set((((name || "") + " " + (x.detail || "")).match(/\d+(?:[.,]\d+)?/g) || []).filter(y => /^\d+$/.test(y)).map(Number))).filter(n => n >= t.von && n <= t.bis);
   return zahlen.length === 1 ? zahlen[0] : null;
 }
-/** Vorbaulänge eines Lenkers: stueckNr = nummerierter Lenker, null = Standard-Lenker des Rads.
-    Zahl, null = nicht eingetragen, undefined = wird hier nicht geführt (dann zählt nur die Sitzposition). */
-function vorbauWert(r, stueckNr){
-  const m = massMerkmal("Vorbau"), o = stueckNr ? (DB.stueck || []).find(s => s.nummer === stueckNr) : r;
-  if(!m || !o || !o.merkmale) return undefined;
-  if(o.merkmale[m.id] != null) return num(o.merkmale[m.id]);
-  return mkZiele(stueckNr ? zielKat(stueckKategorie(stueckNr)) : zielRad(r.typ)).some(z => z.merkmal_id === m.id) ? null : undefined;
+/** Vorbaulänge eines nummerierten Lenkers: Zahl, null = nicht eingetragen,
+    undefined = wird hier nicht geführt (dann zählt nur die Sitzposition). */
+function vorbauWert(stueckNr){
+  const m = massMerkmal("Vorbau"), s = (DB.stueck || []).find(x => x.nummer === stueckNr);
+  if(!m || !s || !s.merkmale) return undefined;
+  if(s.merkmale[m.id] != null) return num(s.merkmale[m.id]);
+  return mkZiele(zielKat(stueckKategorie(stueckNr))).some(z => z.merkmal_id === m.id) ? null : undefined;
 }
-/** Vorbaulängen am Rad: { normal, tt, l } — l = montierte nummerierte Lenker (siehe spLenker) */
+/** Vorbau am Rad: { lenker, mass } — lenker: montierter nummerierter Lenker (TT vor normal) oder null,
+    dann kommt die Länge aus der Sitzposition des „Standard-Lenkers“. */
 function massVorbau(r){
-  const l = spLenker(r.id), w = nr => { const v = vorbauWert(r, nr); return v === undefined ? null : v; };
-  return { l, normal:w(l.bahn ? l.bahn.nummer : null), tt:l.tt ? w(l.tt.nummer) : null };
+  const l = spLenker(r.id), s = l.tt || l.bahn;
+  if(s) return { lenker:s, mass:vorbauWert(s.nummer) || null };
+  const z = (DB.sitzpos || []).filter(x => x.rad_id === r.id && x.art === "bahn" && !x.stueck_nummer).reduce((m, x) => !m || x.id > m.id ? x : m, null);
+  return { lenker:null, mass:z && z.vorbau ? num(z.vorbau) : null };
 }
-/** So heißt der normale Lenker neben dem TT-Lenker */
-function massNormal(r){ return r.typ === "Bahn" ? "Sprint" : "Standard"; }
-/** Vorbau für Kurztexte am Rad: „Vorbau 100 mm (Sprint)“, „Vorbau 80 mm (TT)“ */
-function massVorbauTexte(r){
-  const v = massVorbau(r), o = [];
-  if(v.normal !== null) o.push(zahl(v.normal) + " mm" + (v.l.tt ? " (" + massNormal(r) + ")" : ""));
-  if(v.tt !== null) o.push(zahl(v.tt) + " mm (TT)");
-  return o;
-}
+/** So heißt ein Lenker in Listen: „TT-Lenker C-201“ */
+function massLenkerName(s){ return (spLenkerArt(s) === "tt" ? "TT-Lenker " : (s.typ || "Lenker") + " ") + s.nummer; }
 /** Maß am Rad: { mass, stueck } — ein montiertes nummeriertes Teil geht vor der Angabe am Rad. */
 function massAmRad(t, r){
   if(t.name === "Vorbau"){
-    // Es zählt der montierte Lenker: TT vor normal
-    const v = massVorbau(r), n = v.l.tt ? v.tt : v.normal;
-    if(v.l.tt || v.l.bahn || n !== null) return { mass:n, stueck:n === null ? null : v.l.tt || v.l.bahn };
+    const v = massVorbau(r);
+    if(v.lenker || v.mass !== null) return { mass:v.mass, stueck:v.mass === null ? null : v.lenker };
   }
   for(const s of stueckAm(r.id)){ const n = massVonTeil(t, s, "stueck"); if(n !== null) return { mass:n, stueck:s }; }
   const m = massMerkmal(t.name), v = m && r.merkmale ? r.merkmale[m.id] : null;
   return { mass:v == null ? null : num(v), stueck:null };
 }
 /** Wird dieses Maß an diesem Rad abgefragt (Radtyp, nicht ausgeblendet)? */
-function massGilt(t, r){ const m = massMerkmal(t.name); return !!m && mkZiele(zielRad(r.typ)).some(z => z.merkmal_id === m.id); }
+function massGilt(t, r){ const m = massMerkmal(t.name); return !!m && t.name === "Vorbau" || !!m && mkZiele(zielRad(r.typ)).some(z => z.merkmal_id === m.id); }
 function massGeliehen(r){ return !!(r.leihe && r.leihe.richtung === "geliehen"); }
-/** Alles zu einem Teil: { raeder:[{r, mass, stueck}], abgebaut:[{r, mass}], frei:[{mass, n, text, a, x}], vergeben:[{s, mass}], fehlt } */
+/** Alles zu einem Teil: { raeder:[{r, mass, stueck}], frei:[{mass, n, text, a, x}], vergeben:[{s, mass}], fehlt } */
 function massListe(t){
-  const e = { raeder:[], abgebaut:[], frei:[], vergeben:[], fehlt:0 };
+  const e = { raeder:[], frei:[], vergeben:[], fehlt:0 };
   (DB.raeder || []).forEach(r => {
     const x = massAmRad(t, r);
     if(x.mass !== null) e.raeder.push({ r, mass:x.mass, stueck:x.stueck });
     else if(r.aktiv && !massGeliehen(r) && massGilt(t, r)) e.fehlt++;
-    // TT-Lenker dran: der Vorbau des normalen Lenkers gehört zum Rad, ist aber gerade nicht montiert
-    if(t.name === "Vorbau"){ const v = massVorbau(r); if(v.l.tt && v.normal !== null) e.abgebaut.push({ r, mass:v.normal }); }
   });
   (DB.stueck || []).forEach(s => {
     if(s.rad_id || s.ort === "ausgemustert") return;
@@ -124,7 +117,7 @@ function massListe(t){
 function massRadZeile(z){
   const r = z.r, steht = (DB.tickets || []).some(t => t.rad_id === r.id && !t.fahrbereit), fahrer = r.fahrer || (r.leihe && r.leihe.fahrer);
   return '<button class="zeile-btn" data-a="radAuf" data-x="' + esc(r.id) + '"><span class="txt"><span class="titel">' + esc(fahrer || "ohne Fahrer") + '</span><span class="sub">' +
-         esc([r.id, r.bezeichnung, r.typ, z.stueck ? (spHatTag(z.stueck.nummer, "tt-lenker") ? "TT-Lenker " : "") + z.stueck.nummer : z.zusatz, massGeliehen(r) ? "geliehen von " + r.leihe.partner : ""].filter(Boolean).join(" · ")) + '</span></span>' +
+         esc([r.id, r.bezeichnung, r.typ, z.stueck ? (spLenkerArt(z.stueck) ? massLenkerName(z.stueck) : z.stueck.nummer) : "", massGeliehen(r) ? "geliehen von " + r.leihe.partner : ""].filter(Boolean).join(" · ")) + '</span></span>' +
          (!r.aktiv ? '<span class="chip grau">inaktiv</span>' : steht ? '<span class="chip alarm">steht</span>' : '<span class="chip ok">fährt</span>') + SVG_PFEIL + '</button>';
 }
 /** Ergebnis der Suche nach Maß; ersetzt unter dem Suchfeld die normale Liste. */
@@ -133,7 +126,7 @@ function massErgebnis(s){
   const g = n => groessen[n] = groessen[n] || { rad:0, frei:0 };
   l.raeder.forEach(x => g(x.mass).rad++);
   l.frei.forEach(x => g(x.mass).frei += x.n);
-  l.vergeben.concat(l.abgebaut).forEach(x => g(x.mass));
+  l.vergeben.forEach(x => g(x.mass));
   const alle = Object.keys(groessen).map(Number).sort((a, b) => a - b);
   let h = "";
   if(s.mass === null){
@@ -157,9 +150,6 @@ function massErgebnis(s){
   raeder.sort((a, b) => (a.r.fahrer ? 1 : 0) - (b.r.fahrer ? 1 : 0) || natSort(a.r.fahrer || a.r.id, b.r.fahrer || b.r.id));
   h += '<div class="card" style="padding-bottom:2px"><span class="lbl">Verbaut an · ' + raeder.length + '</span>' +
        (raeder.length ? raeder.map(massRadZeile).join("") : '<p class="sub" style="margin:0 0 12px">An keinem Rad eingetragen.</p>') + '</div>';
-  const ab = l.abgebaut.filter(x => x.mass === s.mass);
-  if(ab.length) h += '<div class="card" style="padding-bottom:2px"><span class="lbl">Gerade abgebaut · ' + ab.length + '</span><p class="sub" style="margin:0 0 6px">Gehört zu diesen Rädern, dort ist im Moment der TT-Lenker montiert.</p>' +
-       ab.map(x => massRadZeile({ r:x.r, zusatz:massNormal(x.r) + "-Lenker" })).join("") + '</div>';
   if(vergeben.length) h += '<div class="card" style="padding-bottom:2px"><span class="lbl">Nicht frei · ' + vergeben.length + '</span>' +
        vergeben.map(({ s:x }) => '<button class="zeile-btn" data-a="teilZeigen" data-x="' + esc(x.nummer) + '"><span class="txt"><span class="titel">' + esc(x.nummer) + '</span><span class="sub">' +
          esc([x.typ, stueckOrtText(x)].filter(Boolean).join(" · ")) + '</span></span>' +
@@ -184,12 +174,12 @@ let massMerk = null;  // letzte Suche nach Maß { q, rt }, für „zurück“ vo
 /** Beim Zurückgehen in die Liste: der Suchtext von vorher, wenn dort nach einem Maß gesucht war. */
 function massZurueck(){ return massMerk && view.tab === "raeder" && !view.rad && view.rt === massMerk.rt ? massMerk.q : ""; }
 
-let massEin = null;   // { rad:{ "BR-01|Vorbau":"80" }, lose:{ 80:"3" }, neu:[mm], nurFehlt, zeigen:[Rad-IDs], st:Standort }
+let massEin = null;   // { rad:{ "BR-01|Vorbau":"80" }, lenker:{ "C-207":"80" }, lenkerNeu:[mm], lose:{ 80:"3" }, neu:[mm], nurFehlt, zeigen:[Rad-IDs], st:Standort }
 /** Eigene aktive Räder, an denen mindestens ein Maß abgefragt wird. */
 function massRaeder(){ return (DB.raeder || []).filter(r => r.aktiv && !massGeliehen(r) && MASS_TEILE.some(t => massGilt(t, r))); }
 function massLuecke(r){ return MASS_TEILE.some(t => massGilt(t, r) && massAmRad(t, r).mass === null); }
 function massStart(){
-  massEin = { rad:{}, lose:{}, neu:[], nurFehlt:false, zeigen:null, st:GERAET.standort };
+  massEin = { rad:{}, lenker:{}, lenkerNeu:[], lose:{}, neu:[], nurFehlt:false, zeigen:null, st:GERAET.standort };
 }
 /** Artikel „loser Vorbau“ je Länge (Kategorie C mit Merkmal Vorbau): { 80:[Artikel] } */
 function massLose(){
@@ -199,16 +189,19 @@ function massLose(){
   return o;
 }
 function massLoseDa(){ const m = massMerkmal("Vorbau"); return !!m && !!katNamen().C && mkZiele(zielKat("C")).some(z => z.merkmal_id === m.id); }
-/** Wert eines Felds der Liste: { mass, stueck, fest } — fest: kommt von einem nummerierten Kettenblatt o. ä. */
+/** Wert eines Felds der Liste: { mass, stueck, fest } — fest: kommt von einem nummerierten Teil, das kein Lenker ist. */
 function massFeld(r, name){
-  if(name !== "Vorbau" && name !== "Vorbau TT"){ const x = massAmRad(massTeil(name), r); return { mass:x.mass, stueck:x.stueck, fest:!!x.stueck }; }
-  const v = massVorbau(r);
-  if(name === "Vorbau TT") return { mass:v.tt, stueck:v.l.tt };
-  if(!v.l.tt && !v.l.bahn){ const x = massAmRad(massTeil("Vorbau"), r); if(x.stueck) return { mass:x.mass, stueck:x.stueck, fest:true }; }
-  return { mass:v.normal, stueck:v.l.bahn };
+  const x = massAmRad(massTeil(name), r);
+  return { mass:x.mass, stueck:x.stueck, fest:!!x.stueck && !spLenkerArt(x.stueck) };
+}
+/** Lenker, die nicht in der Räder-Liste stehen: lose oder zusätzlich an einem Rad; ohne ausgemusterte und fremde */
+function massLenker(){
+  const amRad = (DB.raeder || []).map(r => massVorbau(r).lenker).filter(Boolean).map(s => s.nummer);
+  return (DB.stueck || []).filter(s => s.ort !== "ausgemustert" && spLenkerArt(s) && amRad.indexOf(s.nummer) < 0 && vorbauWert(s.nummer) !== undefined && (s.standort_id == null || s.standort_id === GERAET.standort))
+    .sort((a, b) => natSort(a.nummer, b.nummer));
 }
 function massAlt(id, name){ const v = massFeld(rad(id), name).mass; return v === null ? "" : String(v); }
-/** Offene Änderungen: { raeder:[{rad, werte}], vorbauten:[{mm, anzahl}] }; ungültige Eingabe → Fehler. */
+/** Offene Änderungen: { raeder:[{rad, werte}], vorbauten:[{mm, anzahl}], lenker:[{nummer, mm}] }; ungültige Eingabe → Fehler. */
 function massAenderungen(){
   const je = {}, lose = massLose(), vorbauten = [];
   Object.keys(massEin.rad).forEach(k => {
@@ -223,17 +216,26 @@ function massAenderungen(){
     if(!/^\d{1,3}$/.test(v)) throw new Error("Lose Vorbauten " + mm + " mm: ganze Zahl von 0 bis 999");
     vorbauten.push({ mm:Number(mm), anzahl:Number(v) });
   });
-  return { raeder:Object.keys(je).map(id => ({ rad:id, werte:je[id] })), vorbauten };
+  const t = massTeil("Vorbau"), lenker = [];
+  Object.keys(massEin.lenker).forEach(nr => {
+    const v = massEin.lenker[nr].trim(), alt = vorbauWert(nr);
+    if(alt === undefined || v === (alt === null ? "" : String(alt))) return;
+    if(v !== "" && (!/^\d+$/.test(v) || Number(v) < t.von || Number(v) > t.bis)) throw new Error(nr + ": ganze Zahl von " + t.von + " bis " + t.bis + " mm");
+    lenker.push({ nummer:nr, mm:v === "" ? null : Number(v) });
+  });
+  massEin.lenkerNeu.forEach(mm => lenker.push({ mm }));
+  return { raeder:Object.keys(je).map(id => ({ rad:id, werte:je[id] })), vorbauten, lenker };
 }
 /** Offener Entwurf der Sitzposition: neue Vorbaulänge übernehmen, sonst schriebe er die alte zurück. */
-function massAnSitz(raeder){
-  const w = sp ? (raeder.find(x => x.rad === sp.rad) || {}).werte : null;
-  if(w) [["Vorbau", "Vb", "bahn"], ["Vorbau TT", "Vt", "tt"]].forEach(([name, k, art]) => {
-    if(name in w){ sp.v[k] = sp.start[k] = w[name] === null ? "" : String(w[name]); sp.jig[art] = sp.jigStart[art] = false; }
-  });
+function massAnSitz(a){
+  if(!sp) return;
+  const z = (a.raeder.find(x => x.rad === sp.rad) || {}).werte || {}, l = sp.lenker;
+  const setze = (art, mm) => { const k = art === "tt" ? "Vt" : "Vb"; sp.v[k] = sp.start[k] = mm === null ? "" : String(mm); sp.jig[art] = sp.jigStart[art] = false; };
+  if("Vorbau" in z) setze(l.tt ? "tt" : "bahn", z.Vorbau);
+  a.lenker.forEach(x => ["tt", "bahn"].forEach(art => { if(l[art] && x.nummer === l[art].nummer) setze(art, x.mm); }));
 }
 /** Steht etwas Ungespeichertes in der Liste? (auch Ungültiges zählt) */
-function massOffen(){ if(!massEin || massEin.st !== GERAET.standort) return false; try{ const a = massAenderungen(); return !!(a.raeder.length || a.vorbauten.length); }catch(e){ return true; } }
+function massOffen(){ if(!massEin || massEin.st !== GERAET.standort) return false; try{ const a = massAenderungen(); return !!(a.raeder.length || a.vorbauten.length || a.lenker.length); }catch(e){ return true; } }
 function massView(){
   if(!massOffen() && !(massEin && massEin.st === GERAET.standort)) massStart();
   let raeder = massRaeder();
@@ -241,7 +243,7 @@ function massView(){
   if(massEin.zeigen) raeder = raeder.filter(r => massEin.zeigen.indexOf(r.id) >= 0);
   const gesperrt = offline ? " disabled" : "";
   let h = '<button class="btn small zurueck" data-a="massZu">← Räder &amp; Teile</button><h2 class="seitentitel">Maße eintragen</h2>' +
-          '<p class="sub" style="margin:0 0 10px">Danach findet die Suche z. B. „Vorbau 80“. Vorbau in mm, Kettenblatt und Ritzel in Zähnen (bei zwei Kettenblättern das große). Der Vorbau ist derselbe Wert wie in der Sitzposition; „TT“ gilt für den montierten TT-Lenker.</p>';
+          '<p class="sub" style="margin:0 0 10px">Danach findet die Suche z. B. „Vorbau 80“. Vorbau in mm, Kettenblatt und Ritzel in Zähnen (bei zwei Kettenblättern das große). Der Vorbau gehört zum montierten Lenker. Hat der noch keine Nummer, legt die App ihn beim Speichern mit Nummer an.</p>';
   h += '<div class="seg" style="margin-bottom:12px"><button data-a="massFilter" data-x="0" aria-pressed="' + !massEin.nurFehlt + '">Alle Räder</button>' +
        '<button data-a="massFilter" data-x="1" aria-pressed="' + massEin.nurFehlt + '">Mit Lücken · ' + luecken + '</button></div>';
   const gr = {};
@@ -249,16 +251,14 @@ function massView(){
   const typen = radTypenAlle().map(t => t.name).filter(t => gr[t]);
   if(!typen.length) h += '<div class="leer">' + (massEin.zeigen ? "Keine Lücken, alles eingetragen." : "Noch keine Räder angelegt.") + '</div>';
   typen.forEach(typ => {
-    const teile = MASS_TEILE.filter(t => massGilt(t, gr[typ][0])).map(t => t.name), mitTT = teile[0] === "Vorbau" && gr[typ].some(r => spLenker(r.id).tt);
-    if(mitTT) teile.splice(1, 0, "Vorbau TT");
-    h += '<div class="card massliste' + (teile.length > 3 ? ' breit' : '') + '" style="--spalten:' + teile.length + '"><div class="massreihe kopf"><span class="lbl">' + esc(typ) + '</span>' + teile.map(t => '<span>' + esc(mitTT && t === "Vorbau" ? "Vorbau " + massNormal(gr[typ][0]) : t) + '</span>').join("") + '</div>';
+    const teile = MASS_TEILE.filter(t => massGilt(t, gr[typ][0])).map(t => t.name);
+    h += '<div class="card massliste" style="--spalten:' + teile.length + '"><div class="massreihe kopf"><span class="lbl">' + esc(typ) + '</span>' + teile.map(t => '<span>' + esc(t) + '</span>').join("") + '</div>';
     gr[typ].sort((a, b) => (a.fahrer ? 0 : 1) - (b.fahrer ? 0 : 1) || natSort(a.fahrer || a.id, b.fahrer || b.id)).forEach(r => {
-      h += '<div class="massreihe"><span class="wer"><strong>' + esc(r.fahrer || "ohne Fahrer") + '</strong><span class="sub">' + esc(r.id + " · " + r.bezeichnung) + '</span></span>';
+      h += '<div class="massreihe"><span class="wer"><strong>' + esc(r.fahrer || "ohne Fahrer") + '</strong><span class="sub">' + esc(r.id + " · " + r.bezeichnung) + '</span><span class="sub">' + esc(massVorbau(r).lenker ? massLenkerName(massVorbau(r).lenker) : "ohne Nummer") + '</span></span>';
       teile.forEach(name => {
         const t = massTeil(name), x = massFeld(r, name), k = r.id + "|" + name;
         // Größe kommt vom nummerierten Teil am Rad: hier nur zeigen
-        if(name === "Vorbau TT" && !x.stueck) h += '<span class="fest sub" title="kein TT-Lenker montiert">–</span>';
-        else if(x.fest) h += '<span class="fest" title="' + esc(x.stueck.nummer) + '">' + zahl(x.mass) + '</span>';
+        if(x.fest) h += '<span class="fest" title="' + esc(x.stueck.nummer) + '">' + zahl(x.mass) + '</span>';
         else h += '<input type="text" inputmode="numeric" maxlength="3" autocomplete="off" data-c="massRad" data-x="' + esc(k) + '" aria-label="' + esc(name + ", " + (r.fahrer || r.id)) + '" placeholder="' + (t.einheit === "mm" ? "mm" : "Z") + '" value="' + esc(k in massEin.rad ? massEin.rad[k] : x.mass === null ? "" : x.mass) + '"' + gesperrt + '>';
       });
       h += '</div>';
@@ -266,6 +266,14 @@ function massView(){
     h += '</div>';
   });
   if(massLoseDa()){
+    const lenker = massLenker();
+    h += '<div class="card massliste" style="--spalten:1"><div class="massreihe kopf"><span class="lbl">Lenker im Lager</span><span>Vorbau</span></div>' +
+         lenker.map(s => '<div class="massreihe"><span class="wer"><strong>' + esc(massLenkerName(s)) + '</strong><span class="sub">' + esc([s.marke, s.detail, stueckOrtText(s)].filter(Boolean).join(" · ")) + '</span></span>' +
+           '<input type="text" inputmode="numeric" maxlength="3" autocomplete="off" data-c="massLenker" data-x="' + esc(s.nummer) + '" aria-label="Vorbau ' + esc(s.nummer) + '" placeholder="mm" value="' + esc(s.nummer in massEin.lenker ? massEin.lenker[s.nummer] : vorbauWert(s.nummer) === null ? "" : vorbauWert(s.nummer)) + '"' + gesperrt + '></div>').join("") +
+         massEin.lenkerNeu.map((mm, i) => '<div class="massreihe"><span class="wer"><strong>Neuer Sprint-Lenker · ' + zahl(mm) + ' mm</strong><span class="sub">bekommt beim Speichern eine Nummer</span></span><button class="btn small" data-a="lenkerNeuWeg" data-x="' + i + '">Weg</button></div>').join("") +
+         (lenker.length || massEin.lenkerNeu.length ? '' : '<p class="sub" style="margin:0 0 8px">Alle erfassten Lenker sind an Rädern.</p>') +
+         '<div class="row" style="gap:8px;margin-top:8px"><input type="text" inputmode="numeric" maxlength="3" autocomplete="off" id="lenkerNeu" aria-label="Vorbau des neuen Lenkers in mm" placeholder="Vorbau in mm" style="flex:1"' + gesperrt + '>' +
+         '<button class="btn" data-a="lenkerNeu"' + gesperrt + '>+ Sprint-Lenker</button></div></div>';
     const lose = massLose(), laengen = Array.from(new Set(Object.keys(lose).map(Number).concat(massEin.neu))).sort((a, b) => a - b);
     h += '<div class="card massliste" style="--spalten:1"><span class="lbl">Lose Vorbauten in der ' + esc(HAUPT) + '</span>';
     laengen.forEach(mm => {
@@ -297,19 +305,35 @@ Object.assign(A, {
     render();
     const e = document.querySelector('[data-c="massLose"][data-x="' + Number(v) + '"]'); if(e) e.focus();
   },
+  lenkerNeu: () => {
+    const v = wert("lenkerNeu").trim(), t = massTeil("Vorbau");
+    if(!/^\d+$/.test(v) || Number(v) < t.von || Number(v) > t.bis){ toast("Vorbau: ganze Zahl von " + t.von + " bis " + t.bis + " mm.", true); return; }
+    massEin.lenkerNeu.push(Number(v)); render();
+  },
+  lenkerNeuWeg: x => { massEin.lenkerNeu.splice(Number(x), 1); render(); },
+  /** Sitzposition: Lenker ohne Nummer als Ausrüstungsteil anlegen, mit seiner gespeicherten Länge */
+  lenkerNummer: x => {
+    const v = massVorbau(rad(x));
+    if(spHatEntwurf()){ toast("Bitte zuerst die Sitzposition speichern.", true); return; }
+    if(v.lenker) return;
+    if(v.mass === null){ toast("Bitte zuerst die Vorbaulänge eintragen und speichern.", true); return; }
+    aktion(async () => { await rpc("masse_speichern", { p_raeder:[{ rad:x, werte:{ Vorbau:v.mass } }] }); sp = null; delete spVerlaufCache[x]; },
+      () => { const l = spLenker(x).bahn; return l ? l.nummer + " angelegt, Vorbau " + v.mass + " mm" : "Lenker angelegt"; });
+  },
   massSpeichern: () => {
     let a;
     try{ a = massAenderungen(); }catch(e){ toast(e.message, true); return; }
-    if(!a.raeder.length && !a.vorbauten.length){ toast("Nichts geändert."); return; }
+    if(!a.raeder.length && !a.vorbauten.length && !a.lenker.length){ toast("Nichts geändert."); return; }
     const teile = [];
     if(a.raeder.length) teile.push(a.raeder.length + (a.raeder.length === 1 ? " Rad" : " Räder"));
     if(a.vorbauten.length) teile.push(a.vorbauten.length + (a.vorbauten.length === 1 ? " Länge" : " Längen") + " im Lager");
-    aktion(async () => { await rpc("masse_speichern", { p_raeder:a.raeder, p_vorbauten:a.vorbauten }); massAnSitz(a.raeder); massEin = null; view.masse = false; window.scrollTo(0, 0); }, "Gespeichert: " + teile.join(", "));
+    if(a.lenker.length) teile.push(a.lenker.length + " Lenker");
+    aktion(async () => { await rpc("masse_speichern", { p_raeder:a.raeder, p_vorbauten:a.vorbauten, p_lenker:a.lenker }); massAnSitz(a); massEin = null; view.masse = false; window.scrollTo(0, 0); }, "Gespeichert: " + teile.join(", "));
   }
 });
 /* Eingaben gleich beim Tippen merken, damit ein Neuzeichnen nichts verliert */
 document.addEventListener("input", ev => {
   const c = ev.target.dataset && ev.target.dataset.c;
-  if(!massEin || (c !== "massRad" && c !== "massLose")) return;
-  (c === "massRad" ? massEin.rad : massEin.lose)[ev.target.dataset.x] = ev.target.value;
+  if(!massEin || (c !== "massRad" && c !== "massLose" && c !== "massLenker")) return;
+  (c === "massRad" ? massEin.rad : c === "massLenker" ? massEin.lenker : massEin.lose)[ev.target.dataset.x] = ev.target.value;
 });

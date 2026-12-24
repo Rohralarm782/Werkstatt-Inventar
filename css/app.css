@@ -517,5 +517,3 @@
 .massreihe input{text-align:center;padding:6px 4px}
 .massreihe .fest{text-align:center;font-weight:600}
 .massfuss{position:sticky;bottom:calc(62px + env(safe-area-inset-bottom,0px));z-index:5;padding:8px 0;background:var(--paper)}
-.massliste.breit .massreihe{grid-template-columns:repeat(var(--spalten),minmax(0,1fr))}
-.massliste.breit .wer,.massliste.breit .kopf .lbl{grid-column:1/-1}

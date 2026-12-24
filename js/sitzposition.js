@@ -47,15 +47,23 @@ function spHatTag(nr, name){
   const ids = (tagIndexHolen().stueck[nr] || []);
   return ids.some(id => { const t = tagNachId(id); return t && String(t.name).trim().toLowerCase() === name; });
 }
-/** Montierte Lenker-Stücke am Rad: { bahn: Stück|null (Tag „Lenker“), tt: Stück|null (Tag „TT-Lenker“) } */
+/** Ist das Ausrüstungsteil ein Lenker? "tt", "bahn" (normaler Lenker) oder "" — am Tag, sonst am Typ
+    (ab 22.27.0; gleiche Regel wie lenker_art in der Datenbank). */
+function spLenkerArt(s){
+  if(spHatTag(s.nummer, "tt-lenker")) return "tt";
+  if(spHatTag(s.nummer, "lenker")) return "bahn";
+  const typ = String(s.typ || "").trim().toLowerCase();
+  return /^(tt|zeitfahr)[- ]?(lenker|aufsatz)$/.test(typ) ? "tt" : /^((sprint|massenstart|bahn|renn|standard)[- ]?)?lenker$/.test(typ) ? "bahn" : "";
+}
+/** Montierte Lenker am Rad: { bahn: Stück|null, tt: Stück|null } */
 function spLenker(radId){
   const am = stueckAm(radId).slice().sort((a, b) => a.nummer.localeCompare(b.nummer, "de", { numeric:true }));
-  return { bahn: am.find(s => spHatTag(s.nummer, "lenker")) || null, tt: am.find(s => spHatTag(s.nummer, "tt-lenker")) || null };
+  return { bahn: am.find(s => spLenkerArt(s) === "bahn") || null, tt: am.find(s => spLenkerArt(s) === "tt") || null };
 }
-/** Gespeicherte Zeile mit der aktuellen Vorbaulänge des Lenkers (kann seither in „Maße eintragen“, am
-    Rad oder am Ausrüstungsteil geändert worden sein, ab 22.25.0). Dann gilt auch der Jig-Haken nicht mehr. */
+/** Gespeicherte Zeile mit der aktuellen Vorbaulänge des Lenkers (kann seither in „Maße eintragen“
+    oder am Ausrüstungsteil geändert worden sein, ab 22.25.0). Dann gilt auch der Jig-Haken nicht mehr. */
 function spMitVorbau(z){
-  const v = z ? vorbauWert(rad(z.rad_id), z.stueck_nummer) : undefined;
+  const v = z && z.stueck_nummer ? vorbauWert(z.stueck_nummer) : undefined;
   return v === undefined || v === (z.vorbau == null ? null : num(z.vorbau)) ? z : Object.assign({}, z, { vorbau:v, jig_am:null, jig_von:null });
 }
 /** Aktueller Stand am Rad: Sattel aus der neuesten Zeile, Lenker je Art aus der Zeile des montierten Lenkers. */
@@ -190,8 +198,8 @@ function spStart(radId){
   v.L = wert(akt.bahn, "lenker_vorne"); v.Vb = wert(akt.bahn, "vorbau");
   v.SP = wert(akt.tt, "spacer"); v.Vt = wert(akt.tt, "vorbau"); v.E = wert(akt.tt, "reichweite"); v.H = wert(akt.tt, "erhoehung");
   // Noch keine Sitzposition für diesen Lenker: bekannte Vorbaulänge übernehmen
-  const vorb = nr => { const x = vorbauWert(rad(radId), nr); return x == null ? "" : String(x); };
-  if(!akt.bahn) v.Vb = vorb(lenker.bahn ? lenker.bahn.nummer : null);
+  const vorb = nr => { const x = vorbauWert(nr); return x == null ? "" : String(x); };
+  if(lenker.bahn && !akt.bahn) v.Vb = vorb(lenker.bahn.nummer);
   if(lenker.tt && !akt.tt) v.Vt = vorb(lenker.tt.nummer);
   const jig = { bahn:!!(akt.bahn && akt.bahn.jig_am), tt:!!(akt.tt && akt.tt.jig_am) };
   sp = { rad:radId, lenker, akt, modus:lenker.tt ? "tt" : "bahn", v, start:Object.assign({}, v),
@@ -249,7 +257,8 @@ function sitzSeite(radId){
   // Montierter Lenker mit Jig-Haken
   const st = sp.lenker[sp.modus];
   h += '<div class="card"><span class="lbl">' + (sp.modus === "tt" ? "Montierter Aufsatz" : "Lenker") + '</span><strong>' + esc(spLenkerName(st, sp.modus)) + '</strong>' +
-       (sp.modus === "bahn" && !st ? '<p class="sub" style="margin:2px 0 0">Ein Ausrüstungsteil mit Tag „Lenker“ am Rad ersetzt den Standard-Lenker.</p>' : '') +
+       (sp.modus === "bahn" && !st ? '<p class="sub" style="margin:2px 0 6px">Hat noch keine Nummer. Mit Nummer zieht der Vorbau beim Umbau mit.</p>' +
+         (darfS && !sp.lenker.tt && massDa() ? '<button class="btn small" data-a="lenkerNummer" data-x="' + esc(radId) + '">Lenker mit Nummer anlegen</button>' : '') : '') +
        '<label class="sp-jig"><input type="checkbox" data-spjig="1"' + (sp.jig[sp.modus] ? " checked" : "") + aus + '>' +
        '<span><strong>Lenker am Laserjig bestätigt</strong><span class="sub" id="spJigHinweis" style="display:block">' + spJigHinweis() + '</span></span></label></div>';
   // Grafik (bleibt beim Scrollen oben) und Prüf-Hinweise
@@ -496,7 +505,7 @@ function spSportlerKarte(r){
    Aktionen
 ----------------------------------------------------------------*/
 Object.assign(A, {
-  spAuf: x => { modalZu(); if(!sp || sp.rad !== x || !spHatEntwurf()) sp = null; view.tab = "raeder"; view.rad = x; view.sitz = x; render(); window.scrollTo(0,0); },
+  spAuf: x => { modalZu(); if(!sp || sp.rad !== x || !spHatEntwurf()) sp = null; else { sp.lenker = spLenker(x); sp.akt = spAktuell(x, sp.lenker); } view.tab = "raeder"; view.rad = x; view.sitz = x; render(); window.scrollTo(0,0); },
   spZu: () => {
     if(spHatEntwurf() && !confirm("Ungespeicherte Änderungen verwerfen?")) return;
     sp = null; view.sitz = null; render(); window.scrollTo(0,0);

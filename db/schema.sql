@@ -2250,6 +2250,19 @@ end $$;
 -- p_stueck: montiertes Lenker-Stück (Tag „Lenker“ bzw. „TT-Lenker“); bei bahn leer = Standard-Lenker.
 -- p_jig: am Laserjig bestätigt. Bleiben die Lenkerwerte gleich, bleibt Datum und Name
 -- der bisherigen Bestätigung stehen; sonst gilt sie ab jetzt.
+-- Ist das Ausrüstungsteil ein Lenker? 'tt', 'bahn' (normaler Lenker) oder null.
+-- Es zählt der Tag („TT-Lenker“, „Lenker“), sonst der Typ (ab 22.27.0).
+create or replace function lenker_art(p_nummer text) returns text
+language sql stable security definer set search_path = public, pg_temp as $$
+  select case when t.tt then 'tt' when t.bahn then 'bahn'
+              when lower(btrim(s.typ)) ~ '^(tt|zeitfahr)[- ]?(lenker|aufsatz)$' then 'tt'
+              when lower(btrim(s.typ)) ~ '^((sprint|massenstart|bahn|renn|standard)[- ]?)?lenker$' then 'bahn' end
+    from stueck s
+    left join lateral (select bool_or(lower(btrim(g.name)) = 'tt-lenker') tt, bool_or(lower(btrim(g.name)) = 'lenker') bahn
+                         from stueck_tag x join tag g on g.id = x.tag_id where x.nummer = s.nummer) t on true
+   where s.nummer = p_nummer;
+$$;
+
 create or replace function sitzposition_speichern(p_rad text, p_art text, p_stueck text, p_werte jsonb,
                                                   p_jig boolean default false, p_notiz text default null)
 returns bigint
@@ -2278,9 +2291,8 @@ begin
     if not exists (select 1 from stueck s where s.nummer = v_stk and s.standort_id = v_st and s.rad_id = p_rad) then
       raise exception '% ist nicht an diesem Rad montiert', v_stk;
     end if;
-    if not exists (select 1 from stueck_tag x join tag t on t.id = x.tag_id
-                    where x.nummer = v_stk and lower(btrim(t.name)) = case p_art when 'tt' then 'tt-lenker' else 'lenker' end) then
-      raise exception '% hat nicht den Tag „%“', v_stk, case p_art when 'tt' then 'TT-Lenker' else 'Lenker' end;
+    if lenker_art(v_stk) is distinct from p_art then   -- Tag oder Typ (ab 22.27.0)
+      raise exception '% ist kein % (Typ oder Tag am Ausrüstungsteil)', v_stk, case p_art when 'tt' then 'TT-Lenker' else 'Lenker' end;
     end if;
   elsif p_art = 'tt' then
     raise exception 'Zeitfahrwerte nur mit montiertem TT-Lenker (Einzelstück mit Tag „TT-Lenker“)';
@@ -9655,19 +9667,22 @@ grant execute on function ich(), sicherung_einstellen(integer), sicherung_erledi
 -- Die Maße stehen als Merkmale am Rad (Vorgaben „Vorbau“, „Kettenblatt“,
 -- „Ritzel“); lose Vorbauten sind Artikel der Kategorie C mit dem Merkmal
 -- „Vorbau“. Gesucht wird in der App.
--- Der Vorbau gehört zum Lenker (ab 22.25.0): am TT-Lenker und an einem
--- nummerierten Lenker (Tags „TT-Lenker“, „Lenker“) steht er am
--- Ausrüstungsteil und zieht beim Umbau mit; am Rad steht der Vorbau des
--- Standard-Lenkers (Sprint/Massenstart), auch wenn gerade TT montiert ist.
+-- Der Vorbau gehört zum Lenker: Jeder Lenker ist ein Ausrüstungsteil mit
+-- Nummer und trägt seine Länge selbst (ab 22.27.0), sie zieht beim Umbau mit.
+-- Hat ein Rad noch keinen nummerierten Lenker, steht die Länge nur in der
+-- Sitzposition.
 
 -- Mehrere Räder und lose Vorbauten auf einmal eintragen, ganz oder gar nicht.
 -- p_raeder:    [{ "rad": "BR-01", "werte": { "Vorbau": 80, "Kettenblatt": null } }]
---              nur geänderte Maße; null entfernt die Angabe. „Vorbau“ = normaler
---              Lenker, „Vorbau TT“ = montierter TT-Lenker (ab 22.25.0).
+--              nur geänderte Maße; null entfernt die Angabe. „Vorbau“ gilt für den
+--              montierten Lenker (TT vor normal); ist noch keiner erfasst, wird er
+--              mit Nummer angelegt und montiert.
 -- p_vorbauten: [{ "mm": 80, "anzahl": 3 }] gezählt in der Werkstatt; fehlt der
 --              Artikel „Vorbau 80 mm“, wird er angelegt. Die Differenz wird
 --              wie bei der Inventur gebucht.
-create or replace function masse_speichern(p_raeder jsonb, p_vorbauten jsonb default '[]'::jsonb) returns integer
+-- p_lenker:    [{ "nummer": "SN-C-207", "mm": 80 }] Lenker, die an keinem Rad
+--              sind (mm null entfernt die Angabe); ohne Nummer: neuer Lenker.
+create or replace function masse_speichern(p_raeder jsonb, p_vorbauten jsonb default '[]'::jsonb, p_lenker jsonb default '[]'::jsonb) returns integer
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   v_st    bigint := recht_arbeiten();
@@ -9683,7 +9698,8 @@ declare
   v_stk   text;
   v_zahl  integer := 0;
 begin
-  if jsonb_typeof(coalesce(p_raeder, '[]'::jsonb)) <> 'array' or jsonb_typeof(coalesce(p_vorbauten, '[]'::jsonb)) <> 'array' then
+  if jsonb_typeof(coalesce(p_raeder, '[]'::jsonb)) <> 'array' or jsonb_typeof(coalesce(p_vorbauten, '[]'::jsonb)) <> 'array'
+     or jsonb_typeof(coalesce(p_lenker, '[]'::jsonb)) <> 'array' then
     raise exception 'Maße: ungültige Angabe';
   end if;
 
@@ -9692,26 +9708,30 @@ begin
     select merkmale into v_mk from rad where id = v_z ->> 'rad' and standort_id = v_st for update;
     if not found then raise exception 'Unbekanntes Rad: %', v_z ->> 'rad'; end if;
     for v_k, v_v in select key, value from jsonb_each(v_z -> 'werte') loop
-      if v_k not in ('Vorbau', 'Vorbau TT', 'Kettenblatt', 'Ritzel') then raise exception 'Unbekanntes Maß: %', v_k; end if;
-      select id into v_m from merkmal where standort_id is null and name = replace(v_k, ' TT', '');
+      if v_k not in ('Vorbau', 'Kettenblatt', 'Ritzel') then raise exception 'Unbekanntes Maß: %', v_k; end if;
+      select id into v_m from merkmal where standort_id is null and name = v_k;
       if not found then raise exception 'Das Merkmal „%“ fehlt', v_k; end if;
       if jsonb_typeof(v_v) not in ('number', 'null') then raise exception '%, %: bitte eine Zahl', v_z ->> 'rad', v_k; end if;
       v_n := (v_v #>> '{}')::numeric;   -- leer = Angabe entfernen
       if v_n <> trunc(v_n) then raise exception '%, %: bitte eine ganze Zahl', v_z ->> 'rad', v_k; end if;
-      if v_k in ('Vorbau', 'Vorbau TT') and v_n not between 20 and 200 then raise exception '%, %: 20–200 mm', v_z ->> 'rad', v_k; end if;
+      if v_k = 'Vorbau' and v_n not between 20 and 200 then raise exception '%, Vorbau: 20–200 mm', v_z ->> 'rad'; end if;
       if v_k = 'Kettenblatt' and v_n not between 20 and 120 then raise exception '%, Kettenblatt: 20–120 Zähne', v_z ->> 'rad'; end if;
       if v_k = 'Ritzel' and v_n not between 9 and 60 then raise exception '%, Ritzel: 9–60 Zähne', v_z ->> 'rad'; end if;
-      if v_k in ('Vorbau', 'Vorbau TT') then
-        v_stk := (select s.nummer from stueck s join stueck_tag x on x.nummer = s.nummer join tag t on t.id = x.tag_id
-                   where s.rad_id = v_z ->> 'rad' and s.standort_id = v_st
-                     and lower(btrim(t.name)) = case v_k when 'Vorbau TT' then 'tt-lenker' else 'lenker' end
-                   order by s.nummer limit 1);
-        if v_stk is null and v_k = 'Vorbau TT' then raise exception '%: kein TT-Lenker montiert', v_z ->> 'rad'; end if;
+      if v_k = 'Vorbau' then
+        v_stk := (select nummer from stueck where rad_id = v_z ->> 'rad' and standort_id = v_st and lenker_art(nummer) is not null
+                   order by lenker_art(nummer) = 'tt' desc, nummer limit 1);
         if v_stk is not null then
           update stueck set merkmale = merkmale - v_m::text || case when v_n is null then '{}'::jsonb else jsonb_build_object(v_m::text, trunc(v_n)) end
            where nummer = v_stk;
-          continue;
+        elsif v_n is not null then
+          if not exists (select 1 from kategorie where standort_id = v_st and buchstabe = 'C') then raise exception 'Die Kategorie C (Cockpit & Vorbau) fehlt'; end if;
+          v_stk := stueck_anlegen('C', 2, jsonb_build_object('merkmale', jsonb_build_object(v_m::text, trunc(v_n)),
+                     'typ', (select case typ when 'Bahn' then 'Sprint-Lenker' else 'Lenker' end from rad where id = v_z ->> 'rad')));
+          update stueck set rad_id = v_z ->> 'rad', ort = 'am Rad' where nummer = v_stk;
+          -- Der bisherige „Standard-Lenker“ der Sitzposition ist dieser Lenker
+          update sitzposition set stueck_nummer = v_stk where rad_id = v_z ->> 'rad' and art = 'bahn' and stueck_nummer is null;
         end if;
+        continue;
       end if;
       v_mk := v_mk - v_m::text || case when v_n is null then '{}'::jsonb else jsonb_build_object(v_m::text, trunc(v_n)) end;
     end loop;
@@ -9744,13 +9764,31 @@ begin
     end if;
     perform inventur(v_code, 'Werkstatt', v_n);
   end loop;
+
+  for v_z in select value from jsonb_array_elements(coalesce(p_lenker, '[]'::jsonb)) loop
+    if coalesce(jsonb_typeof(v_z -> 'mm'), '') not in ('number', 'null') then raise exception 'Lenker: Vorbau in mm angeben'; end if;
+    v_mm := (v_z ->> 'mm')::numeric;
+    if v_mm <> trunc(v_mm) or v_mm not between 20 and 200 then raise exception 'Vorbau: 20–200 mm'; end if;
+    v_stk := v_z ->> 'nummer';
+    if v_stk is null then
+      if v_mm is null then raise exception 'Lenker: Vorbau in mm angeben'; end if;
+      if not exists (select 1 from kategorie where standort_id = v_st and buchstabe = 'C') then raise exception 'Die Kategorie C (Cockpit & Vorbau) fehlt'; end if;
+      perform stueck_anlegen('C', 2, jsonb_build_object('typ', 'Sprint-Lenker', 'merkmale', jsonb_build_object(v_m::text, trunc(v_mm))));
+      continue;
+    end if;
+    if not exists (select 1 from stueck where nummer = v_stk and standort_id = v_st) or lenker_art(v_stk) is null then
+      raise exception 'Unbekannter Lenker: %', v_stk;
+    end if;
+    update stueck set merkmale = merkmale - v_m::text || case when v_mm is null then '{}'::jsonb else jsonb_build_object(v_m::text, trunc(v_mm)) end
+     where nummer = v_stk;
+  end loop;
   return v_zahl;
 end $$;
 
--- Vorbau aus der Sitzposition übernehmen, damit es überall dieselbe Länge ist:
--- mit nummeriertem Lenker am Ausrüstungsteil, sonst am Rad (ab 22.25.0; vorher
--- nur am Rad). Leer gespeichert = Angabe weg. Klappt das nicht (z. B. Merkmal
--- gehört nicht zur Kategorie), wird die Sitzposition trotzdem gespeichert.
+-- Vorbau aus der Sitzposition am nummerierten Lenker eintragen, damit es überall
+-- dieselbe Länge ist (ab 22.27.0 nur dort). Leer gespeichert = Angabe weg. Klappt
+-- das nicht (z. B. Merkmal gehört nicht zur Kategorie), wird die Sitzposition
+-- trotzdem gespeichert.
 create or replace function sitzposition_vorbau() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
@@ -9758,16 +9796,11 @@ declare
   v_n jsonb := '{}'::jsonb;
 begin
   select id into v_m from merkmal where standort_id is null and name = 'Vorbau';
-  if v_m is null then return null; end if;
+  if v_m is null or new.stueck_nummer is null then return null; end if;
   if new.vorbau is not null then v_n := jsonb_build_object(v_m::text, new.vorbau); end if;
   begin
-    if new.stueck_nummer is not null then
-      update stueck set merkmale = merkmale - v_m::text || v_n
-       where nummer = new.stueck_nummer and merkmale is distinct from merkmale - v_m::text || v_n;
-    else
-      update rad set merkmale = merkmale - v_m::text || v_n
-       where id = new.rad_id and merkmale is distinct from merkmale - v_m::text || v_n;
-    end if;
+    update stueck set merkmale = merkmale - v_m::text || v_n
+     where nummer = new.stueck_nummer and merkmale is distinct from merkmale - v_m::text || v_n;
   exception when raise_exception then null;
   end;
   return null;
@@ -9775,8 +9808,8 @@ end $$;
 create trigger sitzposition_vorbau after insert on sitzposition
   for each row execute function sitzposition_vorbau();
 
-revoke execute on function masse_speichern(jsonb, jsonb), sitzposition_vorbau() from public, anonymous, authenticated;
-grant execute on function masse_speichern(jsonb, jsonb) to anonymous;
+revoke execute on function masse_speichern(jsonb, jsonb, jsonb), sitzposition_vorbau(), lenker_art(text) from public, anonymous, authenticated;
+grant execute on function masse_speichern(jsonb, jsonb, jsonb) to anonymous;
 
 -- ---------------------------------------------------------------------
 --  Startdaten
@@ -9840,7 +9873,7 @@ insert into merkmal (name, typ, einheit, reihenfolge)
 insert into merkmal_ziel (merkmal_id, radtyp_id, reihenfolge)
   select m.id, t.id, m.reihenfolge from merkmal m, radtyp t
    where m.standort_id is null and t.standort_id is null
-     and (m.name in ('Vorbau', 'Kettenblatt') or (m.name = 'Ritzel' and t.name = 'Bahn'))
+     and (m.name = 'Kettenblatt' or (m.name = 'Ritzel' and t.name = 'Bahn'))
    order by m.reihenfolge, t.reihenfolge;
 insert into merkmal_ziel (merkmal_id, buchstabe, reihenfolge)
   select m.id, 'C', m.reihenfolge from merkmal m where m.standort_id is null and m.name = 'Vorbau';

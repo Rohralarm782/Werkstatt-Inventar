@@ -99,13 +99,12 @@ function mkWertText(m, v){
 function mkListe(obj, ziel){
   let mm = (obj && obj.merkmale) || {};
   if(!mkDa()) return [];
-  // Rad mit nummeriertem Lenker: Vorbau je Lenker zeigen, „100 mm (Sprint) / 80 mm (TT)“ (ab 22.25.0, masse.js)
-  const vm = ziel && ziel.radtyp && obj && DB.raeder && rad(obj.id) ? massMerkmal("Vorbau") : null, l = vm ? spLenker(obj.id) : null;
+  // Rad: Vorbau des montierten Lenkers mitzeigen, „80 mm (TT)“ (steht am Lenker, nicht am Rad; masse.js, ab 22.27.0)
+  const r = ziel && ziel.radtyp && obj && DB.raeder ? rad(obj.id) : null, vm = r ? massMerkmal("Vorbau") : null, v = vm ? massVorbau(r) : null;
   let vText = null;
-  if(l && (l.tt || l.bahn)){
-    vText = massVorbauTexte(rad(obj.id)).join(" / ");
-    mm = Object.assign({}, mm);
-    if(vText) mm[vm.id] = mm[vm.id] || 0; else delete mm[vm.id];
+  if(v && v.mass !== null){
+    vText = zahl(v.mass) + " mm" + (v.lenker && spLenkerArt(v.lenker) === "tt" ? " (TT)" : "");
+    mm = Object.assign({}, mm, { [vm.id]:v.mass });
   }
   if(!Object.keys(mm).length) return [];
   const ids = mkZiele(ziel, true).map(z => String(z.merkmal_id));
