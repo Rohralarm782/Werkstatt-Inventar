@@ -1,7 +1,7 @@
 -- =====================================================================
--- Migration 22.27.7 — Eigene Nummer beim Anlegen, Begriffe in Meldungen
+-- Migration 22.28.1 — Eigene Nummer beim Anlegen, Begriffe in Meldungen
 -- Vorher gelaufen sein muss: migration_22.27.0.sql
--- (22.27.1 bis 22.27.6 hatten keine Migration)
+-- (22.27.1 bis 22.28.0 hatten keine Migration)
 --
 -- 1. Räder und Ausrüstungsteile mit selbst eingetragener Nummer ließen sich
 --    seit 22.0.0 nicht anlegen („Keine Berechtigung“): Die App fügt sie

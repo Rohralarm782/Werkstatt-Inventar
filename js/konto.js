@@ -326,7 +326,7 @@ function anmeldungHtml(){
 /** Kleiner Link unter der Anmeldung (ab 22.4.0) */
 function regLink(){
   // Demo-Werkstatt (ab 22.9.0): nicht am Werkstatt-Laptop, dort sind andere eingetragen
-  // und nur in der Testumgebung (ab 22.27.7), in Live gibt es keine Demo-Werkstatt
+  // und nur in der Testumgebung (ab 22.28.1), in Live gibt es keine Demo-Werkstatt
   const demo = !TEST || GERAET.modus === "werkstatt" ? '' :
     '<div class="card" style="text-align:center"><span class="lbl">Nur mal umschauen?</span>' +
     '<button class="btn voll" data-a="demoStart"' + (anm && anm.sendet ? ' disabled' : '') + '>Demo-Werkstatt ansehen</button>' +

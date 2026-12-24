@@ -1523,7 +1523,7 @@ async function rechnungZeigen(id){
    Datenschutz (ab 21.14.0) — stille Seite unter Mehr › Ich und als Link
    unten auf jeder Seite (auch vor der Anmeldung). Kein Fenster, kein Hinweis.
    Die App ist ein privates Projekt; Verantwortlicher siehe DATENSCHUTZ_WER.
-   Ausgefüllt mit 22.27.7.
+   Ausgefüllt mit 22.28.1.
    ===============================================================*/
 const DATENSCHUTZ_WER = { name:"Hauke Schwarm", anschrift:"Obotritenring 213, 19053 Schwerin", mail:"Hauke.Schwarm@gmx.de" };
 function datenschutzHtml(){

@@ -12,7 +12,7 @@
    art: "neu" | "besser" | "behoben"
    fuer: "alle" | "werkstatt" (Manager, Trainer/Mechaniker) | "manager" | "rechnen"
          (Manager, Geschäftsstelle) | "sportler" | "team" (alle außer Sportlern, ab 21.14.0)
-   Versionen ohne Eintrag lösen kein Fenster aus. nurTest:true = nur in der Testumgebung zeigen (ab 22.27.7).
+   Versionen ohne Eintrag lösen kein Fenster aus. nurTest:true = nur in der Testumgebung zeigen (ab 22.28.1).
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [

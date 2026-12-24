@@ -1,8 +1,8 @@
 # Version
 
-**22.27.7** — 24.12.2026
+**22.28.1** — 24.12.2026
 
-Räder und Ausrüstungsteile mit eigener Nummer lassen sich wieder anlegen, Demo-Werkstatt nur noch in der Testumgebung, einheitliche Begriffe in Fehlermeldungen, neue Adresse app.teamschrauber.de. Mit Migration 22.27.7.
+Räder und Ausrüstungsteile mit eigener Nummer lassen sich wieder anlegen, Demo-Werkstatt nur noch in der Testumgebung, einheitliche Begriffe in Fehlermeldungen, neue Adresse app.teamschrauber.de. Mit Migration 22.28.1.
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -26,7 +26,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
-| 22.27.7 | 24.12.2026 | Räder und Ausrüstungsteile mit eigener Nummer lassen sich wieder anlegen (Fehler seit 22.0.0). Demo-Werkstatt nur noch in der Testumgebung. Fehlermeldungen sagen „Ausrüstungsteil“. Datenschutztext nennt Resend, neue Adresse in Benachrichtigungen und README. Mit Migration 22.27.7. |
+| 22.28.1 | 24.12.2026 | Räder und Ausrüstungsteile mit eigener Nummer lassen sich wieder anlegen (Fehler seit 22.0.0). Demo-Werkstatt nur noch in der Testumgebung. Fehlermeldungen sagen „Ausrüstungsteil“. Datenschutztext nennt Resend, neue Adresse in Benachrichtigungen und README. Mit Migration 22.28.1. |
 | 22.27.6 | 24.12.2026 | Datensicherung: „später“ blendet den Hinweis eine Woche aus statt bis zum nächsten Tag |
 | 22.27.5 | 24.12.2026 | Kürzere Seiten: Erklärtexte stehen nicht mehr auf den Seiten, sondern hinter einem kleinen Knopf „Hilfe“ am Seitenende. Köpfe zusammengelegt, Abstände kleiner, „Mehr“ als Kacheln, Schritte und Abschluss im Ticket nach oben. Ohne Migration. |
 | 22.27.4 | 24.12.2026 | Handytauglichkeit: Briefkopf und Fotoauswahl der Sportler ragen nicht mehr über den Bildschirm, Knopfreihen brechen um, Meldungen nutzen die ganze Breite, Suchfeld im Bedarf in eigener Zeile, „Maße eintragen“ zeigt Fahrer und Rad ausgeschrieben, größere Tippflächen. Ohne Migration. |

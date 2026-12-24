@@ -1,7 +1,7 @@
 -- =====================================================================
 --  Werkstatt — Datenbankschema für Neon (Data API + Neon Auth)
 --
---  Stand 22.27.7 — für eine NEUE, leere Datenbank.
+--  Stand 22.28.1 — für eine NEUE, leere Datenbank.
 --  (Bestehende Datenbank: die Migrationen in db/ der Reihe nach verwenden,
 --   von 13.x aus db/migration_14.0.0.sql, dann db/migration_14.1.0.sql,
 --   dann db/migration_14.1.1.sql, db/migration_14.2.0.sql,
@@ -5517,7 +5517,7 @@ create policy lesen on protokoll for select to anonymous
 revoke execute on function standort_organisation(), mitglied_aus_rolle(), org_setzen(), medium_grenze(), protokoll_schreiben(),
   protokoll_aufraeumen(), neue_uid() from public, anonymous;
 -- Die App legt Räder und Teile mit eigener Nummer direkt an; die Vorgabe der
--- Spalte uid braucht dafür dieses Recht (ab 22.27.7)
+-- Spalte uid braucht dafür dieses Recht (ab 22.28.1)
 grant execute on function neue_uid() to anonymous;
 grant execute on function akt_org(), nutzung_melden(jsonb, text) to anonymous;
 
