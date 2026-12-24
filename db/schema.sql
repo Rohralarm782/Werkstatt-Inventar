@@ -9655,10 +9655,15 @@ grant execute on function ich(), sicherung_einstellen(integer), sicherung_erledi
 -- Die Maße stehen als Merkmale am Rad (Vorgaben „Vorbau“, „Kettenblatt“,
 -- „Ritzel“); lose Vorbauten sind Artikel der Kategorie C mit dem Merkmal
 -- „Vorbau“. Gesucht wird in der App.
+-- Der Vorbau gehört zum Lenker (ab 22.25.0): am TT-Lenker und an einem
+-- nummerierten Lenker (Tags „TT-Lenker“, „Lenker“) steht er am
+-- Ausrüstungsteil und zieht beim Umbau mit; am Rad steht der Vorbau des
+-- Standard-Lenkers (Sprint/Massenstart), auch wenn gerade TT montiert ist.
 
 -- Mehrere Räder und lose Vorbauten auf einmal eintragen, ganz oder gar nicht.
 -- p_raeder:    [{ "rad": "BR-01", "werte": { "Vorbau": 80, "Kettenblatt": null } }]
---              nur geänderte Maße; null entfernt die Angabe.
+--              nur geänderte Maße; null entfernt die Angabe. „Vorbau“ = normaler
+--              Lenker, „Vorbau TT“ = montierter TT-Lenker (ab 22.25.0).
 -- p_vorbauten: [{ "mm": 80, "anzahl": 3 }] gezählt in der Werkstatt; fehlt der
 --              Artikel „Vorbau 80 mm“, wird er angelegt. Die Differenz wird
 --              wie bei der Inventur gebucht.
@@ -9675,6 +9680,7 @@ declare
   v_m     bigint;
   v_codes text[];
   v_code  text;
+  v_stk   text;
   v_zahl  integer := 0;
 begin
   if jsonb_typeof(coalesce(p_raeder, '[]'::jsonb)) <> 'array' or jsonb_typeof(coalesce(p_vorbauten, '[]'::jsonb)) <> 'array' then
@@ -9686,17 +9692,28 @@ begin
     select merkmale into v_mk from rad where id = v_z ->> 'rad' and standort_id = v_st for update;
     if not found then raise exception 'Unbekanntes Rad: %', v_z ->> 'rad'; end if;
     for v_k, v_v in select key, value from jsonb_each(v_z -> 'werte') loop
-      if v_k not in ('Vorbau', 'Kettenblatt', 'Ritzel') then raise exception 'Unbekanntes Maß: %', v_k; end if;
-      select id into v_m from merkmal where standort_id is null and name = v_k;
+      if v_k not in ('Vorbau', 'Vorbau TT', 'Kettenblatt', 'Ritzel') then raise exception 'Unbekanntes Maß: %', v_k; end if;
+      select id into v_m from merkmal where standort_id is null and name = replace(v_k, ' TT', '');
       if not found then raise exception 'Das Merkmal „%“ fehlt', v_k; end if;
-      if jsonb_typeof(v_v) = 'null' then v_mk := v_mk - v_m::text; continue; end if;
-      if jsonb_typeof(v_v) <> 'number' then raise exception '%, %: bitte eine Zahl', v_z ->> 'rad', v_k; end if;
-      v_n := (v_v #>> '{}')::numeric;
+      if jsonb_typeof(v_v) not in ('number', 'null') then raise exception '%, %: bitte eine Zahl', v_z ->> 'rad', v_k; end if;
+      v_n := (v_v #>> '{}')::numeric;   -- leer = Angabe entfernen
       if v_n <> trunc(v_n) then raise exception '%, %: bitte eine ganze Zahl', v_z ->> 'rad', v_k; end if;
-      if v_k = 'Vorbau' and v_n not between 20 and 200 then raise exception '%, Vorbau: 20–200 mm', v_z ->> 'rad'; end if;
+      if v_k in ('Vorbau', 'Vorbau TT') and v_n not between 20 and 200 then raise exception '%, %: 20–200 mm', v_z ->> 'rad', v_k; end if;
       if v_k = 'Kettenblatt' and v_n not between 20 and 120 then raise exception '%, Kettenblatt: 20–120 Zähne', v_z ->> 'rad'; end if;
       if v_k = 'Ritzel' and v_n not between 9 and 60 then raise exception '%, Ritzel: 9–60 Zähne', v_z ->> 'rad'; end if;
-      v_mk := v_mk || jsonb_build_object(v_m::text, trunc(v_n));
+      if v_k in ('Vorbau', 'Vorbau TT') then
+        v_stk := (select s.nummer from stueck s join stueck_tag x on x.nummer = s.nummer join tag t on t.id = x.tag_id
+                   where s.rad_id = v_z ->> 'rad' and s.standort_id = v_st
+                     and lower(btrim(t.name)) = case v_k when 'Vorbau TT' then 'tt-lenker' else 'lenker' end
+                   order by s.nummer limit 1);
+        if v_stk is null and v_k = 'Vorbau TT' then raise exception '%: kein TT-Lenker montiert', v_z ->> 'rad'; end if;
+        if v_stk is not null then
+          update stueck set merkmale = merkmale - v_m::text || case when v_n is null then '{}'::jsonb else jsonb_build_object(v_m::text, trunc(v_n)) end
+           where nummer = v_stk;
+          continue;
+        end if;
+      end if;
+      v_mk := v_mk - v_m::text || case when v_n is null then '{}'::jsonb else jsonb_build_object(v_m::text, trunc(v_n)) end;
     end loop;
     update rad set merkmale = v_mk where id = v_z ->> 'rad' and standort_id = v_st;
     v_zahl := v_zahl + 1;
@@ -9730,28 +9747,27 @@ begin
   return v_zahl;
 end $$;
 
--- Neuer Vorbau in der Sitzposition → auch am Rad eintragen, damit die Suche
--- ihn findet. Nur für den montierten Lenker (hängt ein TT-Lenker dran, zählt
--- der) und nur, wenn sich die Länge gegenüber der letzten Zeile geändert hat.
--- Klappt das nicht (z. B. Merkmal gehört nicht zum Radtyp), wird die
--- Sitzposition trotzdem gespeichert.
+-- Vorbau aus der Sitzposition übernehmen, damit es überall dieselbe Länge ist:
+-- mit nummeriertem Lenker am Ausrüstungsteil, sonst am Rad (ab 22.25.0; vorher
+-- nur am Rad). Leer gespeichert = Angabe weg. Klappt das nicht (z. B. Merkmal
+-- gehört nicht zur Kategorie), wird die Sitzposition trotzdem gespeichert.
 create or replace function sitzposition_vorbau() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
-  v_m   bigint;
-  v_alt integer;
+  v_m bigint;
+  v_n jsonb := '{}'::jsonb;
 begin
-  if new.vorbau is null then return null; end if;
-  if new.art = 'bahn' and exists (select 1 from stueck s join stueck_tag x on x.nummer = s.nummer join tag t on t.id = x.tag_id
-                                   where s.rad_id = new.rad_id and lower(btrim(t.name)) = 'tt-lenker') then return null; end if;
-  select vorbau into v_alt from sitzposition
-   where rad_id = new.rad_id and art = new.art and stueck_nummer is not distinct from new.stueck_nummer and id < new.id
-   order by id desc limit 1;
-  if v_alt is not distinct from new.vorbau then return null; end if;
   select id into v_m from merkmal where standort_id is null and name = 'Vorbau';
   if v_m is null then return null; end if;
+  if new.vorbau is not null then v_n := jsonb_build_object(v_m::text, new.vorbau); end if;
   begin
-    update rad set merkmale = merkmale || jsonb_build_object(v_m::text, new.vorbau) where id = new.rad_id;
+    if new.stueck_nummer is not null then
+      update stueck set merkmale = merkmale - v_m::text || v_n
+       where nummer = new.stueck_nummer and merkmale is distinct from merkmale - v_m::text || v_n;
+    else
+      update rad set merkmale = merkmale - v_m::text || v_n
+       where id = new.rad_id and merkmale is distinct from merkmale - v_m::text || v_n;
+    end if;
   exception when raise_exception then null;
   end;
   return null;

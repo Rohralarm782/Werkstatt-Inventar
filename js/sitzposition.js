@@ -52,21 +52,18 @@ function spLenker(radId){
   const am = stueckAm(radId).slice().sort((a, b) => a.nummer.localeCompare(b.nummer, "de", { numeric:true }));
   return { bahn: am.find(s => spHatTag(s.nummer, "lenker")) || null, tt: am.find(s => spHatTag(s.nummer, "tt-lenker")) || null };
 }
-/** Vorbaulänge aus dem Merkmal am Rad, wenn sie in die Sitzposition passt, sonst null. */
-function spVorbauAmRad(radId){
-  const m = massMerkmal("Vorbau"), r = rad(radId), v = m && r && r.merkmale ? r.merkmale[m.id] : null;
-  return v != null && num(v) >= SP_FELD.Vb.min && num(v) <= SP_FELD.Vb.max ? num(v) : null;
+/** Gespeicherte Zeile mit der aktuellen Vorbaulänge des Lenkers (kann seither in „Maße eintragen“, am
+    Rad oder am Ausrüstungsteil geändert worden sein, ab 22.25.0). Dann gilt auch der Jig-Haken nicht mehr. */
+function spMitVorbau(z){
+  const v = z ? vorbauWert(rad(z.rad_id), z.stueck_nummer) : undefined;
+  return v === undefined || v === (z.vorbau == null ? null : num(z.vorbau)) ? z : Object.assign({}, z, { vorbau:v, jig_am:null, jig_von:null });
 }
 /** Aktueller Stand am Rad: Sattel aus der neuesten Zeile, Lenker je Art aus der Zeile des montierten Lenkers. */
 function spAktuell(radId, lenker){
   const z = (DB.sitzpos || []).filter(x => x.rad_id === radId);
   const neueste = z.reduce((m, x) => !m || x.id > m.id ? x : m, null);
   const fuer = (art, st) => z.filter(x => x.art === art && (x.stueck_nummer || null) === (st ? st.nummer : null)).reduce((m, x) => !m || x.id > m.id ? x : m, null);
-  const akt = { sattel:neueste, bahn:fuer("bahn", lenker.bahn), tt:lenker.tt ? fuer("tt", lenker.tt) : null };
-  // Vorbau seither am Rad geändert (Merkmal „Vorbau“, ab 22.24.0): der neue Wert gilt für den montierten Lenker
-  const art = lenker.tt ? "tt" : "bahn", mm = spVorbauAmRad(radId);
-  if(mm !== null && akt[art] && akt[art].vorbau !== mm) akt[art] = Object.assign({}, akt[art], { vorbau:mm, jig_am:null, jig_von:null });
-  return akt;
+  return { sattel:neueste, bahn:spMitVorbau(fuer("bahn", lenker.bahn)), tt:lenker.tt ? spMitVorbau(fuer("tt", lenker.tt)) : null };
 }
 function spLenkerName(s, art){
   if(!s) return art === "bahn" ? "Standard-Lenker des Rads" : "—";
@@ -192,8 +189,10 @@ function spStart(radId){
   v.SH = wert(akt.sattel, "sattelhoehe"); v.S = wert(akt.sattel, "sattelversatz");
   v.L = wert(akt.bahn, "lenker_vorne"); v.Vb = wert(akt.bahn, "vorbau");
   v.SP = wert(akt.tt, "spacer"); v.Vt = wert(akt.tt, "vorbau"); v.E = wert(akt.tt, "reichweite"); v.H = wert(akt.tt, "erhoehung");
-  const mont = lenker.tt ? "Vt" : "Vb", mm = spVorbauAmRad(radId);
-  if(v[mont] === "" && mm !== null) v[mont] = String(mm);   // noch keine Sitzposition: Länge vom Rad übernehmen
+  // Noch keine Sitzposition für diesen Lenker: bekannte Vorbaulänge übernehmen
+  const vorb = nr => { const x = vorbauWert(rad(radId), nr); return x == null ? "" : String(x); };
+  if(!akt.bahn) v.Vb = vorb(lenker.bahn ? lenker.bahn.nummer : null);
+  if(lenker.tt && !akt.tt) v.Vt = vorb(lenker.tt.nummer);
   const jig = { bahn:!!(akt.bahn && akt.bahn.jig_am), tt:!!(akt.tt && akt.tt.jig_am) };
   sp = { rad:radId, lenker, akt, modus:lenker.tt ? "tt" : "bahn", v, start:Object.assign({}, v),
          jig, jigStart:Object.assign({}, jig), jigReset:{ bahn:false, tt:false },
@@ -486,7 +485,7 @@ function spSportlerKarte(r){
   if(!z.length) return "";
   const neueste = z.reduce((m, x) => !m || x.id > m.id ? x : m, null);
   // je Lenkerart nur die neueste Zeile (ein ersetzter Standard-Lenker taucht sonst doppelt auf)
-  const zeigen = ["bahn", "tt"].map(art => z.filter(x => x.art === art).reduce((m, x) => !m || x.id > m.id ? x : m, null)).filter(Boolean);
+  const zeigen = ["bahn", "tt"].map(art => z.filter(x => x.art === art).reduce((m, x) => !m || x.id > m.id ? x : m, null)).filter(Boolean).map(spMitVorbau);
   let h = '<div class="sp-sportler"><span class="lbl" style="margin:10px 0 2px">Sitzposition</span>' + spSvg(neueste.art, spWerteAus(neueste, neueste), null, "Deine Sitzposition") +
           '<p class="sub" style="margin:0 0 4px">Sattel: ' + esc([neueste.sattelhoehe != null ? "SH " + neueste.sattelhoehe : "", neueste.sattelversatz != null ? "S " + neueste.sattelversatz : ""].filter(Boolean).join(" · ") || "—") + '</p>';
   zeigen.forEach(x => { const t = spWerteText(x, x.art); if(t) h += '<p class="sub" style="margin:0 0 4px">' + esc(SP_ART_TEXT[x.art]) + ': ' + esc(t) + '</p>'; });
@@ -497,7 +496,7 @@ function spSportlerKarte(r){
    Aktionen
 ----------------------------------------------------------------*/
 Object.assign(A, {
-  spAuf: x => { modalZu(); if(!sp || sp.rad !== x) sp = null; view.tab = "raeder"; view.rad = x; view.sitz = x; render(); window.scrollTo(0,0); },
+  spAuf: x => { modalZu(); if(!sp || sp.rad !== x || !spHatEntwurf()) sp = null; view.tab = "raeder"; view.rad = x; view.sitz = x; render(); window.scrollTo(0,0); },
   spZu: () => {
     if(spHatEntwurf() && !confirm("Ungespeicherte Änderungen verwerfen?")) return;
     sp = null; view.sitz = null; render(); window.scrollTo(0,0);

@@ -97,11 +97,20 @@ function mkWertText(m, v){
 }
 /** Merkmale eines Datensatzes als Liste [{ m, text }] in der Reihenfolge seines Ziels (Rest dahinter). */
 function mkListe(obj, ziel){
-  const mm = (obj && obj.merkmale) || {};
-  if(!mkDa() || !Object.keys(mm).length) return [];
+  let mm = (obj && obj.merkmale) || {};
+  if(!mkDa()) return [];
+  // Rad mit nummeriertem Lenker: Vorbau je Lenker zeigen, „100 mm (Sprint) / 80 mm (TT)“ (ab 22.25.0, masse.js)
+  const vm = ziel && ziel.radtyp && obj && DB.raeder && rad(obj.id) ? massMerkmal("Vorbau") : null, l = vm ? spLenker(obj.id) : null;
+  let vText = null;
+  if(l && (l.tt || l.bahn)){
+    vText = massVorbauTexte(rad(obj.id)).join(" / ");
+    mm = Object.assign({}, mm);
+    if(vText) mm[vm.id] = mm[vm.id] || 0; else delete mm[vm.id];
+  }
+  if(!Object.keys(mm).length) return [];
   const ids = mkZiele(ziel, true).map(z => String(z.merkmal_id));
   Object.keys(mm).forEach(k => { if(ids.indexOf(k) < 0) ids.push(k); });
-  return ids.filter(k => k in mm && mkMerkmal(k)).map(k => ({ m:mkMerkmal(k), text:mkWertText(mkMerkmal(k), mm[k]), v:mm[k] }));
+  return ids.filter(k => k in mm && mkMerkmal(k)).map(k => ({ m:mkMerkmal(k), text:vText && k === String(vm.id) ? vText : mkWertText(mkMerkmal(k), mm[k]), v:mm[k] }));
 }
 /* Merkmale, deren Wert allein nicht eindeutig ist (ab 22.12.1): In Kurztexten und
    Chips steht ein kurzer Name davor, z. B. „Kette schmal“ statt nur „schmal“. */
