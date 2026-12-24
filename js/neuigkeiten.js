@@ -12,7 +12,7 @@
    art: "neu" | "besser" | "behoben"
    fuer: "alle" | "werkstatt" (Manager, Trainer/Mechaniker) | "manager" | "rechnen"
          (Manager, Geschäftsstelle) | "sportler" | "team" (alle außer Sportlern, ab 21.14.0)
-   Versionen ohne Eintrag lösen kein Fenster aus.
+   Versionen ohne Eintrag lösen kein Fenster aus. nurTest:true = nur in der Testumgebung zeigen (ab 22.27.7).
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
 const NEUIGKEITEN = [
@@ -78,7 +78,7 @@ const NEUIGKEITEN = [
     { art:"neu", fuer:"alle", titel:"Anmelden mit Passwort",
       text:"Die App nutzt jetzt Passwörter statt PINs aus Ziffern. Wer noch eine PIN hat, tippt sie einfach ins Passwortfeld und legt danach gleich ein neues Passwort fest. Ändern geht jederzeit oben rechts unter deinem Namen › „Passwort ändern“." }
   ]},
-  { version:"22.9.0", datum:"2026-12-18", titel:"Demo-Werkstatt", punkte:[
+  { version:"22.9.0", datum:"2026-12-18", titel:"Demo-Werkstatt", nurTest:true, punkte:[
     { art:"neu", fuer:"manager", titel:"Demo zum Ausprobieren",
       text:"Wer die App erst kennenlernen möchte, tippt auf der Anmeldeseite auf „Demo-Werkstatt ansehen“ (oder öffnet den Link mit #demo am Ende). Dort ist alles mit Beispieldaten gefüllt und lässt sich gefahrlos ausprobieren; jede Nacht wird die Demo zurückgesetzt. Mit euren echten Daten hat sie nichts zu tun." }
   ]},
@@ -281,7 +281,7 @@ function neuFuerMich(p){
 }
 /** Versionen (neueste zuerst) mit den Punkten für diese Person; ab = nur neuer als diese Version. */
 function neuVersionen(ab){
-  return NEUIGKEITEN.filter(v => neuIstStufe(v.version) && (!ab || versionVergleich(v.version, ab) > 0) && versionVergleich(v.version, APP_VERSION) <= 0)
+  return NEUIGKEITEN.filter(v => (!v.nurTest || TEST) && neuIstStufe(v.version) && (!ab || versionVergleich(v.version, ab) > 0) && versionVergleich(v.version, APP_VERSION) <= 0)
     .map(v => Object.assign({}, v, { punkte:v.punkte.filter(neuFuerMich) })).filter(v => v.punkte.length);
 }
 function neuDatum(d){

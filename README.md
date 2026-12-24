@@ -1,6 +1,6 @@
 Werkstatt-Inventar
 
-Live: https://rohralarm782.github.io/Werkstatt-Inventar/
+Live: https://app.teamschrauber.de/
 
 ## Aufbau (seit 17.0.0)
 
@@ -82,7 +82,7 @@ aktuellen Stand von `main` jede Nacht automatisch (ca. 3:15 Uhr im Sommer,
 
 Größere Versionen erst in einer abgeschotteten Kopie ausprobieren:
 
-- **Adresse:** https://rohralarm782.github.io/Werkstatt-Inventar/test/ —
+- **Adresse:** https://app.teamschrauber.de/test/ —
   orange markiert („TESTUMGEBUNG“), als App installiert heißt sie „Werkstatt TEST“.
 - **Daten:** Neon-Branch `test` (Kopie von `production`, eigene Data API).
   Die App erkennt am Pfad `/test/`, dass sie diese Datenbank nehmen soll

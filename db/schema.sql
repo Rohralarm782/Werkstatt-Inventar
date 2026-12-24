@@ -1,7 +1,7 @@
 -- =====================================================================
 --  Werkstatt — Datenbankschema für Neon (Data API + Neon Auth)
 --
---  Stand 21.13.2 — für eine NEUE, leere Datenbank.
+--  Stand 22.27.7 — für eine NEUE, leere Datenbank.
 --  (Bestehende Datenbank: die Migrationen in db/ der Reihe nach verwenden,
 --   von 13.x aus db/migration_14.0.0.sql, dann db/migration_14.1.0.sql,
 --   dann db/migration_14.1.1.sql, db/migration_14.2.0.sql,
@@ -16,7 +16,8 @@
 --   db/migration_21.6.0.sql, db/migration_21.6.1.sql,
 --   db/migration_21.7.0.sql, db/migration_21.7.2.sql,
 --   db/migration_21.8.0.sql, db/migration_21.11.0.sql,
---   db/migration_21.13.0.sql und db/migration_21.13.2.sql.)
+--   db/migration_21.13.0.sql, db/migration_21.13.2.sql und danach alle
+--   db/migration_22.*.sql in der Reihenfolge ihrer Nummern, 22.9.0 vor 22.10.0.)
 --
 --  Einmal komplett im SQL-Editor von Neon ausführen. Ganz unten erscheint
 --  der Einrichtungscode für den Gesamt-Admin. Danach:
@@ -124,7 +125,7 @@ create table kategorie (
   buchstabe  text not null check (buchstabe ~ '^[A-Z]{1,3}$'),
   name       text not null check (trim(name) <> ''),
   standort_id  bigint not null references standort (id),
-  vorgabe    boolean not null default false,   -- Vorgabe des Landesverbands (ab 21.0.0)
+  vorgabe    boolean not null default false,   -- zentrale Vorgabe (ab 21.0.0)
   aktiv      boolean not null default true,    -- false = am Standort ausgeblendet
   constraint kategorie_pkey primary key (standort_id, buchstabe),
   constraint kategorie_name_key unique (standort_id, name)
@@ -283,7 +284,7 @@ create index stueck_tag_tag on stueck_tag (tag_id);
 -- ---------------------------------------------------------------------
 --  Vorgaben und eigene Einträge (ab 21.0.0). In radtyp, tag_gruppe,
 --  merkmal, merkmal_wert und merkmal_ziel heißt standort_id leer:
---  Vorgabe des Landesverbands, gilt an allen Standorten, ändert nur der
+--  Zentrale Vorgabe, gilt an allen Standorten, ändert nur der
 --  Gesamt-Admin. Sonst: eigener Eintrag dieses Standorts (Werkstatt-Manager).
 --  Ein Standort kann Vorgaben ausblenden (ausblendung), aber nicht ändern.
 --  Kategorien bleiben je Standort (Buchstabe im Code); die Vorgaben dazu
@@ -1865,7 +1866,7 @@ begin
 
   select string_agg(n, ', ') into v_fehlt
     from unnest(v_stuecke) as n where not exists (select 1 from stueck where nummer = n and standort_id = v_st);
-  if v_fehlt is not null then raise exception 'Unbekanntes Einzelstück: %', v_fehlt; end if;
+  if v_fehlt is not null then raise exception 'Unbekanntes Ausrüstungsteil: %', v_fehlt; end if;
 
   -- Sportler meldet für eigenes Material (ab 21.6.0): alle Teile fest ihm zugeordnet
   v_fest := v_rolle = 'sportler' and cardinality(v_stuecke) > 0
@@ -2132,7 +2133,7 @@ begin
 
   select string_agg(n, ', ') into v_fehlt
     from unnest(coalesce(p_mit, '{}')) as n where not exists (select 1 from stueck where nummer = n and standort_id = v_st);
-  if v_fehlt is not null then raise exception 'Unbekanntes Einzelstück: %', v_fehlt; end if;
+  if v_fehlt is not null then raise exception 'Unbekanntes Ausrüstungsteil: %', v_fehlt; end if;
 
   with neu as (
     insert into ticket_stueck (ticket_id, nummer)
@@ -2295,7 +2296,7 @@ begin
       raise exception '% ist kein % (Typ oder Tag am Ausrüstungsteil)', v_stk, case p_art when 'tt' then 'TT-Lenker' else 'Lenker' end;
     end if;
   elsif p_art = 'tt' then
-    raise exception 'Zeitfahrwerte nur mit montiertem TT-Lenker (Einzelstück mit Tag „TT-Lenker“)';
+    raise exception 'Zeitfahrwerte nur mit montiertem TT-Lenker (Ausrüstungsteil mit Tag „TT-Lenker“)';
   end if;
 
   v_neu.standort_id   := v_st;
@@ -2942,7 +2943,7 @@ begin
     delete from artikel_tag x using tag t
      where x.code = v_neu and t.id = x.tag_id and t.buchstabe is not null and t.buchstabe is distinct from code_buchstabe(v_neu);
   elsif p_art = 'stueck' then
-    if not exists (select 1 from stueck where nummer = p_alt and standort_id = v_st) then raise exception 'Unbekanntes Einzelstück: %', p_alt; end if;
+    if not exists (select 1 from stueck where nummer = p_alt and standort_id = v_st) then raise exception 'Unbekanntes Ausrüstungsteil: %', p_alt; end if;
     if not v_mgr and exists (select 1 from ticket_stueck ts join ticket t on t.id = ts.ticket_id
                               where ts.nummer = p_alt and t.status not in ('offen', 'angenommen')) then
       raise exception '% steht schon in abgeschlossenen Tickets – die Nummer ändert dann nur der Werkstatt-Manager', p_alt;
@@ -3202,7 +3203,7 @@ begin
       raise exception 'In % liegt noch Material – erst umbuchen oder per Inventur auf 0 setzen', l.name;
     end if;
     if exists (select 1 from stueck where standort_id = v_st and ort = l.name) then
-      raise exception 'In % liegen noch Einzelstücke – erst einen anderen Ort wählen', l.name;
+      raise exception 'In % liegen noch Ausrüstungsteile – erst einen anderen Ort wählen', l.name;
     end if;
     if exists (select 1 from rad where standort_id = v_st and ort = l.name) then
       raise exception 'In % stehen noch Räder – erst einen anderen Ort wählen', l.name;
@@ -3233,7 +3234,7 @@ begin
   if not found then raise exception 'Lagerort nicht gefunden'; end if;
   if l.haupt then raise exception '% ist der Hauptraum und lässt sich nicht löschen', l.name; end if;
   if exists (select 1 from stueck where standort_id = v_st and ort = l.name) then
-    raise exception 'In % liegen noch Einzelstücke – erst einen anderen Ort wählen', l.name;
+    raise exception 'In % liegen noch Ausrüstungsteile – erst einen anderen Ort wählen', l.name;
   end if;
   if exists (select 1 from rad where standort_id = v_st and ort = l.name) then
     raise exception 'In % stehen noch Räder – erst einen anderen Ort wählen', l.name;
@@ -3568,7 +3569,7 @@ begin
     return new;
   end if;
   if old.vorgabe and (new.name is distinct from old.name or new.buchstabe is distinct from old.buchstabe or not new.vorgabe) then
-    raise exception 'Kategorie % ist eine Vorgabe des Landesverbands – den Namen ändert nur der Gesamt-Admin', old.buchstabe;
+    raise exception 'Kategorie % ist eine Vorgabe – den Namen ändert nur der Gesamt-Admin', old.buchstabe;
   end if;
   if new.vorgabe and not old.vorgabe then raise exception 'Keine Berechtigung'; end if;
   return new;
@@ -5149,7 +5150,7 @@ create unique index sportler_konto_org on sportler (organisation_id, konto_id);
 
 -- Kurze, zufällige interne ID (steht künftig im QR-Code; die Nummer bleibt sichtbar)
 create or replace function neue_uid() returns text
-language sql volatile set search_path = public, extensions, pg_temp as $$
+language sql volatile security definer set search_path = public, extensions, pg_temp as $$
   select upper(encode(gen_random_bytes(5), 'hex'));
 $$;
 
@@ -5515,6 +5516,9 @@ create policy lesen on protokoll for select to anonymous
 -- Funktionen: nur, was die App aufrufen soll
 revoke execute on function standort_organisation(), mitglied_aus_rolle(), org_setzen(), medium_grenze(), protokoll_schreiben(),
   protokoll_aufraeumen(), neue_uid() from public, anonymous;
+-- Die App legt Räder und Teile mit eigener Nummer direkt an; die Vorgabe der
+-- Spalte uid braucht dafür dieses Recht (ab 22.27.7)
+grant execute on function neue_uid() to anonymous;
 grant execute on function akt_org(), nutzung_melden(jsonb, text) to anonymous;
 
 
@@ -6649,7 +6653,7 @@ begin
 
   select string_agg(n, ', ') into v_fehlt
     from unnest(v_stuecke) as n where not exists (select 1 from stueck where nummer = n and standort_id = v_st);
-  if v_fehlt is not null then raise exception 'Unbekanntes Einzelstück: %', v_fehlt; end if;
+  if v_fehlt is not null then raise exception 'Unbekanntes Ausrüstungsteil: %', v_fehlt; end if;
 
   -- Sportler meldet für eigenes Material (ab 21.6.0): alle Teile fest ihm zugeordnet
   v_fest := v_rolle = 'sportler' and cardinality(v_stuecke) > 0
@@ -7598,7 +7602,7 @@ declare
   v_r  text;
 begin
   select * into s from stueck where nummer = p_nummer and standort_id = v_st;
-  if s.nummer is null then raise exception 'Unbekanntes Einzelstück: %', p_nummer; end if;
+  if s.nummer is null then raise exception 'Unbekanntes Ausrüstungsteil: %', p_nummer; end if;
   v_b := code_buchstabe(s.nummer);
   if v_b is null then raise exception '%: Kategorie nicht aus der Nummer erkennbar – bitte „Nummer ändern“', p_nummer; end if;
   v_r := nummer_reihe(v_b, s.merkmale);
@@ -9169,7 +9173,7 @@ declare
   v_x   text;
 begin
   if not ist_partner(p_partner) then raise exception 'Keine Partnerschaft mit dieser Organisation'; end if;
-  if cardinality(v_r) + cardinality(v_s) = 0 then raise exception 'Bitte mindestens ein Rad oder Einzelstück wählen'; end if;
+  if cardinality(v_r) + cardinality(v_s) = 0 then raise exception 'Bitte mindestens ein Rad oder Ausrüstungsteil wählen'; end if;
   select string_agg(x, ', ') into v_x from unnest(v_r) x
    where not exists (select 1 from rad r where r.id = x and r.standort_id = v_st and r.aktiv);
   if v_x is not null then raise exception 'Unbekanntes oder inaktives Rad: %', v_x; end if;
@@ -9178,7 +9182,7 @@ begin
   if v_x is not null then raise exception 'Schon verliehen oder angeboten: %', v_x; end if;
   select string_agg(x, ', ') into v_x from unnest(v_s) x
    where not exists (select 1 from stueck s where s.nummer = x and s.standort_id = v_st and s.ort <> 'ausgemustert');
-  if v_x is not null then raise exception 'Unbekanntes oder ausgemustertes Einzelstück: %', v_x; end if;
+  if v_x is not null then raise exception 'Unbekanntes oder ausgemustertes Ausrüstungsteil: %', v_x; end if;
   select string_agg(nummer, ', ') into v_x from stueck where nummer = any (v_s) and rad_id is not null;
   if v_x is not null then raise exception 'Erst vom Rad nehmen (oder das Rad verleihen): %', v_x; end if;
   select string_agg(nummer, ', ') into v_x from stueck where nummer = any (v_s) and sportler_id is not null;

@@ -326,7 +326,8 @@ function anmeldungHtml(){
 /** Kleiner Link unter der Anmeldung (ab 22.4.0) */
 function regLink(){
   // Demo-Werkstatt (ab 22.9.0): nicht am Werkstatt-Laptop, dort sind andere eingetragen
-  const demo = GERAET.modus === "werkstatt" ? '' :
+  // und nur in der Testumgebung (ab 22.27.7), in Live gibt es keine Demo-Werkstatt
+  const demo = !TEST || GERAET.modus === "werkstatt" ? '' :
     '<div class="card" style="text-align:center"><span class="lbl">Nur mal umschauen?</span>' +
     '<button class="btn voll" data-a="demoStart"' + (anm && anm.sendet ? ' disabled' : '') + '>Demo-Werkstatt ansehen</button>' +
     '<p class="sub" style="margin:8px 0 0">Ohne Anmeldung, mit Beispieldaten.</p></div>';
@@ -337,7 +338,7 @@ function regLink(){
    „Demo ansehen“ bzw. Link …#demo: Sitzung als Werkstatt-Manager der Demo,
    ohne PIN. Der vorherige Standort des Geräts wird gemerkt und beim
    Verlassen wiederhergestellt. */
-function demoAusUrl(){ return /[#&]demo\b/.test(location.hash || ""); }
+function demoAusUrl(){ return TEST && /[#&]demo\b/.test(location.hash || ""); }
 function demoHashWeg(){ try{ if(demoAusUrl()) history.replaceState(null, "", location.pathname + location.search); }catch(e){} }
 async function demoStarten(){
   if(anm && anm.sendet) return;
