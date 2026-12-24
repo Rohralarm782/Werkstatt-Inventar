@@ -12,7 +12,7 @@
 /* wort: so heißt das Teil in Typ, Name oder Kategorie; zusatz: weiteres Merkmal mit der Größe */
 const MASS_TEILE = [
   { name:"Vorbau",      einheit:"mm",    von:20, bis:200, wort:/(^|[^a-zäöüß])vorbau(ten)?($|[^a-zäöüß])/i,                     suche:/^vorbau(ten|s)?$/ },
-  { name:"Kettenblatt", einheit:"Zähne", von:20, bis:120, wort:/(^|[^a-zäöüß])kettenbl(att|ätter)($|[^a-zäöüß])/i, zusatz:"Zähnezahl", suche:/^(kettenbl(att|ätter|aetter)|kb)$/ },
+  { name:"Kettenblatt", einheit:"Zähne", von:20, bis:120, wort:/(^|[^a-zäöüß])kettenbl(att|ätter)($|[^a-zäöüß])/i, zusatz:"Zähnezahl", suche:/^((ketten)?bl(att|ätter|aetter)|kb)$/ },
   { name:"Ritzel",      einheit:"Zähne", von:9,  bis:60,  wort:/(^|[^a-zäöüß])ritzel($|[^a-zäöüß])/i,             zusatz:"Zähnezahl", suche:/^(ritzel|rz)$/ }
 ];
 function massTeil(name){ return MASS_TEILE.find(t => t.name === name) || null; }
@@ -23,20 +23,45 @@ function massDa(){ return !!massMerkmal("Vorbau"); }
 function massWert(m, v){ const n = Number(String(m.typ === "auswahl" ? mkWertText(m, v) : v).replace(",", ".")); return v == null || isNaN(n) ? null : n; }
 function massText(t, n){ return t.name + " " + zahl(n) + " " + t.einheit; }
 
-/** Suchtext verstehen: „Vorbau 80“, „80er Vorbau“, „Kettenblatt 56 Zähne“, „KB56“.
+/** Höchstens max Tippfehler Abstand (Buchstabe falsch, fehlt, zu viel oder zwei vertauscht)? */
+function massAehnlich(a, b, max){
+  if(Math.abs(a.length - b.length) > max) return false;
+  const d = [];
+  for(let i = 0; i <= a.length; i++){
+    d[i] = [i];
+    for(let j = 1; j <= b.length; j++){
+      if(!i){ d[0][j] = j; continue; }
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if(i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length] <= max;
+}
+/** Teil zu einem Suchwort; ungefaehr: auch mit Tippfehler (Kettenblatt 2, sonst 1) */
+function massWort(x, ungefaehr){
+  return MASS_TEILE.find(t => t.suche.test(x)) ||
+         (ungefaehr && x.length >= 5 && MASS_TEILE.find(t => massAehnlich(x, t.name.toLowerCase(), t.name === "Kettenblatt" ? 2 : 1))) || null;
+}
+/** Suchtext verstehen: „Vorbau 80“, „80er Vorbau“, „Vorbau 8 cm“, „Kettenblatt 56 Zähne“, „KB56“,
+    mit Zahl auch bei Tippfehlern („Vorabu 80“, ab 22.27.1).
     → { t, mass } (mass null, wenn nur das Teil dasteht), sonst null = normale Suche. */
 function massSuche(text){
   if(!massDa()) return null;
-  const w = String(text || "").toLowerCase().replace(/(\d)([a-zäöüß])/g, "$1 $2").replace(/([a-zäöüß])(\d)/g, "$1 $2").split(/[\s:=]+/).filter(Boolean);
-  let t = null, mass = null;
+  const w = String(text || "").toLowerCase().replace(/(\d),(\d)/g, "$1.$2").replace(/ketten[\s-]+bl/g, "kettenbl")
+    .replace(/([a-zäöüß]{4,})-(?=\d)/g, "$1 ")   // „Vorbau-80“; „KB-56“ bleibt die Suche nach der Nummer
+    .replace(/(\d)([a-zäöüß])/g, "$1 $2").replace(/([a-zäöüß])(\d)/g, "$1 $2").split(/[\s:=,;!?"„“()]+/).map(x => x.replace(/\.+$/, "")).filter(Boolean);
+  const mitZahl = w.some(x => /^\d/.test(x));
+  let t = null, mass = null, cm = false;
   for(const x of w){
-    const teil = MASS_TEILE.find(y => y.suche.test(x));
+    const teil = massWort(x, mitZahl);
     if(teil){ if(t) return null; t = teil; }
-    else if(/^\d{1,3}$/.test(x)){ if(mass !== null) return null; mass = Number(x); }
-    else if(!/^(er|mm|z|zähne|zaehne|zahn)$/.test(x)) return null;   // z. B. „Vorbau Deda“: normale Suche
+    else if(/^\d{1,3}(\.\d)?$/.test(x)){ if(mass !== null) return null; mass = Number(x); }
+    else if(/^(cm|zentimeter)$/.test(x)) cm = true;
+    else if(!/^(er|mm|millimeter|z|t|zähne|zaehne|zähnen|zahn|mit|von|in|länge|laenge|größe|groesse|gr)$/.test(x)) return null;   // z. B. „Vorbau Deda“: normale Suche
   }
   if(!t) return null;
-  return { t, mass:mass !== null && mass >= t.von && mass <= t.bis ? mass : null };
+  if(cm){ if(t.einheit !== "mm") return null; if(mass !== null) mass = Math.round(mass * 10); }
+  return { t, mass:mass !== null && mass % 1 === 0 && mass >= t.von && mass <= t.bis ? mass : null };
 }
 
 /* ---------- Welches Maß hat was? ---------- */
