@@ -397,6 +397,9 @@ function stueckeLoeschen(nummern){
 function inventarView(){
   const gesperrt = offline ? " disabled" : "";
   if(!view.serieOffen) view.serieOffen = {};
+  const von = view.teilVon && view.teilVon.nr === view.suche ? rad(view.teilVon.rad) : null;   // von der Rad-Seite gekommen (ab 22.27.2)
+  // Dann nur dieses Teil zeigen, ohne Suche und Filter; „Ausrüstung“ antippen führt zur ganzen Liste
+  if(von && stueckNr(view.suche)) return '<button class="btn small zurueck" data-a="teilZuRad">← ' + esc(von.bezeichnung) + '</button>' + stueckKarte(stueckNr(view.suche), gesperrt, "");
   let h = '<div class="row wrapr" style="gap:8px;margin-bottom:10px">' +
           '<button class="btn" data-a="stueckNeu"' + gesperrt + '>+ Neues Ausrüstungsteil</button>' +
           (drucklisteAnzahl() ? '<button class="btn warnwahl" data-a="zurDruckliste">Druckliste · ' + drucklisteAnzahl() + '</button>' : '') + '</div>';

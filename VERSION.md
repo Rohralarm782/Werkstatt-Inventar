@@ -1,8 +1,8 @@
 # Version
 
-**22.27.1** — 24.12.2026
+**22.27.2** — 24.12.2026
 
-Suche nach Größe verzeiht Tippfehler („Vorabu 80“, „Kettenblat 56“), Satzzeichen und Zentimeter („Vorbau 8 cm“). Ohne Migration.
+Teile am Rad: Antippen öffnet das Teil unter „Räder & Teile“ (mit „← Rad“ zurück). Tauschen nur noch gegen die gleiche Art: Lenker gegen Lenker (auch TT), Laufrad gegen Laufrad usw. Ohne Migration.
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -26,6 +26,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 22.27.2 | 24.12.2026 | Teile am Rad: Antippen öffnet das Teil unter „Räder & Teile“ (mit „← Rad“ zurück). Tauschen nur noch gegen die gleiche Art: Lenker gegen Lenker (auch TT), Laufrad gegen Laufrad usw. Ohne Migration. |
 | 22.27.1 | 24.12.2026 | Suche nach Größe verzeiht Tippfehler („Vorabu 80“, „Kettenblat 56“), Satzzeichen und Zentimeter („Vorbau 8 cm“). Ohne Migration. |
 | 22.27.0 | 24.12.2026 | Jeder Lenker mit Nummer: Die Vorbaulänge steht nur noch am Lenker, nicht mehr beim Rad. „Maße eintragen“ legt fehlende Lenker beim Speichern mit Nummer an und listet Lenker im Lager. Mit Migration 22.27.0. |
 | 22.25.1 | 24.12.2026 | „Was ist neu?“ kompakter (Wunsch Hauke 24.12.): jeder Punkt zeigt zuerst nur Art und Überschrift, die Beschreibung klappt beim Antippen auf (details/summary mit Pfeil, js/neuigkeiten.js neuVersionHtml, css/app.css .neu-punkt). Gilt im Fenster nach einem Update und in „Alle Neuigkeiten“. Ohne Migration |

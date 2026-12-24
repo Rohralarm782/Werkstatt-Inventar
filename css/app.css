@@ -141,6 +141,9 @@
   .liste .eintrag{display:flex;align-items:center;gap:8px 10px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
   .liste .eintrag:first-child{border-top:none}
   .liste .eintrag .txt{flex:1 1 140px;min-width:0}
+  .liste .eintrag .teil-auf{display:flex;align-items:center;gap:10px;min-height:44px;padding:0;border:none;background:none;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
+  .liste .eintrag .teil-auf > span{flex:1;min-width:0}
+  .liste .eintrag .teil-auf > svg{flex:0 0 auto}
   .liste .eintrag.inv{padding:8px 6px;margin:0 -6px;border-radius:8px}
   .liste .eintrag.inv.abw{background:#FBEEDC}
   .liste .eintrag.inv .stellen{flex:1 1 100%;display:grid;gap:6px}

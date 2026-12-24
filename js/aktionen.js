@@ -199,7 +199,9 @@ const A = {
   mehrZu: () => { view.mehr = null; view.ukKat = null; render(); window.scrollTo(0,0); },
   ticketRad: x => { modalZu(); ticketFuerRad(x); },
   ticketStueck: x => { modalZu(); neuStart(); view.tab = "neu"; view.ticket = null; neuStueckWaehlen(x); window.scrollTo(0,0); },
-  teilZeigen: x => { modalZu(); view.tab = "raeder"; view.rt = "teile"; view.rad = null; view.invKat = ""; view.invUk = ""; view.suche = x; render(); window.scrollTo(0,0); },
+  // Vom Rad aus geöffnet: „← Rad“ über der Teile-Liste führt zurück (ab 22.27.2)
+  teilZeigen: x => { modalZu(); view.teilVon = view.tab === "raeder" && view.rad ? { nr:x, rad:view.rad, rt:view.rt } : null; view.tab = "raeder"; view.rt = "teile"; view.rad = null; view.invKat = ""; view.invUk = ""; view.suche = x; render(); window.scrollTo(0,0); },
+  teilZuRad: () => { const v = view.teilVon; if(!v) return; view.teilVon = null; view.rt = v.rt; view.rad = v.rad; view.sitz = null; view.suche = ""; render(); window.scrollTo(0,0); },
   teilTausch: x => teilWahl(x),
   teilAb: x => {
     if(!confirm(stueckText(x) + " vom Rad nehmen? Es kommt in die Werkstatt.")) return;

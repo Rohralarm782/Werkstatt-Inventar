@@ -344,8 +344,9 @@ function radSeite(id){
   else {
     h += '<div class="liste">';
     teile.forEach(s => {
-      h += '<div class="eintrag"><div class="txt"><strong>' + esc(s.nummer) + '</strong> ' + esc(s.typ) + (s.marke ? ' · ' + esc(s.marke) : '') + '<br>' +
-           (s.zustand === "frei" ? '<span class="chip ok">' + zustandText("frei") + '</span>' : '<span class="chip alarm">' + esc(s.zustand) + '</span>') + '</div>' +
+      // Antippen öffnet das Teil unter „Räder & Teile“ (ab 22.27.2)
+      h += '<div class="eintrag"><button class="txt teil-auf" data-a="teilZeigen" data-x="' + esc(s.nummer) + '"><span><strong>' + esc(s.nummer) + '</strong> ' + esc(s.typ) + (s.marke ? ' · ' + esc(s.marke) : '') + '<br>' +
+           (s.zustand === "frei" ? '<span class="chip ok">' + zustandText("frei") + '</span>' : '<span class="chip alarm">' + esc(s.zustand) + '</span>') + '</span>' + SVG_PFEIL + '</button>' +
            '<div class="knoepfe"><button class="btn small" data-a="teilTausch" data-x="' + esc(s.nummer) + '"' + tGesperrt + '>tauschen</button>' +
            '<button class="btn small" data-a="teilAb" data-x="' + esc(s.nummer) + '"' + tGesperrt + '>abnehmen</button></div></div>';
     });
@@ -378,19 +379,34 @@ function verlaufKarte(id){
   }
   return h + '</div>';
 }
-/** Auswahl beim Tauschen/Anbauen: freie Teile (nicht am Rad, nicht ausgemustert), gleiche Kategorie zuerst. */
+/** Was für ein Teil ist das? Danach richtet sich, wogegen es getauscht werden darf (ab 22.27.2).
+    Lenker (auch TT) und Laufräder sind je eine Art, Kettenblätter und Ritzel ebenso (egal welche Größe);
+    sonst zählt der gleiche Typ in der gleichen Kategorie. */
+function teilArt(s){
+  if(spLenkerArt(s)) return "Lenker";
+  const typ = String(s.typ || "").trim().toLowerCase().replace(/\s+/g, " "), k = stueckKategorie(s.nummer), kat = kategorieName(k).toLowerCase();
+  if(/laufr[aä]d|vorderrad|hinterrad|scheibenrad/.test(typ)) return "Laufrad";
+  if(!/schraub|bolzen|spacer|abzieher/.test(typ)){
+    if(/kettenbl[aä]tt/.test(typ) || /^kettenbl[aä]tt(er)?$/.test(kat)) return "Kettenblatt";
+    if(/ritzel/.test(typ) || kat === "ritzel") return "Ritzel";
+  }
+  return k + "|" + typ;
+}
+/** Auswahl beim Tauschen/Anbauen: freie Teile (nicht am Rad, nicht ausgemustert).
+    Tauschen nur gegen die gleiche Art (ab 22.27.2), genau gleicher Typ zuerst; Anbauen zeigt alle. */
 function teilWahl(alt){
   const r = rad(view.rad); if(!r) return;
-  const kat = alt ? stueckKategorie(alt) : "";
-  const frei = (DB.stueck||[]).filter(s => !s.rad_id && s.ort !== "ausgemustert" && !stueckLeihe(s.nummer))   // verliehene nicht (ab 22.17.0)
-    .sort((a, b) => (stueckKategorie(a.nummer) === kat ? 0 : 1) - (stueckKategorie(b.nummer) === kat ? 0 : 1) || a.nummer.localeCompare(b.nummer, "de", { numeric:true }));
+  const altS = alt ? stueckNr(alt) : null; if(alt && !altS) return;
+  const art = altS ? teilArt(altS) : "", typ = s => String(s.typ || "").trim().toLowerCase(), fern = s => altS && typ(s) !== typ(altS) ? 1 : 0;
+  const frei = (DB.stueck||[]).filter(s => !s.rad_id && s.ort !== "ausgemustert" && !stueckLeihe(s.nummer) && (!altS || teilArt(s) === art))   // verliehene nicht (ab 22.17.0)
+    .sort((a, b) => fern(a) - fern(b) || a.nummer.localeCompare(b.nummer, "de", { numeric:true }));
   let h = '<h3>' + (alt ? esc(stueckText(alt)) + ' tauschen' : 'Teil anbauen') + '</h3><p class="sub" style="margin-top:-6px">' +
           (alt ? 'Neues Teil wählen — ' + esc(alt) + ' geht zurück in die Werkstatt.' : 'Freies Teil an ' + esc(r.fahrer || r.bezeichnung) + ' anbauen.') + '</p>';
-  if(!frei.length) h += '<div class="leer">Kein freies Ausrüstungsteil vorhanden.</div>';
+  if(!frei.length) h += '<div class="leer">' + (altS ? 'Kein passendes Teil frei (' + esc(art.indexOf("|") < 0 ? art : altS.typ) + ').' : 'Kein freies Ausrüstungsteil vorhanden.') + '</div>';
   else {
     h += '<div class="wahl-liste" style="margin-bottom:12px">';
     frei.forEach(s => h += '<button class="wahl-zeile" data-a="teilTauschOk" data-x="' + esc((alt || "") + "|" + s.nummer) + '"><strong>' + esc(s.nummer) + '</strong> ' + esc(s.typ) +
-                          (s.marke ? ' · ' + esc(s.marke) : '') + ' <span class="sub">· ' + esc(s.ort) + (s.zustand !== "frei" ? ' · ' + esc(s.zustand) : '') + '</span></button>');
+                          (s.marke ? ' · ' + esc(s.marke) : '') + ' <span class="sub">' + (s.detail ? '· ' + esc(s.detail) + ' ' : '') + '· ' + esc(s.ort) + (s.zustand !== "frei" ? ' · ' + esc(s.zustand) : '') + '</span></button>');
     h += '</div>';
   }
   modal(h + '<button class="btn voll" data-a="modalZu">Abbrechen</button>');
