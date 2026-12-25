@@ -608,3 +608,7 @@ h2.sec{margin:12px 0 6px}
 .pwfeld input::-ms-reveal{display:none}
 .pwauge{position:absolute;right:0;top:0;bottom:0;width:46px;display:flex;align-items:center;justify-content:center;padding:0;border:0;background:none;color:var(--ink-2);cursor:pointer}
 .pwauge[aria-pressed=true] .strich{display:none}
+
+/* In fremde Seite eingebettet (ab 1.0.2): App nicht zeigen, nur Hinweis */
+html.eingebettet body > *{ display:none !important; }
+html.eingebettet body::before{ content:"Die Werkstatt-App lässt sich nur direkt im Browser öffnen, nicht eingebettet in eine andere Seite."; display:block; padding:24px; font:16px/1.4 system-ui, sans-serif; }

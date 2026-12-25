@@ -59,6 +59,8 @@ document.addEventListener("keydown", ev => {
 /* Auswahlfelder und abgeschlossene Eingaben: sofort übernehmen. */
 document.addEventListener("change", ev => {
   const el = ev.target, c = el.dataset && el.dataset.c;
+  // Häkchen blendet ein Feld ein/aus (ab 1.0.2 statt onchange im HTML, wegen der Sicherheitsregel)
+  if(el.dataset && el.dataset.zeigt){ const z = document.getElementById(el.dataset.zeigt); if(z) z.hidden = !el.checked; }
   if(!c || c === "suche" || c === "nProblem") return;
   if(c === "nAnlass") return;
   if(!eingabeErlaubt(c)){ toast("Dafür fehlt die Berechtigung.", true); render(); return; }

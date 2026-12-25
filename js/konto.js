@@ -334,7 +334,7 @@ function anmeldungHtml(){
   if(a.schritt === "mailcode"){
     return h + '<div class="card"><span class="lbl">Code aus der E-Mail</span><p class="sub" style="margin-top:0">Gerade an <strong style="color:var(--ink)">' + esc(a.mail) + '</strong> geschickt. Schau auch im Spam-Ordner nach.</p>' +
       '<div class="feld"><input type="text" id="anmMailCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" style="font-size:22px;letter-spacing:.2em"></div>' +
-      '<label class="row" style="gap:8px;font-size:14px;margin-bottom:10px"><input type="checkbox" id="anmNeuPin"' + (a.neuPin ? " checked" : "") + ' onchange="document.getElementById(\'anmNeuPinBox\').hidden=!this.checked" style="width:20px;height:20px"> Passwort vergessen – neues festlegen</label>' +
+      '<label class="row" style="gap:8px;font-size:14px;margin-bottom:10px"><input type="checkbox" id="anmNeuPin"' + (a.neuPin ? " checked" : "") + ' data-zeigt="anmNeuPinBox" style="width:20px;height:20px"> Passwort vergessen – neues festlegen</label>' +
       '<div id="anmNeuPinBox"' + (a.neuPin ? "" : " hidden") + '>' + geheimFelder("anmPin1", "anmPin2") +
       '<p class="sub" style="margin-top:-4px">' + geheimRegel(4) + ' Für Werkstatt-Manager und Geschäftsstelle mindestens 8 Zeichen.</p></div>' +
       (GERAET.modus !== "werkstatt" ? '<label class="row" style="gap:8px;font-size:14px;margin-bottom:10px"><input type="checkbox" id="anmBleiben" checked style="width:20px;height:20px"> Auf diesem Gerät angemeldet bleiben</label>' : '') +
@@ -663,7 +663,7 @@ function rollenAuswahl(pre, gewaehlt, spFest){
   let h = '<div class="feld"><span class="lbl">Rollen (auch mehrere)</span><div class="liste">';
   l.forEach(r => {
     h += '<label class="eintrag" style="cursor:pointer"><input type="checkbox" data-rolle="' + pre + '" value="' + r + '"' + (gewaehlt.indexOf(r) >= 0 ? " checked" : "") +
-         (r === "sportler" && !spFest ? ' onchange="document.getElementById(\'' + spBox + '\').hidden=!this.checked"' : '') + ' style="width:20px;height:20px">' +
+         (r === "sportler" && !spFest ? ' data-zeigt="' + spBox + '"' : '') + ' style="width:20px;height:20px">' +
          '<div class="txt"><strong>' + esc(ROLLEN_TEXT[r]) + '</strong>' + (r === "sportler" && spFest ? ' <span class="sub">· ' + esc(spFest) + '</span>' : '') +
          '<br><span class="sub">' + esc(ROLLEN_ERKL[r]) + '</span></div></label>';
   });

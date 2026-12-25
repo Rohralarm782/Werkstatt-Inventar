@@ -2,6 +2,21 @@
    Laden, Hilfsfunktionen, Rahmen (render) und Modal.
    Teil der App, geladen von index.html (Reihenfolge dort beachten). */
 
+/* Versionsnummer (ab 1.0.2): steht weiter in index.html, dort aber nur als
+   Datenblock, damit die Sicherheitsregel (Content-Security-Policy) keine
+   Inline-Skripte erlauben muss. */
+const APP_VERSION = (() => {
+  try{ const m = /APP_VERSION = "([^"]+)"/.exec(String(document.getElementById("app-version").textContent)); return m ? m[1] : "?"; }
+  catch(e){ return "?"; }
+})();
+
+/* Nicht in fremden Seiten einbetten lassen (ab 1.0.2, Schutz vor Klick-Fallen):
+   GitHub Pages kann dafür keine Kopfzeile schicken, deshalb hier. Die
+   Gestaltung blendet die App dann aus (css/app.css, .eingebettet). */
+try{ if(typeof window !== "undefined" && window.top && window.self !== window.top) document.documentElement.classList.add("eingebettet"); }catch(e){
+  try{ document.documentElement.classList.add("eingebettet"); }catch(e2){}
+}
+
 /* ===============================================================
    Werkstatt RSZ MV — Tickets, Lager, Koffer, Inventar, Verwaltung
    Datenquelle: Neon (Postgres) über Data API, anonymer Schlüssel von Neon Auth.
