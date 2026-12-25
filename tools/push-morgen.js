@@ -144,10 +144,12 @@ const AUSWERTUNG = String(function morgenAuswertung(opt){
     let problem = String(t.problem || "").split("\n")[0].trim();
     // Offene Arbeitsschritte mitnennen (ab 21.13.2) — die Beschreibung zeigt
     // oft nur, womit das Ticket angefangen hat
-    const schr = offeneSchritteText(t.id, 40), max = schr ? 30 : 40;
+    // Besteht die Beschreibung nur aus den Schritten (ab 1.0.4), nicht doppelt nennen
+    const nur = nurSchritte(t), schr = offeneSchritteText(t.id, nur ? 60 : 40), max = schr ? 30 : 40;
+    if(nur && schr) problem = "";
     if(problem.length > max) problem = problem.slice(0, max - 1).trim() + "…";
     const wann = x.p === null ? "sofort" : "Puffer " + String(x.p).replace("-", "−") + " T";
-    return ohneKuerzel((was ? was + " · " : "") + problem + (schr ? " · offen: " + schr : "")) + " – " + wann;
+    return ohneKuerzel((was ? was + " · " : "") + problem + (!schr ? "" : problem ? " · offen: " + schr : schr)) + " – " + wann;
   };
   const bestellen = opt.bestellen ? bestellBedarf().filter(x => x.rest > 0).map(x => x.a.name) : [];
   // Vom Sportler gemeldet, noch nicht bestätigt (ab 21.13.0) — verfällt sonst

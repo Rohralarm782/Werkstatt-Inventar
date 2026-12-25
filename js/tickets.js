@@ -170,7 +170,7 @@ function ticketKarte(t, steht){
   h += '<span class="puffer mono" style="color:' + p.farbe + '">' + p.txt + '</span></span>';
   h += '<p class="prob">' + esc(t.problem) + '</p>';
   // Offene Schritte sichtbar, sobald welche abgehakt sind oder es mehrere gibt (ab 21.13.2)
-  const offenTxt = alle.length > 1 && pos.length ? offeneSchritteText(t.id, 60) : "";
+  const offenTxt = alle.length > 1 && pos.length && (fertig || !nurSchritte(t)) ? offeneSchritteText(t.id, 60) : "";
   if(offenTxt) h += '<p class="sub offen">Offen: ' + esc(offenTxt) + '</p>';
   h += '<span class="chips">';
   if(t.anhaenger) h += '<span class="chip anh">' + esc(anhName(t.anhaenger)) + '</span>';   // ab 22.8.0
@@ -421,8 +421,8 @@ function neuView(){
   if(allg) hilfe("Allgemein", "Für Aufgaben ohne Rad oder Ausrüstungsteil, z. B. Werkstatt aufräumen oder Koffer packen.");
   else h += '<div class="feld">' + wahlFeld() + '</div>';
   // 2. Was ist los
-  h += '<div class="feld"><span class="lbl">' + (allg ? 'Was ist zu tun?' : 'Was ist passiert?') + '</span><textarea data-c="nProblem" placeholder="' +
-       (allg ? 'Werkstatt aufräumen, Kompressor entkalken' : 'Sturz, Lenker verbogen, Rahmen prüfen') + '">' + esc(neu.problem) + '</textarea></div>';
+  h += '<div class="feld"><span class="lbl">' + (allg ? 'Was ist zu tun?' : 'Was ist passiert?') + (neu.pos.length ? ' (optional)' : '') + '</span><textarea data-c="nProblem" placeholder="' +
+       (neu.pos.length ? esc(schritteText(neu.pos)) : allg ? 'Werkstatt aufräumen, Kompressor entkalken' : 'Sturz, Lenker verbogen, Rahmen prüfen') + '">' + esc(neu.problem) + '</textarea></div>';
   if(!allg) h += anhNeuFeld();   // Defekt-Anhänger (ab 22.8.0)
   if(!allg && neu.rad){
     h += '<div class="feld"><span class="lbl">Rad noch fahrbereit?</span><div class="seg">';
@@ -694,8 +694,10 @@ function anfrageKarte(t, gesperrt){
 async function ticketAnlegen(anfrage){
   const allg = neu.art === "allgemein";
   if(!allg && !neu.rad && !neu.stuecke.length){ toast("Erst ein Rad oder Ausrüstungsteil wählen — oder oben „Allgemein“.", true); return; }
-  if(!neu.problem.trim()){ toast(allg ? "Bitte kurz beschreiben, was zu tun ist." : "Bitte kurz beschreiben, was ist.", true); return; }
-  const op = { p_rad:(!allg && neu.rad) || null, p_problem:neu.problem.trim(), p_fahrbereit:neu.fahrbereit,
+  // Ohne Beschreibung gelten die Arbeitsschritte als Beschreibung (ab 1.0.4)
+  const problem = neu.problem.trim() || schritteText(neu.pos);
+  if(!problem){ toast((allg ? "Bitte kurz beschreiben, was zu tun ist," : "Bitte kurz beschreiben, was ist,") + " oder einen Arbeitsschritt hinzufügen.", true); return; }
+  const op = { p_rad:(!allg && neu.rad) || null, p_problem:problem, p_fahrbereit:neu.fahrbereit,
     p_soll_fertig:neu.soll_fertig, p_naechstmoeglich:neu.naechstmoeglich, p_anlass:neu.anlass || null,
     p_arbeitsort:neu.arbeitsort, p_positionen:neu.pos, p_bearbeiter:bearbeiter || null, p_client_id:neueId(), _konto:aktivKonto };
   // Ein Teil: p_stueck (geht mit und ohne Migration 12.0.0); mehrere: p_stuecke.

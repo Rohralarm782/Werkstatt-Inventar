@@ -526,6 +526,10 @@ function offeneSchritteText(tid, max){
   }
   return i < n.length ? s + " +" + (n.length - i) : s;
 }
+/** Arbeitsschritte als Beschreibung (ab 1.0.4), wenn im Ticket keine eigene steht: „Kette tauschen, Laufrad zentrieren“ */
+function schritteText(liste){ return liste.map(p => schrittName(p).trim()).join(", "); }
+/** Besteht die Beschreibung nur aus den Arbeitsschritten? Dann wird sie mitgeführt und nicht doppelt gezeigt. */
+function nurSchritte(t){ const l = schritte(t.id); return l.length > 0 && t.problem === schritteText(l); }
 function stueckAm(radId){ return (DB.stueck||[]).filter(s => s.rad_id === radId); }
 function stueckNr(nr){ return (DB.stueck||[]).find(s => s.nummer === nr) || null; }
 /** Interne ID (uid, steht ab 22.12.2 im QR-Code von Rad und Einzelstück) → Rad-ID bzw. Stück-Nummer.

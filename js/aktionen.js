@@ -22,12 +22,32 @@ function neuMaterial(code){
   if(da){ da.menge = num(da.menge) + 1; render(); toast((artikel(code)||{}).name + " — jetzt " + zahl(da.menge) + "×"); return; }
   neu.pos.push({ code, menge:1 }); render();
 }
+/** Steht im Feld „Schritt ohne Material“ noch etwas, das nicht mit + übernommen wurde? Dann als Schritt eintragen. */
+function neuSchrittUebernehmen(){
+  const t = wert("nSchritt"), m = wert("nSchrittMin"); if(!t) return false;
+  neu.pos.push({ titel:t, menge:1, dauer_min: m ? Math.max(0, Math.round(Number(m.replace(",", ".")) || 0)) : null });
+  render(); return true;
+}
+/** Schritte im Ticket ändern (ab 1.0.4). Besteht die Beschreibung nur aus den Schritten, zieht sie mit;
+    ein eigener Text bleibt unberührt. nachher = Liste der Schritte nach der Änderung. */
+async function mitBeschreibung(t, nachher, fn){
+  const text = t && nurSchritte(t) ? schritteText(nachher) : "";
+  const r = await fn();
+  // Der Schritt ist gespeichert; klappt nur der Text nicht, bleibt die alte Beschreibung stehen.
+  if(text && text !== t.problem){ try{ await aendern("ticket", "id=eq." + t.id, { problem:text }); }catch(e){} }
+  return r;
+}
+/** Schritt aus einem Ticket nehmen (Beschreibung zieht mit) */
+function schrittWeg(id){
+  const p = (DB.positionen||[]).find(y => y.id === Number(id)), t = p && ticket(p.ticket_id);
+  return mitBeschreibung(t, t ? schritte(t.id).filter(y => y !== p) : [], () => aendern("ticket_position", "id=eq." + id, { status:"storniert" }));
+}
 function reservieren(code){
   const t = ticket(view.ticket); if(!t) return;
   const da = positionen(t.id).find(p => p.code === code);
   const name = (artikel(code)||{}).name || code;   // nur offene Schritte zählen hoch
   aktion(() => da ? aendern("ticket_position", "id=eq." + da.id, { menge:num(da.menge) + 1 })
-                  : neuIn("ticket_position", { ticket_id:t.id, code, menge:1 }),
+                  : mitBeschreibung(t, schritte(t.id).concat({ code }), () => neuIn("ticket_position", { ticket_id:t.id, code, menge:1 })),
          () => {
            const tt = ticket(t.id);
            const menge = tt ? positionen(tt.id).filter(p => p.code === code).reduce((s, p) => s + num(p.menge), 0) : 1;
@@ -232,12 +252,10 @@ const A = {
   nTermin: x => { Object.assign(neu, terminWert(x)); render(); },
   nMatWeg: x => { neu.pos.splice(Number(x), 1); render(); },
   nSchrittText: () => {
-    const t = wert("nSchritt"), m = wert("nSchrittMin");
-    if(!t){ toast("Was ist zu tun?", true); return; }
-    neu.pos.push({ titel:t, menge:1, dauer_min: m ? Math.max(0, Math.round(Number(m.replace(",", ".")) || 0)) : null });
-    render(); const el = $("nSchritt"); if(el) el.focus();
+    if(!neuSchrittUebernehmen()){ toast("Was ist zu tun?", true); return; }
+    const el = $("nSchritt"); if(el) el.focus();
   },
-  anlegen: () => ticketAnlegen(),
+  anlegen: () => { neuSchrittUebernehmen(); ticketAnlegen(); },
   /* Ticket an den Zuständigen geben (ab 22.15.0) */
   nAnfrageJa: x => { modalZu(); ticketAnlegen(Number(x)); },
   nAnfrageNein: () => { modalZu(); ticketAnlegen(null); },
@@ -266,12 +284,13 @@ const A = {
     const s = (DB.stueck||[]).find(y => y.nummer === x);
     aktion(() => aendern("stueck", "nummer=eq." + encodeURIComponent(x), { zustand: s.zustand === "frei" ? "zu prüfen" : "frei" }));
   },
-  posWeg: x => aktion(() => aendern("ticket_position", "id=eq." + x, { status:"storniert" }), "Schritt entfernt"),
+  posWeg: x => aktion(() => schrittWeg(x), "Schritt entfernt"),
   schrittText: () => {
     const t = ticket(view.ticket); if(!t) return;
     const titel = wert("tSchritt"), m = wert("tSchrittMin");
     if(!titel){ toast("Was ist zu tun?", true); return; }
-    aktion(() => neuIn("ticket_position", { ticket_id:t.id, titel, menge:1, dauer_min: m ? Math.max(0, Math.round(Number(m.replace(",", ".")) || 0)) : null }), "Schritt hinzugefügt");
+    aktion(() => mitBeschreibung(t, schritte(t.id).concat({ titel }), () =>
+      neuIn("ticket_position", { ticket_id:t.id, titel, menge:1, dauer_min: m ? Math.max(0, Math.round(Number(m.replace(",", ".")) || 0)) : null })), "Schritt hinzugefügt");
   },
   schrittAb: x => {
     const p = (DB.positionen||[]).find(y => y.id === Number(x)); if(!p) return;
@@ -305,7 +324,7 @@ const A = {
   },
   problemSpeichern: () => {
     const t = ticket(view.ticket), f = $("tProblemNeu"); if(!t || !f) return;
-    const v = f.value.trim();
+    const v = f.value.trim() || schritteText(schritte(t.id));   // leer: Arbeitsschritte als Beschreibung (ab 1.0.4)
     if(!v){ toast("Bitte kurz beschreiben, was zu tun ist.", true); return; }
     modalZu();
     if(v === t.problem) return;
@@ -1212,7 +1231,7 @@ const C = {
   posMenge: (v, x) => {
     const n = Number(String(v).replace(",", "."));
     if(v === "" || isNaN(n) || n < 0){ render(); return; }
-    aktion(() => aendern("ticket_position", "id=eq." + x, n === 0 ? { status:"storniert" } : { menge:n }),
+    aktion(() => n === 0 ? schrittWeg(x) : aendern("ticket_position", "id=eq." + x, { menge:n }),
            n === 0 ? "Reservierung freigegeben" : "Menge geändert");
   },
   nMenge: (v, x) => {
