@@ -1,8 +1,8 @@
 # Version
 
-**1.0.0** — 25.12.2026
+**1.0.1** — 25.12.2026
 
-Erste öffentliche Live-Version. Inhalt wie 22.28.3 aus der Testumgebung, dazu alle Migrationen 22.0.0 bis 22.28.1. Ab hier beginnt die Zählung neu.
+Passwort anzeigen: Alle Passwortfelder (Anmelden, neues Passwort festlegen, Einladung, Passwort vergessen, Passwort ändern) haben ein Auge zum Ein- und Ausblenden. Ohne Migration.
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -29,6 +29,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 1.0.1 | 25.12.2026 | Passwort anzeigen: Alle Passwortfelder (Anmelden, neues Passwort festlegen, Einladung, Passwort vergessen, Passwort ändern) haben ein Auge zum Ein- und Ausblenden. Ohne Migration. |
 | 1.0.0 | 25.12.2026 | Erste öffentliche Live-Version. Inhalt wie 22.28.3 aus der Testumgebung, dazu alle Migrationen 22.0.0 bis 22.28.1. Ab hier beginnt die Zählung neu. |
 | 22.28.3 | 25.12.2026 | Demo-Link (`#demo`): Die Anmeldeseite legt sich beim Öffnen nicht mehr über die Demo-Werkstatt. Ohne Migration. |
 | 22.28.2 | 24.12.2026 | Umstiegs-Tour: Text im Hinweis zu NFC geändert („Neben QR- und Barcodes wird auch NFC voll unterstützt“). Ohne Migration. |

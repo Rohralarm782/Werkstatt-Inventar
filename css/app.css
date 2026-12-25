@@ -602,3 +602,9 @@ h2.sec{margin:12px 0 6px}
   .seg.eng button{font-size:12px;padding:0 3px}
   .ticketkopf .btn{padding:0 10px;font-size:15px}
 }
+/* Passwortfeld mit Auge (ab 1.0.1) */
+.pwfeld{position:relative}
+.pwfeld input[type]{padding-right:48px}
+.pwfeld input::-ms-reveal{display:none}
+.pwauge{position:absolute;right:0;top:0;bottom:0;width:46px;display:flex;align-items:center;justify-content:center;padding:0;border:0;background:none;color:var(--ink-2);cursor:pointer}
+.pwauge[aria-pressed=true] .strich{display:none}

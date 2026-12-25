@@ -176,11 +176,30 @@ async function anmLaden(){
 function geheimRegel(n){
   return 'Mindestens ' + (n >= 6 ? 8 : 6) + ' Zeichen, nicht nur Ziffern und nicht nur Buchstaben (z. B. mit einer Zahl oder einem Sonderzeichen).';
 }
+/** Passwortfeld mit Auge zum Ein- und Ausblenden (ab 1.0.1) */
+const SVG_AUGE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="strich" d="M4 4l16 16"/></svg>';
+function geheimFeld(id, auto, platzhalter){
+  return '<div class="pwfeld"><input type="password" id="' + id + '" autocomplete="' + auto + '" autocapitalize="off" autocorrect="off" spellcheck="false"' + (platzhalter ? ' placeholder="' + platzhalter + '"' : '') + '>' +
+    '<button type="button" class="pwauge" aria-label="Passwort anzeigen" title="Passwort anzeigen" aria-pressed="false">' + SVG_AUGE + '</button></div>';
+}
 /** Zwei Felder: neues Passwort + wiederholen */
 function geheimFelder(id1, id2){
-  return '<div class="grid2"><div class="feld"><span class="lbl">Neues Passwort</span><input type="password" id="' + id1 + '" autocomplete="new-password" autocapitalize="off" spellcheck="false"></div>' +
-    '<div class="feld"><span class="lbl">Wiederholen</span><input type="password" id="' + id2 + '" autocomplete="new-password" autocapitalize="off" spellcheck="false"></div></div>';
+  return '<div class="grid2"><div class="feld"><span class="lbl">Neues Passwort</span>' + geheimFeld(id1, "new-password") + '</div>' +
+    '<div class="feld"><span class="lbl">Wiederholen</span>' + geheimFeld(id2, "new-password") + '</div></div>';
 }
+// Beim Antippen des Auges bleibt der Cursor im Feld und die Handytastatur offen
+document.addEventListener("mousedown", ev => { if(ev.target.closest && ev.target.closest(".pwauge")) ev.preventDefault(); });
+document.addEventListener("click", ev => {
+  const b = ev.target.closest && ev.target.closest(".pwauge"); if(!b) return;
+  const zeigen = b.getAttribute("aria-pressed") !== "true", text = zeigen ? "Passwort verbergen" : "Passwort anzeigen";
+  // Neues Passwort und Wiederholung schalten gemeinsam um
+  (b.closest(".grid2") || b.parentNode).querySelectorAll(".pwauge").forEach(k => {
+    const f = k.parentNode.querySelector("input"), von = f.selectionStart, bis = f.selectionEnd;
+    f.type = zeigen ? "text" : "password";
+    if(f === document.activeElement) try{ f.setSelectionRange(von, bis); }catch(e){}
+    k.setAttribute("aria-pressed", String(zeigen)); k.setAttribute("aria-label", text); k.title = text;
+  });
+});
 function anmeldungHtml(){
   const a = anm, st = esc(GERAET.standortName || "");
   let h = '';
@@ -217,7 +236,7 @@ function anmeldungHtml(){
   }
   if(a.schritt === "pin"){
     h += '<div class="card"><div class="sub" style="text-align:center">Passwort für <strong style="color:var(--ink)">' + esc(a.name) + '</strong></div>' +
-         '<div class="feld" style="margin-top:10px"><input type="password" id="anmPw" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="Passwort (oder bisherige PIN)"></div>' +
+         '<div class="feld" style="margin-top:10px">' + geheimFeld("anmPw", "current-password", "Passwort (oder bisherige PIN)") + '</div>' +
          '<button class="btn primary voll" data-a="anmOk"' + (a.sendet ? ' disabled' : '') + '>Anmelden</button>';
     if(GERAET.modus !== "werkstatt") h += '<label class="row" style="gap:8px;justify-content:center;margin-top:10px;font-size:14px"><input type="checkbox" id="anmBleiben"' + (a.bleiben ? " checked" : "") + ' style="width:20px;height:20px"> Auf diesem Gerät angemeldet bleiben</label>';
     else h += '<p class="sub" style="margin:10px 0 0">Werkstatt-Laptop: um 23 Uhr wirst du automatisch ausgetragen.</p>';
@@ -1212,7 +1231,7 @@ Object.assign(A, {
   standortHin: x => { const s = aktiveSitzung(), z = ((s && s.standorte) || []).find(y => y.id === Number(x)); if(z) standortSetzen(z.id, z.name); },
   pinAendern: () => {
     const s = aktiveSitzung() || {};
-    modal('<h3>Passwort ändern</h3>' + feld("Bisheriges Passwort (bzw. PIN)", "pinAlt", "", "password", ' autocomplete="current-password" autocapitalize="off"') +
+    modal('<h3>Passwort ändern</h3>' + '<div class="feld"><span class="lbl">Bisheriges Passwort (bzw. PIN)</span>' + geheimFeld("pinAlt", "current-password") + '</div>' +
     geheimFelder("pinNeu1", "pinNeu2") +
     '<p class="sub">' + geheimRegel(s.pin_laenge || 4) + ' Andere Geräte werden dabei abgemeldet.</p>' +
     '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="pinAendernOk">Speichern</button></div>');
