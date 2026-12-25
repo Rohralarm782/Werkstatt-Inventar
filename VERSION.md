@@ -1,8 +1,8 @@
 # Version
 
-**22.28.3** — 25.12.2026
+**1.0.0** — 25.12.2026
 
-Demo-Link (`#demo`): Die Anmeldeseite legt sich beim Öffnen nicht mehr über die Demo-Werkstatt. Ohne Migration.
+Erste öffentliche Live-Version. Inhalt wie 22.28.3 aus der Testumgebung, dazu alle Migrationen 22.0.0 bis 22.28.1. Ab hier beginnt die Zählung neu.
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -13,6 +13,9 @@ oben in `js/neuigkeiten.js` einen Eintrag für „Was ist neu?“ ergänzen (fü
 geschrieben, ohne Technik). Keinen Eintrag für Fixes, Patches, Umbenennungen,
 Textänderungen, Fristen oder kleine Anpassungen (Vorgabe Hauke 20.12.2026).
 Patches (X.Y.Z mit Z > 0) bekommen nie einen Eintrag und lösen kein Fenster aus.
+
+Nach 22.28.3 folgt 1.0.0 (Gang auf die Live-Seite). Die App zählt 1.x bis 13.x
+deshalb als neuer als 14.x bis 22.x (`versionVergleich` in `js/neuigkeiten.js`).
 
 Nummernschema (ab 20.1.0 bewusst sparsamer):
 
@@ -26,6 +29,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 1.0.0 | 25.12.2026 | Erste öffentliche Live-Version. Inhalt wie 22.28.3 aus der Testumgebung, dazu alle Migrationen 22.0.0 bis 22.28.1. Ab hier beginnt die Zählung neu. |
 | 22.28.3 | 25.12.2026 | Demo-Link (`#demo`): Die Anmeldeseite legt sich beim Öffnen nicht mehr über die Demo-Werkstatt. Ohne Migration. |
 | 22.28.2 | 24.12.2026 | Umstiegs-Tour: Text im Hinweis zu NFC geändert („Neben QR- und Barcodes wird auch NFC voll unterstützt“). Ohne Migration. |
 | 22.28.1 | 24.12.2026 | Räder und Ausrüstungsteile mit eigener Nummer lassen sich wieder anlegen (Fehler seit 22.0.0). Demo-Werkstatt nur noch in der Testumgebung. Fehlermeldungen sagen „Ausrüstungsteil“. Datenschutztext nennt Resend, neue Adresse in Benachrichtigungen und README. Mit Migration 22.28.1. |
