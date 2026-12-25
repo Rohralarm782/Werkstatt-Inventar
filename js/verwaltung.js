@@ -431,10 +431,9 @@ function mehrGruppen(){
   personen.push(["sportler", "Sportler &amp; Kostenträger", () => { const k = ktListe().length; return sportlerListe().length + " Sportler · " + k + " Kostenträger" + (darf("manager") ? " · Zugänge, Rad-Nummern" : ""); }]);
   if(darf("manager")) personen.push(["konten", "Team", () => "Konten und Rollen · Personen einladen, Passwort zurücksetzen"]);
   if(darf("arbeiten") || rolle() === "geschaeftsstelle") personen.push(["partner", "Partner-Werkstätten", () => (Array.isArray(partnerCache) ? partnerCache.length + " Partner · " : "") + "Räder leihen und verleihen"]);   // ab 22.3.0
-  // Organisation und Änderungsprotokoll (ab 22.0.0)
+  // Organisation (ab 22.0.0)
   if(darf("manager") || rolle() === "geschaeftsstelle"){
     personen.push(["organisation", "Organisation", () => (orgName() || "Name, Kürzel") + " · Kontakt, Organisations-Manager"]);
-    personen.push(["protokoll", "Änderungsprotokoll", () => "Wer hat wann was geändert"]);
   }
   abr.push(["rechnungen", "Rechnungen", () => { const n = new Set((DB.offenePosten||[]).map(p => p.sportler_id)).size, o = (DB.rechnungen||[]).filter(r => r.status === "offen").length; return (n ? n + " mit offenen Posten" : "keine offenen Posten") + (o ? " · " + o + " Rechnung" + (o === 1 ? "" : "en") + " unbezahlt" : ""); }]);
   if(darf("rechnen")) abr.push(["briefkopf", "Briefkopf &amp; Bank", () => (STANDORT && STANDORT.iban) ? "für die Rechnungen" : "IBAN noch nicht eingetragen", !(STANDORT && STANDORT.iban)]);
@@ -454,6 +453,7 @@ function mehrGruppen(){
   // Datensicherung (js/sicherung.js) und Export auf einer Seite (ab 1.0.5); ohne Manager-Recht nur der Export
   if(darf("manager")) sonst.push(["sicherung", "Datensicherung &amp; Export", () => sicherungText() || "Excel-Datei mit allen Daten"]);
   else sonst.push(["export", "Export", () => "Einzelne Tabellen als CSV für Excel"]);
+  if(darf("manager") || rolle() === "geschaeftsstelle") sonst.push(["protokoll", "Änderungsprotokoll", () => "Wer hat wann was geändert"]);   // ab 22.0.0, seit 1.0.5 hier
   sonst.push(["datenschutz", "Impressum &amp; Datenschutz", () => "Wer die App betreibt, welche Daten sie speichert"]);
   if(darf("manager")) sonst.push(["spenden", "App unterstützen", () => "Spende für Datenbank und Betrieb"]);
   if(darf("admin")) admin.push(["werkstaetten", "Werkstätten", () => ICH.orgs_offen ? ICH.orgs_offen + " im Probebetrieb · Freigabe" : "Alle Organisationen, Freigabe neuer Werkstätten", ICH.orgs_offen > 0]);
