@@ -164,7 +164,8 @@ async function anmLaden(){
     if(anm) anm.fehler = "";
   }catch(e){ if(anm){ anm.fehler = e instanceof NetzFehler ? "Keine Verbindung — bitte mit Netz noch einmal versuchen." : e.message; anm.laedtFehler = true; } }
   finally{ if(anm){ anm.laedt = false; } }
-  anmeldungZeigen();
+  // Inzwischen angemeldet oder die Demo öffnet gerade: Anmeldeseite nicht darüberlegen (ab 22.28.3)
+  if(anm && !anm.demo) anmeldungZeigen();
 }
 /* ---------- Passwort statt PIN (ab 22.10.0; ab 22.12.0 nur noch Passwortfeld) ----------
    Neu gesetzt werden nur noch Passwörter (die Datenbank prüft in pin_fehler,
@@ -343,16 +344,16 @@ function demoHashWeg(){ try{ if(demoAusUrl()) history.replaceState(null, "", loc
 async function demoStarten(){
   if(anm && anm.sendet) return;
   if(!anm) anm = { schritt: GERAET.standort ? "wer" : "standort", imModal:false, pin:"", bleiben:true };
-  anm.sendet = true; anm.fehler = "";
+  anm.sendet = true; anm.demo = true; anm.fehler = "";
   app.innerHTML = '<div class="leer">Demo-Werkstatt wird geöffnet…</div>';
   try{
     const x = await rpc("demo_anmelden", { p_geraet:"handy" });
-    if(!x || !x.ok){ anm.sendet = false; anm.fehler = (x && x.fehler) || "Die Demo ist gerade nicht verfügbar."; anmeldungZeigen(); return; }
+    if(!x || !x.ok){ anm.sendet = false; anm.demo = false; anm.fehler = (x && x.fehler) || "Die Demo ist gerade nicht verfügbar."; anmeldungZeigen(); return; }
     if(!GERAET.vorDemo) GERAET.vorDemo = { standort:GERAET.standort, name:GERAET.standortName };
     GERAET.standort = x.standort_id; GERAET.standortName = x.standort; merkeGeraet();
     demoHashWeg();
     anmFertig(x);
-  }catch(e){ if(anm){ anm.sendet = false; anm.fehler = fehlerText(e); } anmeldungZeigen(); }
+  }catch(e){ if(anm){ anm.sendet = false; anm.demo = false; anm.fehler = fehlerText(e); } anmeldungZeigen(); }
 }
 /** Nach dem Abmelden aus der Demo: Standort des Geräts wie vorher */
 function demoStandortZurueck(){
