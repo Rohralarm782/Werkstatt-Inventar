@@ -6,6 +6,11 @@
    Verwaltung — Stammdaten, Trainer, Rechnungen, Export
    ===============================================================*/
 /** Verwaltung → Etiketten: Druckliste und Sammel-Auswahl (z. B. zum Start alles auf einmal). */
+/** Umschalter oben auf „Etiketten & Anhänger“ (ab 1.0.5); ohne Anhänger-Recht keiner */
+function etikettenReiter(aktuell){
+  if(!darf("arbeiten") || !anhDa()) return "";
+  return '<div class="seg" style="margin-bottom:10px">' + segBtn("geheMehr", "etiketten", "Etiketten", aktuell) + segBtn("geheMehr", "anhaenger", "Defekt-Anhänger", aktuell) + '</div>';
+}
 function etikettenVerw(){
   const dl = druckliste(), anz = drucklisteAnzahl();
   const bv = bandVorlage();
@@ -433,19 +438,23 @@ function mehrGruppen(){
   }
   abr.push(["rechnungen", "Rechnungen", () => { const n = new Set((DB.offenePosten||[]).map(p => p.sportler_id)).size, o = (DB.rechnungen||[]).filter(r => r.status === "offen").length; return (n ? n + " mit offenen Posten" : "keine offenen Posten") + (o ? " · " + o + " Rechnung" + (o === 1 ? "" : "en") + " unbezahlt" : ""); }]);
   if(darf("rechnen")) abr.push(["briefkopf", "Briefkopf &amp; Bank", () => (STANDORT && STANDORT.iban) ? "für die Rechnungen" : "IBAN noch nicht eingetragen", !(STANDORT && STANDORT.iban)]);
-  if(darf("manager")) werkstatt.push(["erstes", "Erste Schritte", () => { const st = tourStand(); return tourAnzahl(st || {}) + " von " + TOUR_SCHRITTE.length + " erledigt · Einrichtungstour"; }]);   // ab 22.18.0, js/tour.js
+  if(darf("manager") && tourSichtbar()) werkstatt.push(["erstes", "Erste Schritte", () => { const st = tourStand(); return tourAnzahl(st || {}) + " von " + TOUR_SCHRITTE.length + " erledigt · Einrichtungstour"; }]);   // ab 22.18.0, js/tour.js
   werkstatt.push(["artikel", "Artikel", () => "Preise, Mindestbestand, Lieferant, Arbeitszeit"]);
   werkstatt.push(["tags", mkDa() ? "Kategorien, Tags &amp; Merkmale" : "Tags", () => !tagDa() ? "Datenbank noch nicht aktualisiert" : mkDa() ? "Radtypen, Kategorien, Merkmale wie Rahmengröße" : (DB.tags.length ? DB.tags.length + " angelegt" : "z. B. Laufrad &amp; Reifen → Schläuche")]);
   if(darf("manager")) werkstatt.push(["lagerorte", "Lagerorte", () => { const r = raumOrte().length, k = kofferOrte().length; return r + (r === 1 ? " Raum" : " Räume") + " · " + k + " Koffer/Werkzeugkästen"; }]);
   if(darf("manager")) werkstatt.push(["radnummern", "Rad-Nummern", () => radVorlage() ? "Vorlage " + radPraefix("Bahn") + "1".padStart(radStellen(), "0") + " …" : "Standard (" + radPraefix("Bahn") + "01) · eigene Vorlage möglich"]);
   if(darf("manager") && STANDORT && "inventur_tage" in STANDORT) werkstatt.push(["invnebenbei", "Inventur nebenbei", () => invNebenbeiTage() ? "Beim Scannen nachfragen, wenn " + invNebenbeiTage() + " Tage nicht gezählt" : "ausgeschaltet"]);   // ab 22.14.0
-  if(darf("arbeiten") && anhDa()) werkstatt.push(["anhaenger", "Defekt-Anhänger", () => { const a = anhaengerListe(), b = a.filter(x => anhTicket(x.nummer)).length; return a.length ? a.length + " Anhänger · " + b + " belegt · Druckdatei" : "Anhänger mit QR-Code für defektes Material"; }]);   // ab 22.8.0
   werkstatt.push(["termine", "Rennen &amp; Termine", () => { const t = (DB.termine||[])[0]; return t ? t.name + " · " + deLang(t.datum) : "Koffer-Warnung vor Rennen"; }]);
-  sonst.push(["etiketten", "Etiketten &amp; Druckliste", () => { const n = drucklisteAnzahl(); return n ? "Druckliste · " + n + " Etikett" + (n === 1 ? "" : "en") : "QR-Codes für Räder, Teile, Regale"; }]);
-  if(darf("manager")) sonst.push(["sicherung", "Datensicherung", () => sicherungText() || "Excel-Datei mit allen Daten"]);   // ab 22.22.0, js/sicherung.js
-  sonst.push(["export", "Export", () => "Einzelne Tabellen als CSV für Excel"]);
-  sonst.push(["datenschutz", "Datenschutz", () => "Welche Daten die App speichert"]);
-  sonst.push(["impressum", "Impressum", () => "Wer die App betreibt"]);
+  // Etiketten und Defekt-Anhänger auf einer Kachel (ab 1.0.5), umschalten oben auf der Seite
+  const mitAnh = darf("arbeiten") && anhDa();
+  sonst.push(["etiketten", mitAnh ? "Etiketten &amp; Anhänger" : "Etiketten", () => {
+    const n = drucklisteAnzahl(), a = mitAnh ? anhaengerListe() : [], b = a.filter(x => anhTicket(x.nummer)).length;
+    return [n ? "Druckliste · " + n + " Etikett" + (n === 1 ? "" : "en") : "QR-Codes für Räder, Teile, Regale",
+            a.length ? a.length + " Defekt-Anhänger, " + b + " belegt" : mitAnh ? "Defekt-Anhänger" : ""].filter(Boolean).join(" · "); }]);
+  // Datensicherung (js/sicherung.js) und Export auf einer Seite (ab 1.0.5); ohne Manager-Recht nur der Export
+  if(darf("manager")) sonst.push(["sicherung", "Datensicherung &amp; Export", () => sicherungText() || "Excel-Datei mit allen Daten"]);
+  else sonst.push(["export", "Export", () => "Einzelne Tabellen als CSV für Excel"]);
+  sonst.push(["datenschutz", "Impressum &amp; Datenschutz", () => "Wer die App betreibt, welche Daten sie speichert"]);
   if(darf("manager")) sonst.push(["spenden", "App unterstützen", () => "Spende für Datenbank und Betrieb"]);
   if(darf("admin")) admin.push(["werkstaetten", "Werkstätten", () => ICH.orgs_offen ? ICH.orgs_offen + " im Probebetrieb · Freigabe" : "Alle Organisationen, Freigabe neuer Werkstätten", ICH.orgs_offen > 0]);
   if(darf("admin")) admin.push(["verbrauch", "Rechenzeit &amp; Speicher", () => "Auslastung des Datenbank-Tarifs, Anteil je Werkstatt"]);
@@ -455,12 +464,12 @@ function mehrGruppen(){
 }
 function mehrView(){
   if(view.mehr){
-    const titel = mehrGruppen().flatMap(g => g[1]).find(x => x[0] === view.mehr);
+    const titel = mehrGruppen().flatMap(g => g[1]).find(x => x[0] === (view.mehr === "anhaenger" ? "etiketten" : view.mehr));
     let h = '<button class="btn small zurueck" data-a="mehrZu">← Mehr</button><h2 class="sec" style="margin-top:0">' + (titel ? titel[1] : "") + '</h2>';
     if(offline) return h + '<div class="leer">Offline — erst wieder mit Netz.</div>';
     const v = view.mehr;
-    return h + (v === "rechnungen" ? rechnungenVerw() : v === "sportler" ? sportlerVerw() : v === "artikel" ? artikelVerw() : v === "tags" ? ukVerw() : v === "konten" ? kontenVerw() : v === "briefkopf" ? briefkopfVerw() : v === "radnummern" ? radNummernVerw() : v === "standorte" ? standorteVerw() : v === "werkstaetten" ? orgsVerw() : v === "vorgaben" ? vorgabenVerw() : v === "lagerorte" ? lagerorteVerw() : v === "benachrichtigungen" ? pushVerw() : v === "datenschutz" ? datenschutzHtml() : v === "impressum" ? impressumHtml() : v === "spenden" ? spendenHtml() : v === "verbrauch" ? verbrauchView() : v === "organisation" ? orgView() : v === "protokoll" ? protokollView() : v === "partner" ? partnerView() : v === "anhaenger" ? anhVerw() : v === "invnebenbei" ? invNebenbeiVerw() : v === "erstes" ? erstesView() :
-                v === "etiketten" ? etikettenVerw() : v === "termine" ? termineView() : v === "sicherung" ? sicherungVerw() : exportVerw());
+    return h + (v === "rechnungen" ? rechnungenVerw() : v === "sportler" ? sportlerVerw() : v === "artikel" ? artikelVerw() : v === "tags" ? ukVerw() : v === "konten" ? kontenVerw() : v === "briefkopf" ? briefkopfVerw() : v === "radnummern" ? radNummernVerw() : v === "standorte" ? standorteVerw() : v === "werkstaetten" ? orgsVerw() : v === "vorgaben" ? vorgabenVerw() : v === "lagerorte" ? lagerorteVerw() : v === "benachrichtigungen" ? pushVerw() : v === "datenschutz" ? rechtlichesHtml() : v === "spenden" ? spendenHtml() : v === "verbrauch" ? verbrauchView() : v === "organisation" ? orgView() : v === "protokoll" ? protokollView() : v === "partner" ? partnerView() : v === "anhaenger" ? etikettenReiter(v) + anhVerw() : v === "invnebenbei" ? invNebenbeiVerw() : v === "erstes" ? erstesView() :
+                v === "etiketten" ? etikettenReiter(v) + etikettenVerw() : v === "termine" ? termineView() : v === "sicherung" ? sicherungVerw() + '<h2 class="sec">Einzelne Tabellen</h2>' + exportVerw() : exportVerw());
   }
   let h = "";
   mehrGruppen().forEach(g => {
@@ -1520,7 +1529,7 @@ async function rechnungZeigen(id){
 
 
 /* ===============================================================
-   Datenschutz (ab 21.14.0) — stille Seite unter Mehr › Ich und als Link
+   Datenschutz (ab 21.14.0) — stille Seite unter Mehr › Sonstiges (ab 1.0.5 mit dem Impressum) und als Link
    unten auf jeder Seite (auch vor der Anmeldung). Kein Fenster, kein Hinweis.
    Die App ist ein privates Projekt; Verantwortlicher siehe DATENSCHUTZ_WER.
    Ausgefüllt mit 22.28.1.
@@ -1605,9 +1614,10 @@ function verbrauchView(){
   h += '</div>' + hilfe("Verbrauch", "Grober Anhaltspunkt aus Tickets und Buchungen, nicht die echte Rechenzeit je Werkstatt.");
   return h;
 }
-function impressumZeigen(){ modal('<h2 class="sec" style="margin-top:0">Impressum</h2>' + impressumHtml() + '<button class="btn voll" data-a="modalZu">Schließen</button>'); }
+/** Impressum und Datenschutz zusammen (ab 1.0.5) */
+function rechtlichesHtml(){ return impressumHtml() + '<h2 class="sec">Datenschutz</h2>' + datenschutzHtml(); }
 /** Als Fenster (Link unten auf der Seite, auch ohne Anmeldung). */
-function datenschutzZeigen(){ modal('<h2 class="sec" style="margin-top:0">Datenschutz</h2>' + datenschutzHtml() + '<button class="btn voll" data-a="modalZu">Schließen</button>'); }
+function datenschutzZeigen(){ modal('<h2 class="sec" style="margin-top:0">Impressum</h2>' + rechtlichesHtml() + '<button class="btn voll" data-a="modalZu">Schließen</button>'); }
 
 
 /* ===============================================================

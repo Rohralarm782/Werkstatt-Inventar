@@ -57,7 +57,7 @@ function anhWahl(ziel){
   const frei = anhFrei();
   let h = '<h3>Anhänger wählen</h3><p class="sub" style="margin-top:-6px">Freie Anhänger — oder den Anhänger scannen.</p>';
   h += '<button class="btn voll" data-a="scan" data-x="' + (ziel === "neu" ? "neuAnh" : "ticketAnh") + '" style="margin-bottom:10px">Anhänger scannen</button>';
-  if(!frei.length) h += '<div class="leer">Kein freier Anhänger.' + (darf("manager") ? ' Unter Mehr → Defekt-Anhänger neue anlegen.' : '') + '</div>';
+  if(!frei.length) h += '<div class="leer">Kein freier Anhänger.' + (darf("manager") ? ' Unter Mehr → Etiketten &amp; Anhänger neue anlegen.' : '') + '</div>';
   else {
     h += '<div class="anh-wahl">';
     frei.forEach(a => h += '<button class="btn" data-a="anhSetzen" data-x="' + esc(ziel + "|" + a.nummer) + '">' + anhNr(a.nummer) + '</button>');

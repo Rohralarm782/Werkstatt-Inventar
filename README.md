@@ -25,12 +25,12 @@ Live: https://app.teamschrauber.de/
 | `js/masse.js` | Teile nach Maß (ab 22.24.0): „Vorbau 80“ oder „Kettenblatt 56“ im Suchfeld unter Räder & Teile zeigt Räder und freie Teile dieser Größe; Liste „Maße eintragen“ für alle Räder und lose Vorbauten |
 | `js/fotos.js` | Fotos an Rädern und Einzelstücken, Übergabeprotokolle (ab 22.2.0): Foto-Karten, Hochladen in den Foto-Speicher (Neon Object Storage) über Links der Datenbank, „Übergabe festhalten“ |
 | `js/partner.js` | Partner-Werkstätten und Verleihen (ab 22.3.0): Mehr › Partner-Werkstätten, „Verleihen …“ auf der Rad-Seite, Entscheidungen oben in der Räder-Liste, Kostenträger als Partner |
-| `js/anhaenger.js` | Defekt-Anhänger (ab 22.8.0): Anhänger am Ticket, Auswahl beim neuen Ticket, Scannen und Link `?anh=`, Mehr › Defekt-Anhänger, Druckdatei für den 3D-Drucker (3MF mit zwei Farben für Bambu Studio, STL; QR über ZXing, Netz und ZIP selbst erzeugt) |
+| `js/anhaenger.js` | Defekt-Anhänger (ab 22.8.0): Anhänger am Ticket, Auswahl beim neuen Ticket, Scannen und Link `?anh=`, Mehr › Etiketten & Anhänger, Druckdatei für den 3D-Drucker (3MF mit zwei Farben für Bambu Studio, STL; QR über ZXing, Netz und ZIP selbst erzeugt) |
 | `js/nfc.js` | NFC-Chips (ab 22.23.0): Chip mit dem Link eines Ausrüstungsteils beschreiben (Web NFC, nur Chrome auf Android) und Link `?teil=<uid>` → neues Ticket |
 | `js/push.js` | Morgen-Benachrichtigungen: Mehr → Benachrichtigungen, Gerät an-/abmelden, Sprung aus einer Nachricht (ab 20.2.0) |
 | `js/neuigkeiten.js` | „Was ist neu?“ (ab 21.4.0): Einträge je Version (`NEUIGKEITEN`) und das Fenster nach einem Update; nur für X.Y.0 oben einen Eintrag ergänzen, Patches zeigen kein Fenster (ab 21.6.2) |
 | `js/tour.js` | Einrichtungstour für neue Werkstätten (sechs Schritte, Fortschrittskarte in den Tickets, Mehr › Erste Schritte, Hervorhebung mit Sprechblase) und Mini-Tour für neue Konten; Stand nur im Browser (`wTour`), ab 22.18.0; Umstiegs-Tour für Werkstatt-Rollen, die die App vor dem großen Update benutzt haben, ab 22.28.0 |
-| `js/sicherung.js` | Datensicherung (ab 22.22.0): Excel-Datei mit allen Daten des Standorts (selbst geschrieben, ZIP aus `anhaenger.js`), Erinnerung beim Öffnen, Mehr › Datensicherung |
+| `js/sicherung.js` | Datensicherung (ab 22.22.0): Excel-Datei mit allen Daten des Standorts (selbst geschrieben, ZIP aus `anhaenger.js`), Erinnerung beim Öffnen, Mehr › Datensicherung & Export |
 | `js/start.js` | Globale Ereignisse und Programmstart (immer zuletzt laden) |
 | `sw.js` | Service Worker, nur für Push-Nachrichten (kein Zwischenspeicher); muss im Hauptverzeichnis liegen |
 | `manifest.webmanifest`, `icons/` | Installierbar als App (Home-Bildschirm), App-Icons |
@@ -77,6 +77,8 @@ aktuellen Stand von `main` jede Nacht automatisch (ca. 3:15 Uhr im Sommer,
 - **Sofort veröffentlichen** (dringende Fehler): im Repo auf **Actions** →
   links **„App veröffentlichen“** → rechts **„Run workflow“** → grüner Knopf.
   Nach 1–2 Minuten ist der neue Stand live.
+- Auf die Website kommt nur die App. `db/`, `tools/`, `funktionen/`, `updates/`,
+  `README.md` und `VERSION.md` lässt der Workflow weg (ab 1.0.5).
 - **Voraussetzung:** Settings → Pages → Source = „GitHub Actions“.
 - **Datenbank-Migrationen** führt weiterhin niemand automatisch aus:
   - Migrationen, die nur etwas hinzufügen (neue Funktionen, Spalten,

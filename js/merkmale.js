@@ -130,6 +130,10 @@ function mkNutzung(mid, wid){
   const k = String(mid);
   return [DB.raeder, DB.artikel, DB.stueck].reduce((n, l) => n + (l || []).filter(x => x.merkmale && k in x.merkmale && (wid == null || x.merkmale[k] === wid)).length, 0);
 }
+/* Namen in den Merkmal-Listen (ab 1.0.5): Zähnezahl steht am Teil selbst, Kettenblatt und Ritzel
+   am Rad. Nur Anzeige — gespeichert und gesucht wird weiter der kurze Name (js/masse.js). */
+const MK_LISTENNAME = { "Zähnezahl":"Zähnezahl (am Teil)", "Kettenblatt":"Kettenblatt (am Rad)", "Ritzel":"Ritzel (am Rad)" };
+function mkListenName(m){ return m.standort_id == null && MK_LISTENNAME[m.name] || m.name; }
 /** Wo ein Merkmal abgefragt wird: „Bahn, Straße, Antrieb“ */
 function mkWo(mid){
   return DB.mk.ziele.filter(z => z.merkmal_id === Number(mid) && !mkAus("merkmal_ziel", z.id))
@@ -140,7 +144,6 @@ function mkWo(mid){
    Lagerort am Rad
 ----------------------------------------------------------------*/
 function radOrtDa(){ return (DB.raeder || []).some(r => "ort" in r) || (mkDa() && !(DB.raeder || []).length); }
-function radOrtText(r){ return r.ort || ""; }
 function radOrtOptionen(aktuell){
   const l = raumOrte().concat([BEIM_SPORTLER]);
   if(aktuell && l.indexOf(aktuell) < 0) l.push(aktuell);
@@ -319,7 +322,7 @@ function merkmaleAbschnitt(){
   if(!l.length) h += '<p class="sub">Noch keine.</p>';
   l.forEach(m => {
     const wo = mkWo(m.id);
-    h += '<button class="zeile-btn" data-a="ukKatAuf" data-x="@mk:' + m.id + '"><span class="txt"><span class="titel">' + esc(m.name) + '</span>' +
+    h += '<button class="zeile-btn" data-a="ukKatAuf" data-x="@mk:' + m.id + '"><span class="txt"><span class="titel">' + esc(mkListenName(m)) + '</span>' +
          '<span class="sub">' + esc(mkTypText(m)) + ' · ' + esc(wo || "noch nirgends abgefragt") + '</span></span><span class="chips">' + herkunftChip(istVorgabe(m), false) + '</span>' + SVG_PFEIL + '</button>';
   });
   h += '</div>';
@@ -350,7 +353,7 @@ function zielAbschnitt(ziel){
   if(mgr){
     const frei = DB.mk.merkmale.filter(m => !zl.some(z => z.merkmal_id === m.id)).sort((a, b) => natSort(a.name, b.name));
     h += '<div class="row" style="gap:8px;margin-top:10px"><select id="mkZielNeu" aria-label="Merkmal hinzufügen" style="flex:1"><option value="">Merkmal hinzufügen …</option>' +
-         frei.map(m => '<option value="' + m.id + '">' + esc(m.name) + (istVorgabe(m) ? '' : ' (eigen)') + '</option>').join("") +
+         frei.map(m => '<option value="' + m.id + '">' + esc(mkListenName(m)) + (istVorgabe(m) ? '' : ' (eigen)') + '</option>').join("") +
          '<option value="_neu">＋ neues eigenes Merkmal …</option></select><button class="btn primary" data-a="mkZielDazu" data-x="' + zielSchluessel(ziel) + '">Hinzufügen</button></div>';
   }
   h += '</div>';
@@ -378,7 +381,7 @@ function merkmalVerw(id){
   if(!m){ view.ukKat = null; return ukVerw(); }
   const mgr = darf("manager"), vg = istVorgabe(m);
   let h = '<button class="btn small zurueck" data-a="mkZurueck">← zurück</button>' +
-          '<div class="row wrapr" style="gap:8px;align-items:center;margin:4px 0 6px"><h3 style="margin:0">' + esc(m.name) + '</h3>' + herkunftChip(vg, false) + '<span class="sp"></span>' +
+          '<div class="row wrapr" style="gap:8px;align-items:center;margin:4px 0 6px"><h3 style="margin:0">' + esc(mkListenName(m)) + '</h3>' + herkunftChip(vg, false) + '<span class="sp"></span>' +
           (mgr && !vg ? '<button class="btn small" data-a="mkForm" data-x="' + m.id + '">bearbeiten</button>' : '') + '</div>' +
           '<p class="sub" style="margin:0 0 10px">' + esc(mkTypText(m)) + ' · abgefragt bei: ' + esc(mkWo(m.id) || "noch nirgends") + ' · ' + anzahlText(mkNutzung(m.id), "Eintrag", "Einträge") + '</p>';
   if(m.typ !== "auswahl") return h + '<div class="card"><p class="sub" style="margin:0">Freie Eingabe (' + esc(MK_TYPEN[m.typ]) + ') — keine Werteliste.</p></div>';
@@ -517,7 +520,7 @@ function vorgabenVerw(){
   h += '<h2 class="sec">Merkmale</h2><div class="card" style="padding-top:0;padding-bottom:0">';
   v.merkmale.forEach(m => {
     const wo = vgWo(m.id);
-    h += '<button class="zeile-btn" data-a="vgMkAuf" data-x="' + m.id + '"><span class="txt"><span class="titel">' + esc(m.name) + '</span><span class="sub">' + esc(MK_TYPEN[m.typ] + " · " + (wo || "noch nirgends abgefragt") + " · " + vgStandorte(m.genutzt)) + '</span></span>' + SVG_PFEIL + '</button>';
+    h += '<button class="zeile-btn" data-a="vgMkAuf" data-x="' + m.id + '"><span class="txt"><span class="titel">' + esc(mkListenName(m)) + '</span><span class="sub">' + esc(MK_TYPEN[m.typ] + " · " + (wo || "noch nirgends abgefragt") + " · " + vgStandorte(m.genutzt)) + '</span></span>' + SVG_PFEIL + '</button>';
   });
   h += '</div><div class="row wrapr" style="gap:8px;margin:-4px 0 10px"><button class="btn small" data-a="vgMkForm" data-x="">+ Merkmal</button></div>';
   h += '<h2 class="sec">Vorschläge aus den Standorten</h2>';
@@ -540,7 +543,7 @@ function vgMerkmalVerw(id){
   const v = vorgabenCache, m = v.merkmale.find(x => x.id === id);
   if(!m){ view.vgMk = null; return vorgabenVerw(); }
   let h = '<button class="btn small zurueck" data-a="vgMkZu">← Vorgaben</button>' +
-          '<div class="row wrapr" style="gap:8px;align-items:center;margin:4px 0 6px"><h3 style="margin:0">' + esc(m.name) + '</h3><span class="sp"></span>' +
+          '<div class="row wrapr" style="gap:8px;align-items:center;margin:4px 0 6px"><h3 style="margin:0">' + esc(mkListenName(m)) + '</h3><span class="sp"></span>' +
           '<button class="btn small" data-a="vgMkForm" data-x="' + m.id + '">bearbeiten</button></div>' +
           '<p class="sub" style="margin:0 0 10px">' + esc(mkTypText(m) + " · " + vgStandorte(m.genutzt)) + '</p>';
   // Abgefragt bei: alle Vorgabe-Radtypen und -Kategorien zum An-/Abhaken

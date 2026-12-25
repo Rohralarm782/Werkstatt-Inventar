@@ -129,7 +129,10 @@ jobs:
           else
             echo "Kein Branch test — es wird nur Live veröffentlicht."
           fi
-          rm -rf ../seite/.github ../seite/demo/.github ../seite/test/.github
+          # Nur die App ausliefern (ab 1.0.5): Datenbank-Skripte, Protokolle und Werkzeuge gehören nicht auf die Seite
+          for d in ../seite ../seite/demo ../seite/test; do
+            (cd "$d" 2>/dev/null && rm -rf .github db funktionen tools updates README.md VERSION.md) || true
+          done
 
       - name: Dateien packen
         uses: actions/upload-pages-artifact@v5

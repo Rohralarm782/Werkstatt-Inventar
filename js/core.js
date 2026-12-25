@@ -905,7 +905,7 @@ function renderBanner(){
   const meinSt = ICH && (ICH.standorte || []).find(x => x.id === GERAET.standort);
   if(meinSt && meinSt.nur_lesen){
     h += '<div class="banner rot">' + (meinSt.org_status === "gesperrt" ? 'Diese Werkstatt ist gesperrt' : 'Diese Werkstatt ist noch nicht freigegeben') +
-         ' – ihr könnt alles ansehen, aber nichts ändern. Fragen an den Betreiber: siehe <button class="btn small link" data-a="impressum" style="padding:0">Impressum</button>.</div>';
+         ' – ihr könnt alles ansehen, aber nichts ändern. Fragen an den Betreiber: siehe <button class="btn small link" data-a="datenschutz" style="padding:0">Impressum</button>.</div>';
   } else if(meinSt && meinSt.probe_bis && darf("manager")){
     const tage = Math.ceil((new Date(meinSt.probe_bis) - Date.now()) / 864e5);
     if(start && tage <= 7) h += '<div class="banner gelb kurz"><span>Probebetrieb noch ' + Math.max(tage, 0) + (tage === 1 ? ' Tag' : ' Tage') + '. Der Betreiber gibt eure Werkstatt in der Zeit frei.</span></div>';

@@ -96,9 +96,7 @@ const A = {
   radGrKlapp: x => { const l = radGrZu(), i = l.indexOf(x); if(i >= 0) l.splice(i, 1); else l.push(x); try{ localStorage.setItem("wRadGrZu", JSON.stringify(l)); }catch(e){} render(); },
   datenschutz: () => datenschutzZeigen(),
   hilfe: () => hilfeZeigen(),
-  impressum: () => impressumZeigen(),
   spendeSpaeter: () => { try{ localStorage.setItem("wSpendeSpaeter", String(Date.now() + 30 * 864e5)); }catch(e){} render(); },
-  ortFilter: x => { view.lOrt = view.lOrt === x ? "" : x; view.suche = ""; render(); },
   ortBearbeiten: x => formLagerort(x ? Number(x) : null),
   ortArt: x => { ortArtWahl = x; document.querySelectorAll('[data-a="ortArt"]').forEach(b => b.setAttribute("aria-pressed", String(b.dataset.x === x))); },
   ortSpeichern: x => {
@@ -113,7 +111,6 @@ const A = {
   },
   ortAusZeigen: () => { view.ortAus = !view.ortAus; render(); },
   /* Bekleidung */
-  kleidungAuf: x => { view.tab = "material"; view.mat = "kleidung"; view.kOrt = x; view.suche = ""; render(); window.scrollTo(0,0); },
   kOrt: x => { view.kOrt = x; render(); },
   grVorlage: x => { const e = $("aGroessen"), v = GROESSEN_VORLAGEN[Number(x)]; if(e && v) e.value = v[1]; grBestandFelder(); },
   /* Artikelformular: Werkstatt oder Bekleidung (ab 17.1.0) */
@@ -741,7 +738,6 @@ const A = {
   nRadWeg: () => { const alt = neu.rad; neu.rad = ""; neu.stuecke = neu.stuecke.filter(n => (stueckNr(n) || {}).rad_id !== alt); render(); },
   nPickerAuf: () => { neu.pickerOffen = true; neu.loseOffen = true; render(); },
   nPickerZu: () => { neu.pickerOffen = false; neu.wahlSuche = ""; render(); },
-  nLoseAuf: () => { neu.loseOffen = !neu.loseOffen; const l = $("wahlListe"); if(l) l.innerHTML = wahlListe(); },
   nKatAuf: x => { neu.katOffen = neu.katOffen || {}; neu.katOffen[x] = !neu.katOffen[x]; const l = $("wahlListe"); if(l) l.innerHTML = wahlListe(); },
   nTeil: x => neuStueckUmschalten(x),
 
@@ -1131,9 +1127,7 @@ const A = {
   },
 
   /* Inventur-Modus */
-  invStart: () => { view.tab = "material"; view.mat = "inventur"; view.suche = ""; modalZu(); render(); window.scrollTo(0,0); },
   invNeu: x => { inv = { ort:x, start:new Date().toISOString(), ids:{}, z:{} }; (x === INV_ALLE ? orte() : [x]).forEach(o => inv.ids[o] = neueId()); invSpeichern(); invAnsicht = { filter:"alle", buchstabe:"" }; view.tab = "material"; view.mat = "inventur"; view.suche = ""; modalZu(); render(); window.scrollTo(0,0); },
-  invPause: () => { view.mat = "lager"; view.suche = ""; render(); },
   invFilter: x => { invAnsicht.filter = x; render(); },
   invBuchstabe: x => { invAnsicht.buchstabe = x; render(); },
   invOk: x => { invSetzen(x, String(invSystem(x))); invWeiter(x); },
@@ -1218,7 +1212,6 @@ const C = {
   gzHaken: (v, x, el) => { if(!gz) return; gz.haken[x] = !!el.checked; gzTeileNeu(); },
   suche: v => { view.suche = v; },
   lOrtWahl: v => { view.lOrt = v || ""; render(); },
-  nRad: v => { neu.rad = v; render(); },
   nProblem: v => { neu.problem = v; },
   nAnlass: v => { neu.anlass = v; },
   nDatum: v => { neu.soll_fertig = v || null; neu.naechstmoeglich = false; render(); },

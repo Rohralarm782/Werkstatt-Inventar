@@ -87,7 +87,7 @@ function sitzungUebernehmen(r){
 /* ---------- Rollen in der Oberfläche ----------
    Die Datenbank prüft jede Änderung selbst. Die App blendet nur aus,
    was die Rolle nicht darf, damit niemand ins Leere tippt. */
-const IMMER_OK = ["hilfe","anmZweitOk","anmZweitSchicken","kontEntsperren","glockeTeam","demoStart","demoVerlassen","demoEigene","spendeSpaeter","orgStatus","regStart","regMailOk","regCodeOk","regZurueck","impressum","partnerVerbinden","leihLinkAnnehmen","linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSportler","anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmUmstiegOk","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
+const IMMER_OK = ["hilfe","anmZweitOk","anmZweitSchicken","kontEntsperren","glockeTeam","demoStart","demoVerlassen","demoEigene","spendeSpaeter","orgStatus","regStart","regMailOk","regCodeOk","regZurueck","partnerVerbinden","leihLinkAnnehmen","linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSportler","anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmUmstiegOk","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
   "kontoMenue","kontoAktiv","kontoAustragen","kontoAlleAus","personEintragen","standortWechseln","standortWahl","pinAendern","pinAendernOk","abmelden",
   "geraetEinstellen","geraetModus","werWahl","werWahlAbbrechen","codeKopieren","codeTeilen",
   "kontNeu","kontNeuOk","kontBearbeiten","kontSpeichern","kontCode","kontAktiv","sportlerZugang","standortNeu","standortNeuOk","standortHin",
@@ -314,7 +314,7 @@ function anmeldungHtml(){
       feld("Dein Vor- und Nachname (Kontaktperson)", "regName", r.name || "", "text", ' maxlength="60" autocomplete="name"') +
       feld("Deine E-Mail-Adresse", "regMail", a.mail || "", "email", ' autocomplete="email" inputmode="email"') +
       '<p class="sub" style="margin-top:-4px">Damit meldest du dich künftig an. Wir schicken dir gleich einen Code. Mit dem Anmelden gelten ' +
-      '<button class="btn small link" data-a="datenschutz" style="padding:0">Datenschutz</button> und <button class="btn small link" data-a="impressum" style="padding:0">Impressum</button>.</p>' +
+      '<button class="btn small link" data-a="datenschutz" style="padding:0">Impressum &amp; Datenschutz</button>.</p>' +
       '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="regMailOk"' + (a.sendet ? ' disabled' : '') + '>Code schicken</button></div></div>';
   }
   if(a.schritt === "regcode"){

@@ -43,7 +43,6 @@ async function uebLaden(ziel, id){
   catch(e){ uebCache[k] = "fehler"; }
   mAuffrischen();
 }
-function mVergessen(ziel, id){ delete mCache[mSchluessel(ziel, id)]; delete uebCache[mSchluessel(ziel, id)]; }
 
 function mBilder(fotos, ziel, id){
   return '<div class="fotos">' + fotos.map(f => '<button class="foto" data-a="mZeigen" data-x="' + esc(ziel + "|" + id + "|" + f.id) + '"><img src="' + esc(f.vorschau) +

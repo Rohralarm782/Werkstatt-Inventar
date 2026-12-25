@@ -67,7 +67,7 @@ const UMSTIEG_SCHRITTE = [
   { fuer:"werkstatt", titel:"Tickets an den Zuständigen", ziel:'#app [data-a="filter"][data-x="ich"]',
     text:"Lege bei Sportler oder Rad fest, wer zuständig ist. Neue Tickets kannst du ihm geben, er nimmt sie unter „Ich“ an.",
     gehe:() => { view.tab = "tickets"; view.ticket = null; view.filter = "offen"; view.suche = ""; } },
-  { fuer:"werkstatt", titel:"Defekt-Anhänger und NFC", da:() => anhDa(), ziel:'#app [data-a="geheMehr"][data-x="anhaenger"]',
+  { fuer:"werkstatt", titel:"Defekt-Anhänger und NFC", da:() => anhDa(), ziel:'#app [data-a="geheMehr"][data-x="etiketten"]',
     text:"Defekt-Anhänger scannen öffnet das Ticket. Neben QR- und Barcodes wird auch NFC voll unterstützt.",
     gehe:() => { view.tab = "mehr"; view.mehr = null; } },
   { fuer:"werkstatt", titel:"Nummern je Größe", ziel:'#app [data-a="rt"][data-x="teile"]',
@@ -101,6 +101,14 @@ function tourAbgleich(){
   TOUR_SCHRITTE.forEach(s => { if(!st.ok[s.id] && s.fertig && s.fertig()){ st.ok[s.id] = true; neuOk = true; } });
   if(neuOk) tourSpeichern(st);
   return st;
+}
+
+/** Kachel „Erste Schritte“ unter Mehr (ab 1.0.5): nur, solange die Einrichtung läuft oder
+    noch Rad, Ausrüstung oder Bedarf fehlt. Eingerichtete Werkstätten sehen sie nicht mehr. */
+function tourSichtbar(){
+  const st = tourStand();
+  if(st && !st.aus && tourAnzahl(st) < TOUR_SCHRITTE.length) return true;
+  return TOUR_SCHRITTE.some(s => ["rad", "stueck", "material"].indexOf(s.id) >= 0 && !tourErledigt(s, st));
 }
 
 /* ---------- Karte oben in den Tickets ---------- */
@@ -289,7 +297,7 @@ Object.assign(A, {
     if(naechst >= 0){ tourAktiv = { art:"setup", i:naechst, warFertig:false }; tourZeigen(); }
   },
   tourSpaeter: () => { const u = tourAktiv && tourAktiv.umstieg; tourAktiv = null; tourWeg(); if(u) umstiegEnde(); },
-  tourStopp: () => { tourAktiv = null; tourWeg(); toast("Die Schritte findest du unter Mehr › Erste Schritte"); },
+  tourStopp: () => { tourAktiv = null; tourWeg(); if(tourSichtbar()) toast("Die Schritte findest du unter Mehr › Erste Schritte"); },
   tourMiniWeiter: () => {
     if(!tourAktiv || tourAktiv.art !== "mini") return;
     tourAktiv.i++;
@@ -306,6 +314,6 @@ Object.assign(A, {
     tourZeigen();
   },
   umstiegWeg: () => { umstiegMerken(); modalZu(); toast("Du findest die Tour unten unter „Was ist neu?“"); },
-  tourAus: () => { const st = tourStand() || { ok:{} }; st.aus = true; tourSpeichern(st); render(); toast("Ausgeblendet — wieder unter Mehr › Erste Schritte"); },
+  tourAus: () => { const st = tourStand() || { ok:{} }; st.aus = true; tourSpeichern(st); render(); toast(tourSichtbar() ? "Ausgeblendet — wieder unter Mehr › Erste Schritte" : "Ausgeblendet"); },
   tourEin: () => { const st = tourStand() || { ok:{} }; st.aus = false; tourSpeichern(st); render(); }
 });

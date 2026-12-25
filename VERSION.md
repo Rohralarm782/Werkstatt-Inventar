@@ -1,8 +1,8 @@
 # Version
 
-**1.0.4** — 25.12.2026
+**1.0.5** — 25.12.2026
 
-Tickets mit Arbeitsschritten brauchen keine Beschreibung mehr; die Schritte stehen dann als Beschreibung im Ticket.
+Menü „Mehr“ aufgeräumt: Etiketten & Anhänger, Datensicherung & Export, Impressum & Datenschutz sind je ein Punkt; „Erste Schritte“ verschwindet, wenn die Werkstatt eingerichtet ist.
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -29,6 +29,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 1.0.5 | 25.12.2026 | Menü „Mehr“ aufgeräumt (Etiketten & Anhänger, Datensicherung & Export, Impressum & Datenschutz zusammengelegt, „Erste Schritte“ nur bis die Werkstatt eingerichtet ist), klarere Namen in der Merkmal-Liste, unbenutzten Code entfernt, Startdaten in db/schema.sql ohne Vereins-Briefkopf, Website liefert nur noch die App-Dateien aus. Ohne Migration. |
 | 1.0.4 | 25.12.2026 | Neues Ticket: Beschreibung ist freiwillig, sobald ein Arbeitsschritt eingetragen ist. Die Schritte werden dann als Beschreibung gespeichert und ziehen mit, wenn im Ticket Schritte dazukommen oder entfallen. Ohne Migration |
 | 1.0.3 | 25.12.2026 | Demo unter /demo/ mit dem Live-Stand und eigenem Neon-Projekt „Teamschrauber Demo“ (vorher /test/#demo in der Test-Datenbank), eigener Browser-Speicher („demo:“), alte Links …#demo leiten um, Demo-Knopf auf der Live-Anmeldeseite, Link …#neu öffnet „Neue Werkstatt anmelden“. Keine Migration in Live |
 | 1.0.2 | 25.12.2026 | Sicherheit (externer Bericht, Hauke 25.12.): Content-Security-Policy in index.html (Skripte nur aus eigenen Dateien, Verbindungen nur zu unseren Neon-Adressen), Einbettungsschutz, zwei Inline-onchange ersetzt (data-zeigt), APP_VERSION in index.html als Datenblock. Keine Migration |
