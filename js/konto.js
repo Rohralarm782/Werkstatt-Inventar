@@ -164,8 +164,7 @@ async function anmLaden(){
     if(anm) anm.fehler = "";
   }catch(e){ if(anm){ anm.fehler = e instanceof NetzFehler ? "Keine Verbindung — bitte mit Netz noch einmal versuchen." : e.message; anm.laedtFehler = true; } }
   finally{ if(anm){ anm.laedt = false; } }
-  // Inzwischen angemeldet oder die Demo öffnet gerade: Anmeldeseite nicht darüberlegen (ab 22.28.3)
-  if(anm && !anm.demo) anmeldungZeigen();
+  if(anm) anmeldungZeigen();   // inzwischen angemeldet: nicht darüberlegen (ab 22.28.3)
 }
 /* ---------- Passwort statt PIN (ab 22.10.0; ab 22.12.0 nur noch Passwortfeld) ----------
    Neu gesetzt werden nur noch Passwörter (die Datenbank prüft in pin_fehler,
@@ -345,36 +344,59 @@ function anmeldungHtml(){
 }
 /** Kleiner Link unter der Anmeldung (ab 22.4.0) */
 function regLink(){
-  // Demo-Werkstatt (ab 22.9.0): nicht am Werkstatt-Laptop, dort sind andere eingetragen
-  // und nur in der Testumgebung (ab 22.28.1), in Live gibt es keine Demo-Werkstatt
-  const demo = !TEST || GERAET.modus === "werkstatt" ? '' :
+  // Demo (ab 22.9.0, seit 1.0.3 unter …/demo/): nicht am Werkstatt-Laptop, dort sind andere eingetragen
+  const demo = GERAET.modus === "werkstatt" ? '' :
     '<div class="card" style="text-align:center"><span class="lbl">Nur mal umschauen?</span>' +
-    '<button class="btn voll" data-a="demoStart"' + (anm && anm.sendet ? ' disabled' : '') + '>Demo-Werkstatt ansehen</button>' +
+    '<button class="btn voll" data-a="demoStart">Demo-Werkstatt ansehen</button>' +
     '<p class="sub" style="margin:8px 0 0">Ohne Anmeldung, mit Beispieldaten.</p></div>';
   return demo + '<p class="sub" style="text-align:center;margin-top:14px"><button class="btn small link" data-a="regStart">Neue Werkstatt anmelden</button></p>';
 }
 
-/* ---------- Demo-Werkstatt (ab 22.9.0) ----------
-   „Demo ansehen“ bzw. Link …#demo: Sitzung als Werkstatt-Manager der Demo,
-   ohne PIN. Der vorherige Standort des Geräts wird gemerkt und beim
-   Verlassen wiederhergestellt. */
-function demoAusUrl(){ return TEST && /[#&]demo\b/.test(location.hash || ""); }
-function demoHashWeg(){ try{ if(demoAusUrl()) history.replaceState(null, "", location.pathname + location.search); }catch(e){} }
+/* ---------- Demo-Werkstatt (ab 22.9.0, seit 1.0.3 unter …/demo/) ----------
+   Unter …/demo/ gibt es keine Anmeldeseite: Wer dort keine Sitzung hat,
+   bekommt sofort eine als Werkstatt-Manager der Demo, ohne Passwort.
+   Eigene Datenbank und eigener Browser-Speicher (js/core.js). Der Knopf auf
+   der Anmeldeseite und alte Links …#demo führen aus Live und Test dorthin. */
+const DEMO_ADRESSE = DEMO ? "./" : TEST ? "../demo/" : "demo/";
+const STARTSEITE = "https://teamschrauber.de/";
+function demoAusUrl(){ return !DEMO && /[#&]demo\b/.test(location.hash || ""); }
+let demoZuletzt = 0;   // letzter Versuch, damit ein Fehler nicht endlos neu öffnet
 async function demoStarten(){
   if(anm && anm.sendet) return;
-  if(!anm) anm = { schritt: GERAET.standort ? "wer" : "standort", imModal:false, pin:"", bleiben:true };
-  anm.sendet = true; anm.demo = true; anm.fehler = "";
-  app.innerHTML = '<div class="leer">Demo-Werkstatt wird geöffnet…</div>';
+  demoZuletzt = Date.now();
+  anm = { schritt:"demo", imModal:false, sendet:true, fehler:"" };
+  demoSeite();
   try{
     const x = await rpc("demo_anmelden", { p_geraet:"handy" });
-    if(!x || !x.ok){ anm.sendet = false; anm.demo = false; anm.fehler = (x && x.fehler) || "Die Demo ist gerade nicht verfügbar."; anmeldungZeigen(); return; }
-    if(!GERAET.vorDemo) GERAET.vorDemo = { standort:GERAET.standort, name:GERAET.standortName };
+    if(!x || !x.ok) throw new Error((x && x.fehler) || "Die Demo ist gerade nicht verfügbar.");
     GERAET.standort = x.standort_id; GERAET.standortName = x.standort; merkeGeraet();
-    demoHashWeg();
     anmFertig(x);
-  }catch(e){ if(anm){ anm.sendet = false; anm.demo = false; anm.fehler = fehlerText(e); } anmeldungZeigen(); }
+  }catch(e){ anm = { schritt:"demo", imModal:false, sendet:false, fehler:fehlerText(e) }; demoSeite(); }
 }
-/** Nach dem Abmelden aus der Demo: Standort des Geräts wie vorher */
+/** Demo verlassen: Sitzung und Zwischenstand weg, auch ohne Netz */
+async function demoEnde(){
+  try{ for(const s of sitzungen().slice()) await austragen(s.konto_id); }catch(e){}
+  try{ localStorage.removeItem("wSnap"); }catch(e){}
+}
+/** Link …#neu (ab 1.0.3, z. B. aus der Demo): „Neue Werkstatt anmelden“ öffnen, wenn niemand angemeldet ist */
+function neuAusLink(){
+  if(DEMO || !/^#neu$/.test(location.hash || "")) return false;
+  try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
+  if(aktiveSitzung()) return false;
+  anm = { schritt:"reg", imModal:false, pin:"", bleiben:true, fehler:"", sendet:false, reg:{} };
+  return true;
+}
+/** Statt der Anmeldeseite unter …/demo/ */
+function demoSeite(){
+  $("tabs").hidden = true; $("scanBtn").hidden = true; $("glocke").hidden = true; $("wer").hidden = true; $("banner").innerHTML = "";
+  if(!(anm && anm.sendet) && !(anm && anm.fehler) && Date.now() - demoZuletzt > 15000){ demoStarten(); return; }
+  app.innerHTML = anm && anm.sendet ? '<div class="leer">Demo-Werkstatt wird geöffnet…</div>' :
+    (anm && anm.fehler ? '<div class="fehlerbox">' + esc(anm.fehler) + '</div>' : '') +
+    '<div class="card" style="text-align:center"><button class="btn primary voll" data-a="demoStart">Demo öffnen</button>' +
+    '<p style="margin:12px 0 0"><button class="btn small link" data-a="demoVerlassen">Zur Startseite</button></p></div>';
+  zeigeStand();
+}
+/** Geräte, auf denen die Demo bis 1.0.2 in der Testumgebung offen war: Standort wie vorher */
 function demoStandortZurueck(){
   const v = GERAET.vorDemo; if(!v) return;
   if(sitzungen().some(s => (s.standorte || []).some(x => x.demo))) return;   // noch jemand in der Demo eingetragen
@@ -429,6 +451,7 @@ function mailDialog(){
   const f = $("mailCode") || $("mailNeu"); if(f) setTimeout(() => f.focus(), 30);
 }
 function anmeldungZeigen(){
+  if(DEMO && !(anm && anm.imModal)){ demoSeite(); return; }   // ab 1.0.3
   // Demo-Sitzung abgelaufen (ab 22.9.0): Gerät wieder auf seinen eigenen Standort
   if(GERAET.vorDemo && !(anm && anm.imModal)){
     const vorher = GERAET.standort; demoStandortZurueck();
@@ -1212,15 +1235,11 @@ Object.assign(A, {
     for(const s of sitzungen().slice()) await austragen(s.konto_id);
     demoStandortZurueck(); modalZu(); DB = null; ICH = null; render();
   },
-  abmelden: async () => { await austragen(aktivKonto); try{ localStorage.removeItem("wSnap"); }catch(e){} demoStandortZurueck(); modalZu(); DB = null; ICH = null; render(); },
-  // Demo-Werkstatt (ab 22.9.0)
-  demoStart: () => demoStarten(),
-  demoVerlassen: async () => { await austragen(aktivKonto); try{ localStorage.removeItem("wSnap"); }catch(e){} demoStandortZurueck(); anm = null; modalZu(); DB = null; ICH = null; render(); },
-  demoEigene: async () => {
-    await austragen(aktivKonto); try{ localStorage.removeItem("wSnap"); }catch(e){} demoStandortZurueck(); modalZu(); DB = null; ICH = null;
-    anm = { schritt:"reg", imModal:false, pin:"", bleiben:true, fehler:"", sendet:false, reg:{} };
-    render();
-  },
+  abmelden: async () => { if(DEMO) return A.demoVerlassen(); await austragen(aktivKonto); try{ localStorage.removeItem("wSnap"); }catch(e){} demoStandortZurueck(); modalZu(); DB = null; ICH = null; render(); },
+  // Demo-Werkstatt (ab 22.9.0, seit 1.0.3 unter …/demo/)
+  demoStart: () => { if(DEMO) demoStarten(); else location.href = DEMO_ADRESSE; },
+  demoVerlassen: async () => { await demoEnde(); location.href = STARTSEITE; },
+  demoEigene: async () => { await demoEnde(); location.href = "../#neu"; },
   personEintragen: () => anmStart(true),
   standortWechseln: () => {
     const s = aktiveSitzung(), l = (s && s.standorte) || [];

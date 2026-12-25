@@ -1,6 +1,6 @@
 # Testumgebung (ab 21.13.4): Jeder Upload auf den Branch test stößt
 # „App veröffentlichen“ mit „Nur Test aktualisieren“ an. Nach ein bis zwei
-# Minuten ist der neue Stand unter …/Werkstatt-Inventar/test/ zu sehen.
+# Minuten ist der neue Stand unter app.teamschrauber.de/test/ zu sehen.
 # Live bleibt dabei unverändert.
 #
 # Die Datei muss in main UND test liegen (GitHub nimmt bei einem Upload die

@@ -1,9 +1,11 @@
-# Veröffentlicht die App auf GitHub Pages — Live und Test zusammen.
+# Veröffentlicht die App auf GitHub Pages — Live, Demo und Test zusammen.
 #
-# GitHub Pages kann nur EINE Seite ausliefern. Deshalb baut dieser Lauf beide
+# GitHub Pages kann nur EINE Seite ausliefern. Deshalb baut dieser Lauf alle
 # Teile zusammen (ab 21.13.4):
-#   - Live  …/Werkstatt-Inventar/        aus dem Branch main
-#   - Test  …/Werkstatt-Inventar/test/   aus dem Branch test (falls vorhanden)
+#   - Live  app.teamschrauber.de/        aus dem Branch main
+#   - Demo  app.teamschrauber.de/demo/   immer derselbe Stand wie Live (ab 1.0.3),
+#     aber mit eigener Datenbank (Neon-Projekt „Teamschrauber Demo“)
+#   - Test  app.teamschrauber.de/test/   aus dem Branch test (falls vorhanden)
 #     Die App erkennt am Pfad /test/, dass sie die Test-Datenbank (Neon-Branch
 #     „test“) nehmen soll, und ist dort orange als TEST markiert.
 #
@@ -102,6 +104,14 @@ jobs:
           mkdir -p seite
           cd quelle
           git archive "$LIVE_SHA" | tar -x -C ../seite
+          # Demo = Kopie des Live-Stands. Nur wenn dieser Stand die Demo-Datenbank kennt:
+          # ein älterer würde unter /demo/ sonst die Live-Datenbank nehmen.
+          if grep -q 'const DEMO = ' ../seite/js/core.js; then
+            mkdir -p ../seite/demo
+            git archive "$LIVE_SHA" | tar -x -C ../seite/demo
+            sed -i -E 's/"name": *"[^"]*"/"name": "Werkstatt Demo"/; s/"short_name": *"[^"]*"/"short_name": "Werkstatt Demo"/' ../seite/demo/manifest.webmanifest
+            sed -i 's/name="apple-mobile-web-app-title" content="[^"]*"/name="apple-mobile-web-app-title" content="Werkstatt Demo"/' ../seite/demo/index.html
+          fi
           echo "$LIVE_SHA" > ../seite/stand.txt
 
           if git ls-remote --exit-code --heads origin test >/dev/null; then
@@ -119,7 +129,7 @@ jobs:
           else
             echo "Kein Branch test — es wird nur Live veröffentlicht."
           fi
-          rm -rf ../seite/.github ../seite/test/.github
+          rm -rf ../seite/.github ../seite/demo/.github ../seite/test/.github
 
       - name: Dateien packen
         uses: actions/upload-pages-artifact@v5

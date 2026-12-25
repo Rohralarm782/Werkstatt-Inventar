@@ -26,7 +26,7 @@ async function nfcSchreiben(titel, link){
   nfcStopp();
   const lauf = nfcLauf = new AbortController();
   const zeige = (text, knoepfe) => modal('<h3>NFC-Chip beschreiben</h3><p style="margin:0 0 4px"><strong>' + esc(titel) + '</strong></p>' + text +
-    (TEST ? '<p class="sub">Testumgebung: Der Chip führt in die Testumgebung. Für den echten Betrieb später neu beschreiben.</p>' : '') +
+    (TEST || DEMO ? '<p class="sub">' + (TEST ? 'Testumgebung: Der Chip führt in die Testumgebung.' : 'Demo: Der Chip führt in die Demo.') + ' Für den echten Betrieb später neu beschreiben.</p>' : '') +
     '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="modalZu">Schließen</button><span class="sp"></span>' + (knoepfe || '') + '</div>');
   zeige('<p>Handy jetzt mit der Rückseite an den Chip halten …</p><p class="sub">Was schon auf dem Chip steht, wird überschrieben.</p>');
   try{

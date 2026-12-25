@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- Sicherheitsregeln für den Browser (ab 1.0.2): Skripte nur aus eigenen Dateien, Daten nur
-     von unseren Neon-Adressen (Datenbank, Anmeldung, Fotospeicher, je Live und Test).
+     von unseren Neon-Adressen (Datenbank, Anmeldung, Fotospeicher, je Live und Test; Demo ohne Fotospeicher).
      Ändert sich eine Adresse in js/core.js oder beim Fotospeicher, muss sie auch hier stehen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://br-super-truth-b1v7qr5b.storage.c-5.eu-central-1.aws.neon.tech https://br-spring-paper-b1sgd4fd.storage.c-5.eu-central-1.aws.neon.tech; connect-src 'self' https://ep-red-sunset-b1rq936o.apirest.c-5.eu-central-1.aws.neon.tech https://ep-crimson-night-b1to4q4x.apirest.c-5.eu-central-1.aws.neon.tech https://ep-red-sunset-b1rq936o.neonauth.c-5.eu-central-1.aws.neon.tech https://ep-crimson-night-b1to4q4x.neonauth.c-5.eu-central-1.aws.neon.tech https://br-super-truth-b1v7qr5b.storage.c-5.eu-central-1.aws.neon.tech https://br-spring-paper-b1sgd4fd.storage.c-5.eu-central-1.aws.neon.tech; font-src 'self'; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://br-super-truth-b1v7qr5b.storage.c-5.eu-central-1.aws.neon.tech https://br-spring-paper-b1sgd4fd.storage.c-5.eu-central-1.aws.neon.tech; connect-src 'self' https://ep-red-sunset-b1rq936o.apirest.c-5.eu-central-1.aws.neon.tech https://ep-crimson-night-b1to4q4x.apirest.c-5.eu-central-1.aws.neon.tech https://ep-red-boat-bhvfxu7e.apirest.c-10.eu-central-1.aws.neon.tech https://ep-red-boat-bhvfxu7e.neonauth.c-10.eu-central-1.aws.neon.tech https://ep-red-sunset-b1rq936o.neonauth.c-5.eu-central-1.aws.neon.tech https://ep-crimson-night-b1to4q4x.neonauth.c-5.eu-central-1.aws.neon.tech https://br-super-truth-b1v7qr5b.storage.c-5.eu-central-1.aws.neon.tech https://br-spring-paper-b1sgd4fd.storage.c-5.eu-central-1.aws.neon.tech; font-src 'self'; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Werkstatt · Tickets &amp; Lager</title>
@@ -15,14 +15,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#15181C">
 <meta name="apple-mobile-web-app-title" content="Werkstatt">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1.0.2">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=1.0.2">
-<link rel="stylesheet" href="css/app.css?v=1.0.2">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1.0.3">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=1.0.3">
+<link rel="stylesheet" href="css/app.css?v=1.0.3">
 <!-- ZXing fest eingebaut (github.com/zxing-js/library, Apache-2.0).
      Liest QR UND Barcode (Code128). Kein CDN: läuft auch ohne Netz.
      defer (ab 21.2.0): blockiert den ersten Bildaufbau nicht mehr; gebraucht
      wird ZXing erst beim Scannen und Drucken, nie beim Laden. -->
-<script src="lib/zxing.min.js?v=1.0.2" defer></script>
+<script src="lib/zxing.min.js?v=1.0.3" defer></script>
 </head>
 <body>
 
@@ -55,29 +55,29 @@
      Ab 1.0.2 nur ein Datenblock (type="text/plain", wird nicht ausgeführt);
      core.js liest die Nummer daraus. So braucht die Sicherheitsregel oben
      kein Inline-Skript zu erlauben. -->
-<script type="text/plain" id="app-version">APP_VERSION = "1.0.2"</script>
+<script type="text/plain" id="app-version">APP_VERSION = "1.0.3"</script>
 <!-- Reihenfolge ist wichtig: start.js zuletzt. -->
-<script src="js/core.js?v=1.0.2"></script>
-<script src="js/tickets.js?v=1.0.2"></script>
-<script src="js/lager.js?v=1.0.2"></script>
-<script src="js/etiketten.js?v=1.0.2"></script>
-<script src="js/inventur.js?v=1.0.2"></script>
-<script src="js/inventar.js?v=1.0.2"></script>
-<script src="js/verwaltung.js?v=1.0.2"></script>
-<script src="js/scanner.js?v=1.0.2"></script>
-<script src="js/aktionen.js?v=1.0.2"></script>
-<script src="js/konto.js?v=1.0.2"></script>
-<script src="js/merkmale.js?v=1.0.2"></script>
-<script src="js/sitzposition.js?v=1.0.2"></script>
-<script src="js/masse.js?v=1.0.2"></script>
-<script src="js/fotos.js?v=1.0.2"></script>
-<script src="js/partner.js?v=1.0.2"></script>
-<script src="js/anhaenger.js?v=1.0.2"></script>
-<script src="js/nfc.js?v=1.0.2"></script>
-<script src="js/push.js?v=1.0.2"></script>
-<script src="js/neuigkeiten.js?v=1.0.2"></script>
-<script src="js/tour.js?v=1.0.2"></script>
-<script src="js/sicherung.js?v=1.0.2"></script>
-<script src="js/start.js?v=1.0.2"></script>
+<script src="js/core.js?v=1.0.3"></script>
+<script src="js/tickets.js?v=1.0.3"></script>
+<script src="js/lager.js?v=1.0.3"></script>
+<script src="js/etiketten.js?v=1.0.3"></script>
+<script src="js/inventur.js?v=1.0.3"></script>
+<script src="js/inventar.js?v=1.0.3"></script>
+<script src="js/verwaltung.js?v=1.0.3"></script>
+<script src="js/scanner.js?v=1.0.3"></script>
+<script src="js/aktionen.js?v=1.0.3"></script>
+<script src="js/konto.js?v=1.0.3"></script>
+<script src="js/merkmale.js?v=1.0.3"></script>
+<script src="js/sitzposition.js?v=1.0.3"></script>
+<script src="js/masse.js?v=1.0.3"></script>
+<script src="js/fotos.js?v=1.0.3"></script>
+<script src="js/partner.js?v=1.0.3"></script>
+<script src="js/anhaenger.js?v=1.0.3"></script>
+<script src="js/nfc.js?v=1.0.3"></script>
+<script src="js/push.js?v=1.0.3"></script>
+<script src="js/neuigkeiten.js?v=1.0.3"></script>
+<script src="js/tour.js?v=1.0.3"></script>
+<script src="js/sicherung.js?v=1.0.3"></script>
+<script src="js/start.js?v=1.0.3"></script>
 </body>
 </html>

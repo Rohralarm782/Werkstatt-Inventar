@@ -1,8 +1,8 @@
 # Version
 
-**1.0.2** — 25.12.2026
+**1.0.3** — 25.12.2026
 
-Sicherheit: Browser führt nur noch eigene Skripte aus und spricht nur mit unseren Neon-Adressen; App lässt sich nicht in fremde Seiten einbetten.
+Demo-Werkstatt unter app.teamschrauber.de/demo/: gleicher Stand wie Live, eigene Datenbank nur mit Beispieldaten.
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -29,6 +29,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 1.0.3 | 25.12.2026 | Demo unter /demo/ mit dem Live-Stand und eigenem Neon-Projekt „Teamschrauber Demo“ (vorher /test/#demo in der Test-Datenbank), eigener Browser-Speicher („demo:“), alte Links …#demo leiten um, Demo-Knopf auf der Live-Anmeldeseite, Link …#neu öffnet „Neue Werkstatt anmelden“. Keine Migration in Live |
 | 1.0.2 | 25.12.2026 | Sicherheit (externer Bericht, Hauke 25.12.): Content-Security-Policy in index.html (Skripte nur aus eigenen Dateien, Verbindungen nur zu unseren Neon-Adressen), Einbettungsschutz, zwei Inline-onchange ersetzt (data-zeigt), APP_VERSION in index.html als Datenblock. Keine Migration |
 | 1.0.1 | 25.12.2026 | Passwort anzeigen: Alle Passwortfelder (Anmelden, neues Passwort festlegen, Einladung, Passwort vergessen, Passwort ändern) haben ein Auge zum Ein- und Ausblenden. Ohne Migration. |
 | 1.0.0 | 25.12.2026 | Erste öffentliche Live-Version. Inhalt wie 22.28.3 aus der Testumgebung, dazu alle Migrationen 22.0.0 bis 22.28.1. Ab hier beginnt die Zählung neu. |

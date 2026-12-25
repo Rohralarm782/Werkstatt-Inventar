@@ -48,15 +48,23 @@ Build-Schritt; sie teilen sich den globalen Bereich wie zuvor die eine
 `index.html`. Beim Laden ausgeführter Code darf nur Dinge aus derselben
 oder einer früher geladenen Datei verwenden.
 
-## Demo-Werkstatt (seit 22.9.0)
+## Demo-Werkstatt (seit 1.0.3 unter /demo/)
 
-Eine Organisation mit `demo = true` („Demo-Werkstatt“, Standort-Kürzel `DM`)
-ist für alle offen: Auf der Anmeldeseite „Demo-Werkstatt ansehen“ oder die
-Adresse mit `#demo` am Ende öffnet sie ohne PIN als Werkstatt-Manager.
+https://app.teamschrauber.de/demo/ zeigt immer denselben Programmstand wie
+Live, aber mit eigener Datenbank: Neon-Projekt „Teamschrauber Demo“, darin
+nur Beispieldaten. Die Adresse öffnet sofort die Demo als Werkstatt-Manager,
+ohne Anmeldung. Eine Anmeldung in Live bleibt davon unberührt.
+
+**Jede Migration, die in Live läuft, muss auch im Neon-Projekt „Teamschrauber
+Demo“ laufen** (danach dort „Refresh schema cache“), bevor der neue Stand
+live geht. Demo-Datenbank neu aufsetzen: leeres Neon-Projekt mit Neon Auth
+und Data API, dann das Ergebnis von `python3 tools/demo_schema.py
+db/schema.sql demo.sql` ausführen.
+
 Beim ersten Besuch eines neuen Tages setzt `demo_zuruecksetzen()` alle
 Daten der Demo auf die Beispieldaten zurück (ändern: in `db/schema.sql`
 bzw. der neuesten Migration, Funktion `demo_zuruecksetzen`). Von Hand
-zurücksetzen: im Neon SQL-Editor `select demo_zuruecksetzen();`.
+zurücksetzen: im Neon-Projekt der Demo `select demo_zuruecksetzen();`.
 In der Demo gesperrt: Konten, PIN, E-Mail, Einladungen, Partner, Leihen,
 Fotos, Push und die Organisation selbst.
 

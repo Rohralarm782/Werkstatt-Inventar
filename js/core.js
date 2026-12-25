@@ -23,26 +23,31 @@ try{ if(typeof window !== "undefined" && window.top && window.self !== window.to
    Anmeldung mit Name + PIN (Konten in der Datenbank, seit 14.0.0).
    ===============================================================*/
 
-/* Testumgebung (ab 21.13.4): Unter …/test/ läuft dieselbe App gegen den
-   Neon-Branch „test“ (Kopie der echten Daten). Live und Test liegen unter
-   derselben Webadresse und teilen sich sonst den Browser-Speicher — deshalb
-   bekommen im Test alle gespeicherten Werte (Anmeldung, Zwischenstand,
-   Offline-Warteschlange …) den Vorsatz „test:“. So landet nie eine Buchung
-   aus dem Test im Live-System oder umgekehrt. Push ist im Test aus (push.js). */
-const TEST = typeof location !== "undefined" && /\/test\//.test(location.pathname || "");
-const API_URL  = TEST
-  ? "https://ep-crimson-night-b1to4q4x.apirest.c-5.eu-central-1.aws.neon.tech/neondb/rest/v1"
-  : "https://ep-red-sunset-b1rq936o.apirest.c-5.eu-central-1.aws.neon.tech/neondb/rest/v1";
-const AUTH_URL = TEST
-  ? "https://ep-crimson-night-b1to4q4x.neonauth.c-5.eu-central-1.aws.neon.tech/neondb/auth"
-  : "https://ep-red-sunset-b1rq936o.neonauth.c-5.eu-central-1.aws.neon.tech/neondb/auth";
-if(TEST && typeof Storage !== "undefined"){
-  const P = "test:", sp = Storage.prototype;
+/* Drei Umgebungen unter derselben Webadresse, unterschieden am Pfad:
+   - Live  …/       Neon-Projekt „Werkstatt & Lager“, Branch production
+   - Test  …/test/  (ab 21.13.4) Neon-Branch „test“ (Kopie der echten Daten)
+   - Demo  …/demo/  (ab 1.0.3) derselbe Programmstand wie Live, aber eigenes
+     Neon-Projekt „Teamschrauber Demo“, in dem nur Beispieldaten liegen
+   Sie teilen sich sonst den Browser-Speicher, deshalb bekommen in Test und
+   Demo alle gespeicherten Werte (Anmeldung, Zwischenstand, Offline-Warte-
+   schlange …) den Vorsatz „test:“ bzw. „demo:“. So landet nie eine Buchung
+   im falschen System, und eine Anmeldung in Live bleibt beim Ansehen der
+   Demo erhalten. Push gibt es nur in Live (push.js).
+   Neue Adressen auch in der Sicherheitsregel in index.html eintragen. */
+const PFAD = typeof location !== "undefined" ? location.pathname || "" : "";
+const TEST = /\/test\//.test(PFAD);
+const DEMO = !TEST && /\/demo\//.test(PFAD);
+const NEON = TEST ? "ep-crimson-night-b1to4q4x.#.c-5" : DEMO ? "ep-red-boat-bhvfxu7e.#.c-10" : "ep-red-sunset-b1rq936o.#.c-5";
+const API_URL  = "https://" + NEON.replace("#", "apirest") + ".eu-central-1.aws.neon.tech/neondb/rest/v1";
+const AUTH_URL = "https://" + NEON.replace("#", "neonauth") + ".eu-central-1.aws.neon.tech/neondb/auth";
+if((TEST || DEMO) && typeof Storage !== "undefined"){
+  const P = TEST ? "test:" : "demo:", sp = Storage.prototype;
   const get = sp.getItem, set = sp.setItem, del = sp.removeItem;
   sp.getItem = function(k){ return get.call(this, P + k); };
   sp.setItem = function(k, v){ return set.call(this, P + k, v); };
   sp.removeItem = function(k){ return del.call(this, P + k); };
 }
+if(DEMO && typeof document !== "undefined") document.title = "Demo · " + document.title;
 if(TEST && typeof document !== "undefined"){
   document.title = "TEST · " + document.title;
   document.documentElement.classList.add("testmodus");
