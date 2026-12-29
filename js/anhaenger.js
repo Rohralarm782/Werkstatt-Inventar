@@ -182,7 +182,12 @@ function anhNfcFeld(){
     h += '<div class="row" style="gap:8px;margin-top:8px"><label class="sub" style="flex:1">Chip Ø (mm)<input type="number" data-c="anhNfcD" min="10" max="35" step="0.5" inputmode="decimal" value="' + n.d + '"></label>' +
          '<label class="sub" style="flex:1">Chip-Dicke (mm)<input type="number" data-c="anhNfcH" min="0.1" max="1.2" step="0.1" inputmode="decimal" value="' + n.h + '"></label></div>' +
          '<p class="sub" style="margin:8px 0 0">Tasche Ø ' + zahl(t.r * 2 / 10) + ' mm, ' + zahl((t.z1 - t.z0) / 10) + ' mm tief (' + zahl(t.z0 / 10) + '–' + zahl(t.z1 / 10) + ' mm), hinter dem QR-Code. ' +
-         'In Bambu Studio beim Schicht-Regler auf <strong>' + zahl(t.pause.toFixed(1)) + ' mm</strong> „Pause hinzufügen“, beim Halt den Chip einlegen (vorher beschreiben), weiterdrucken.</p>';
+         'In Bambu Studio beim Schicht-Regler auf <strong>' + zahl(t.pause.toFixed(1)) + ' mm</strong> „Pause hinzufügen“, beim Halt den Chip einlegen (vorher beschreiben), weiterdrucken.</p>' +
+         // ab 1.0.9: was auf den Chip kommt
+         '<p class="sub" style="margin:8px 0 0">Auf den Chip kommt derselbe Link wie im QR, z. B. für Anhänger 01:</p>' +
+         '<input readonly value="' + esc(anhLink(1)) + '" aria-label="Link für den Chip" style="font-size:13px;margin-top:4px">' +   // Eingabefeld: Kürzel bleibt sichtbar, Link kopierbar
+         '<p class="sub" style="margin:6px 0 0">' +
+         (typeof nfcDa === "function" && nfcDa() ? 'Beschreiben: oben beim Anhänger „NFC-Chip“ antippen.' : 'Beschreiben geht in der App mit Chrome auf Android (Knopf „NFC-Chip“ beim Anhänger), sonst mit einer App wie NXP TagWriter (Eintrag „Link/URL“).') + '</p>';
   }
   return h;
 }
@@ -205,6 +210,7 @@ function anhVerw(){
            '<div class="txt"><strong>' + esc(anhName(a.nummer)) + '</strong><br><span class="sub">' +
            (!a.aktiv ? 'ausgeblendet' : t ? 'an ' + tnr(t.id) + ' · ' + esc(wer(t)) : 'frei') + '</span></div><div class="knoepfe">';
       if(t) h += '<button class="btn small" data-a="oeffnen" data-x="' + t.id + '">Ticket</button>';
+      if(a.aktiv && nfcDa() && darf("arbeiten")) h += '<button class="btn small" data-a="anhNfcChip" data-x="' + a.nummer + '">NFC-Chip</button>';   // ab 1.0.9
       if(darf("manager") && !t) h += '<button class="btn small" data-a="anhAktiv" data-x="' + a.nummer + '|' + (a.aktiv ? 0 : 1) + '"' + g + '>' + (a.aktiv ? 'ausblenden' : 'einblenden') + '</button>';
       h += '</div></div>';
     });
@@ -565,6 +571,10 @@ function anhVorschauSvg(n){
 /* ---------------------------------------------------------------
    Aktionen
 ----------------------------------------------------------------*/
+Object.assign(A, {
+  // ab 1.0.9: Chip mit dem Link des Anhängers beschreiben (Web NFC, Chrome auf Android; Funktion aus nfc.js)
+  anhNfcChip: x => { const n = +x; if(n && nfcDa()) nfcSchreiben(anhName(n), anhLink(n), { live:true, danach:"Zum Ausprobieren das Handy wieder dranhalten: Es öffnet sich dieser Anhänger in der App." }); }
+});
 Object.assign(A, {
   anhWahl: x => anhWahl(Number(x)),
   anhAb: x => { const t = ticket(Number(x)); if(t && t.anhaenger) anhAmTicket(t.id, null); },
