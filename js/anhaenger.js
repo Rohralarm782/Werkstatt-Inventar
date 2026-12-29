@@ -251,8 +251,31 @@ const ANH_SCHRIFT = {
   "D":[30,17,17,17,17,17,30], "E":[31,16,16,30,16,16,31], "F":[31,16,16,30,16,16,16], "K":[17,18,20,24,20,18,17], "T":[31,4,4,4,4,4,4],
   "0":[14,17,19,21,25,17,14], "1":[4,12,4,4,4,4,14], "2":[14,17,1,2,4,8,31], "3":[31,2,4,2,1,17,14], "4":[2,6,10,18,31,2,2],
   "5":[31,16,30,1,1,17,14], "6":[6,8,16,30,17,17,14], "7":[31,1,2,4,8,8,8], "8":[14,17,17,14,17,17,14], "9":[14,17,17,15,1,2,12],
-  " ":[0,0,0,0,0,0,0], "-":[0,0,0,31,0,0,0]
+  " ":[0,0,0,0,0,0,0], "-":[0,0,0,31,0,0,0],
+  "N":[17,25,21,19,17,17,17], "C":[14,17,16,16,16,17,14]   // für „NFC“ (ab 1.0.6)
 };
+/** NFC-Kennzeichen im Kopf (ab 1.0.6, nur mit NFC-Aussparung): links Funkwellen (Punkt + 3 Bögen),
+    rechts „NFC“ in der Pixelschrift; das Loch in der Mitte bleibt frei. Zeichnet in marke. */
+function anhNfcZeichen(marke, W, H){
+  const cy = ANH.lochY, s = 56, sw = 7, dot = s * 0.12, x0 = ANH.rand + 26, setz = (x, y) => { if(x >= 0 && y >= 0 && x < W && y < H) marke[y * W + x] = 1; };
+  for(let y = 0; y < ANH.kopf; y++) for(let x = 0; x < W / 2; x++){
+    const dx = x + 0.5 - x0, dy = y + 0.5 - cy, d = Math.hypot(dx, dy);
+    if(d <= dot){ setz(x, y); continue; }
+    for(let i = 1; i <= 3; i++){
+      const rr = dot + i * s * 0.27;
+      // Bogen ±45° nach rechts, mit runden Enden
+      if(dx > 0 && Math.abs(dy) <= dx && Math.abs(d - rr) <= sw / 2){ setz(x, y); break; }
+      const ex = x0 + rr * Math.SQRT1_2, ey = rr * Math.SQRT1_2;
+      if(Math.hypot(x + 0.5 - ex, Math.abs(dy) - ey) <= sw / 2){ setz(x, y); break; }
+    }
+  }
+  const p = ANH.schriftPx, tx = W - ANH.rand - (3 * 6 * p - p) - 16, ty = Math.round(cy - 3.5 * p);
+  "NFC".split("").forEach((z, i) => {
+    const g = ANH_SCHRIFT[z];
+    for(let r = 0; r < 7; r++) for(let c = 0; c < 5; c++) if(g[r] & (16 >> c))
+      for(let y = ty + r * p; y < ty + (r + 1) * p; y++) for(let x = tx + (i * 6 + c) * p; x < tx + (i * 6 + c + 1) * p; x++) setz(x, y);
+  });
+}
 /** Raster eines Anhängers: W, H (0,1 mm), Umriss und Einlage (von oben gesehen) als Uint8Array W*H, Zeile 0 = oben */
 function anhRaster(n, kz){
   const qr = ZXing.QRCodeEncoder.encode(anhLink(n, kz), ZXing.QRCodeDecoderErrorCorrectionLevel.M, new Map()).getMatrix();
@@ -284,6 +307,7 @@ function anhRaster(n, kz){
       for(let y = textY + r * px; y < textY + (r + 1) * px; y++) marke.fill(1, y * W + x0, y * W + x0 + px);
     }
   });
+  if(anhNfcTasche()) anhNfcZeichen(marke, W, H);   // ab 1.0.6
   for(let i = 0; i < marke.length; i++) marke[i] &= umriss[i];
   return { W, H, umriss, marke, n, mx:qx + q * mod / 2, my:qy + q * mod / 2 };
 }
