@@ -1,8 +1,8 @@
 # Version
 
-**1.0.7** — 29.12.2026
+**1.0.8** — 29.12.2026
 
-Anmeldung vereinfacht: ein Formular mit Name oder E-Mail und Passwort statt Standort- und Kontenliste, der Standort wird automatisch gewählt. Enter funktioniert in allen Anmeldeformularen. Mit Migration.
+Anmeldung: klare Meldung, wenn es zu dem Namen oder der E-Mail kein Konto gibt (statt „Name oder Passwort falsch“).
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -29,6 +29,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 1.0.8 | 29.12.2026 | Anmeldung: klare Meldung, wenn es zu dem Namen oder der E-Mail kein Konto gibt (statt „Name oder Passwort falsch“). |
 | 1.0.7 | 29.12.2026 | Anmeldung vereinfacht: ein Formular mit Name oder E-Mail und Passwort statt Standort- und Kontenliste, der Standort wird automatisch gewählt. Enter funktioniert in allen Anmeldeformularen. |
 | 1.0.6 | 29.12.2026 | Defekt-Anhänger mit NFC-Aussparung: Funkwellen links und Schriftzug „NFC“ rechts vom Loch, beidseitig, in der Farbe des Codes. Ohne Migration. |
 | 1.0.5 | 25.12.2026 | Menü „Mehr“ aufgeräumt (Etiketten & Anhänger, Datensicherung & Export, Impressum & Datenschutz zusammengelegt, Änderungsprotokoll unter Sonstiges, „Erste Schritte“ nur bis die Werkstatt eingerichtet ist), klarere Namen in der Merkmal-Liste, unbenutzten Code entfernt, Startdaten in db/schema.sql ohne Vereins-Briefkopf, Website liefert nur noch die App-Dateien aus. Ohne Migration. |

@@ -463,7 +463,12 @@ async function anmKennungSenden(a, geheim, neu){
   const nurHier = GERAET.modus === "werkstatt" && sitzungen().length > 0;
   const r = await rpc("anmelden_kennung", { p_kennung:a.kennung, p_pin:geheim, p_standort:GERAET.standort || null, p_nur_standort:nurHier,
                                             p_geraet:GERAET.modus, p_bleiben:a.bleiben, p_geraet_token:vertrautListe(), p_neu:neu || null });
-  if(nurHier && r && r.fehler === "Name oder Passwort falsch.") r.fehler += " Eintragen können sich hier nur Personen vom Standort " + (GERAET.standortName || "dieses Geräts") + ".";
+  // Ohne „noch … Versuche“ heißt: kein passendes Konto (ab 1.0.8)
+  if(r && r.fehler === "Name oder Passwort falsch."){
+    r.fehler = a.kennung.includes("@") ? "Kein Konto mit dieser E-Mail gefunden. Versuch es mit deinem Vor- und Nachnamen."
+      : "Kein Konto mit diesem Namen gefunden. Schreib ihn wie in der Einladung oder nimm deine E-Mail.";
+    if(nurHier) r.fehler += " Eintragen können sich hier nur Personen vom Standort " + (GERAET.standortName || "dieses Geräts") + ".";
+  }
   return r;
 }
 async function anmPinSenden(){
