@@ -80,14 +80,16 @@ function sitzungUebernehmen(r){
   aktivKonto = s.konto_id;
   merkeSitzungen();
   if(!(s.standorte || []).some(x => x.id === GERAET.standort) && (s.standorte || []).length){
-    GERAET.standort = s.standorte[0].id; GERAET.standortName = s.standorte[0].name; merkeGeraet();
+    // Den nennt anmelden_kennung (ab 1.0.7), sonst der erste nach Namen
+    const x = s.standorte.find(y => y.id === r.standort_id) || s.standorte[0];
+    GERAET.standort = x.id; GERAET.standortName = x.name; merkeGeraet();
   }
 }
 
 /* ---------- Rollen in der Oberfläche ----------
    Die Datenbank prüft jede Änderung selbst. Die App blendet nur aus,
    was die Rolle nicht darf, damit niemand ins Leere tippt. */
-const IMMER_OK = ["hilfe","anmZweitOk","anmZweitSchicken","kontEntsperren","glockeTeam","demoStart","demoVerlassen","demoEigene","spendeSpaeter","orgStatus","regStart","regMailOk","regCodeOk","regZurueck","partnerVerbinden","leihLinkAnnehmen","linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSportler","anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmWahl","anmName","anmNameOk","anmCode","anmCodeOk","anmCodePinOk","anmUmstiegOk","anmOk","anmZurueck","anmStandort","anmGeraet","anmAbbrechen",
+const IMMER_OK = ["hilfe","anmZweitOk","anmZweitSchicken","kontEntsperren","glockeTeam","demoStart","demoVerlassen","demoEigene","spendeSpaeter","orgStatus","regStart","regMailOk","regCodeOk","regZurueck","partnerVerbinden","leihLinkAnnehmen","linkWeg","linkZurueck","linkMailOk","linkCodeOk","glockeSportler","anmMail","anmMailOk","anmMailCodeOk","mailHinterlegen","mailZurueck","mailSchicken","mailCodeOk","mailSpaeter","anmCode","anmCodeOk","anmCodePinOk","anmUmstiegOk","anmOk","anmZurueck","anmGeraet","anmAbbrechen",
   "kontoMenue","kontoAktiv","kontoAustragen","kontoAlleAus","personEintragen","standortWechseln","standortWahl","pinAendern","pinAendernOk","abmelden",
   "geraetEinstellen","geraetModus","werWahl","werWahlAbbrechen","codeKopieren","codeTeilen",
   "kontNeu","kontNeuOk","kontBearbeiten","kontSpeichern","kontCode","kontAktiv","sportlerZugang","standortNeu","standortNeuOk","standortHin",
@@ -149,18 +151,17 @@ function werMachtDas(){
 function werWahlSchliessen(wert){ const el = $("werWahl"); if(el) el.innerHTML = ""; const f = werWahlFertig; werWahlFertig = null; if(f) f(wert); }
 
 /* ---------- Anmeldung ----------
-   anm.schritt: standort | wer | pin | name | code | codepin
-   anm.imModal: true = „Person eintragen“ am Werkstatt-Laptop */
-function anmStart(imModal){ anm = { schritt: GERAET.standort ? "wer" : "standort", imModal:!!imModal, pin:"", bleiben:true }; anmeldungZeigen(); }
+   anm.schritt: start | umstieg | zweit | code | codepin | mail | mailcode | link | linkcode | reg | regcode
+   anm.imModal: true = „Person eintragen“ am Werkstatt-Laptop
+   Ab 1.0.7: ein Formular für alle, Name oder E-Mail und Passwort. Den Standort
+   wählt die Datenbank (anmelden_kennung): der des Geräts, wenn die Person dort
+   eine Rolle hat, sonst ihr erster. */
+function anmNeu(imModal){ return { schritt:"start", imModal:!!imModal, kennung:"", bleiben:true }; }
+function anmStart(imModal){ anm = anmNeu(imModal); anmeldungZeigen(); }
 async function anmLaden(){
   if(!anm || anm.laedt) return;
   try{
-    if(anm.schritt === "standort" && !anm.standorte){
-      anm.laedt = true; anm.standorte = await rpc("standorte_liste");
-      if(anm.standorte.length === 1 && !anm.wechseln){ GERAET.standort = anm.standorte[0].id; GERAET.standortName = anm.standorte[0].name; merkeGeraet(); anm.schritt = "wer"; }
-    }
     if(anm.schritt === "link" && !anm.linkInfo){ anm.laedt = true; anm.linkInfo = await rpc("link_pruefen", { p_token:anm.token }); }
-    if(anm.schritt === "wer" && !anm.liste){ anm.laedt = true; anm.liste = await rpc("anmelde_liste", { p_standort:GERAET.standort }); }
     if(anm) anm.fehler = "";
   }catch(e){ if(anm){ anm.fehler = e instanceof NetzFehler ? "Keine Verbindung — bitte mit Netz noch einmal versuchen." : e.message; anm.laedtFehler = true; } }
   finally{ if(anm){ anm.laedt = false; } }
@@ -170,8 +171,8 @@ async function anmLaden(){
    Neu gesetzt werden nur noch Passwörter (die Datenbank prüft in pin_fehler,
    gespeichert wird wie bisher bcrypt in pin_hash). Alte PINs tippt man ins
    selbe Passwortfeld: Stimmt sie, entspricht aber nicht den Regeln,
-   antwortet anmelden mit umstieg; die App fragt dann im Schritt „umstieg“
-   nach einem neuen Passwort und meldet mit anmelden_umstieg an. */
+   antwortet anmelden_kennung mit umstieg; die App fragt dann im Schritt
+   „umstieg“ nach einem neuen Passwort und schickt es als p_neu mit. */
 function geheimRegel(n){
   return 'Mindestens ' + (n >= 6 ? 8 : 6) + ' Zeichen, nicht nur Ziffern und nicht nur Buchstaben (z. B. mit einer Zahl oder einem Sonderzeichen).';
 }
@@ -200,46 +201,19 @@ document.addEventListener("click", ev => {
   });
 });
 function anmeldungHtml(){
-  const a = anm, st = esc(GERAET.standortName || "");
+  const a = anm;
   let h = '';
   if(a.fehler) h += '<div class="fehlerbox" style="margin-top:0">' + esc(a.fehler) + '</div>';
-  if(a.schritt === "standort"){
-    h += '<div class="card"><span class="lbl">Standort dieses Geräts</span>';
-    if(!a.standorte){ h += a.laedtFehler ? '<button class="btn voll" data-a="anmZurueck">Nochmal versuchen</button>' : '<div class="sub">Lädt…</div>'; }
-    else h += '<div style="display:grid;gap:8px">' + a.standorte.map(s => '<button class="btn umbruch" data-a="anmStandort" data-x="' + s.id + '">' + esc(s.name) + '</button>').join("") + '</div>';
-    h += '</div><div class="card"><span class="lbl">E-Mail hinterlegt?</span><button class="btn voll" data-a="anmMail">Mit E-Mail-Code anmelden</button>' +
-         '<p class="sub" style="margin:8px 0 0">Der Standort wird dann automatisch gewählt.</p></div>';
-    h += '<div class="card"><span class="lbl">Neu hier?</span><button class="btn voll" data-a="anmCode">Einladungscode eingeben</button>' +
-         '<p class="sub" style="margin:8px 0 0">Mit dem Code wird der Standort automatisch gewählt.</p>';
-    return h + '</div>' + (a.imModal || a.wechseln ? '<button class="btn voll" data-a="anmAbbrechen">Abbrechen</button>' : regLink());
-  }
-  if(a.schritt === "wer"){
-    h += '<div class="card"><span class="lbl">Wer meldet sich an?</span>';
-    if(!a.liste){ h += a.laedtFehler ? '<button class="btn voll" data-a="anmZurueck">Nochmal versuchen</button>' : '<div class="sub">Lädt…</div>'; }
-    else {
-      h += '<div class="kacheln">';
-      a.liste.forEach(k => h += '<button class="btn kachel" data-a="anmWahl" data-x="' + k.id + '"><span>' + esc(k.name) + '</span><span class="sub">' + esc(rollenText(k)) + '</span></button>');
-      h += '<button class="btn kachel" data-a="anmName"><span>Name eingeben</span><span class="sub">Sportler und andere</span></button>' +
-           '<button class="btn kachel" data-a="anmMail"><span>E-Mail</span><span class="sub">Code per Mail, Passwort vergessen</span></button>' +
-           '<button class="btn kachel" data-a="anmCode"><span>Code</span><span class="sub">Einladung</span></button></div>';
-    }
-    h += '</div><p class="sub" style="text-align:center">Standort ' + st + ' · ' + (GERAET.modus === "werkstatt" ? "Werkstatt-Laptop" : "persönliches Gerät") +
+  // Ein Formular für alle (ab 1.0.7)
+  if(a.schritt === "start"){
+    h += '<div class="card"><div class="feld"><span class="lbl">Name oder E-Mail</span><input type="text" id="anmKennung" autocomplete="username" autocapitalize="words" autocorrect="off" spellcheck="false" value="' + esc(a.kennung || "") + '" placeholder="Vor- und Nachname oder E-Mail"></div>' +
+         '<div class="feld"><span class="lbl">Passwort</span>' + geheimFeld("anmPw", "current-password", "Passwort (oder bisherige PIN)") + '</div>';
+    if(GERAET.modus !== "werkstatt") h += '<label class="row" style="gap:8px;font-size:14px;margin-bottom:10px"><input type="checkbox" id="anmBleiben"' + (a.bleiben ? " checked" : "") + ' style="width:20px;height:20px"> Auf diesem Gerät angemeldet bleiben</label>';
+    h += '<button class="btn primary voll" data-a="anmOk"' + (a.sendet ? ' disabled' : '') + '>Anmelden</button></div>' +
+         '<div class="grid2" style="margin-bottom:12px"><button class="btn umbruch" data-a="anmMail">Passwort vergessen / E-Mail-Code</button><button class="btn umbruch" data-a="anmCode">Einladungscode eingeben</button></div>' +
+         '<p class="sub" style="text-align:center">' + (GERAET.modus === "werkstatt" ? "Werkstatt-Laptop, angemeldet bis 23 Uhr" : "Persönliches Gerät") +
          ' · <button class="btn small link" data-a="anmGeraet">Gerät einstellen</button></p>';
-    if(a.imModal) h += '<button class="btn voll" data-a="anmAbbrechen">Abbrechen</button>';
-    else h += regLink();
-    return h;
-  }
-  if(a.schritt === "name"){
-    return h + '<div class="card"><span class="lbl">Dein Name</span><div class="feld"><input type="text" id="anmNameFeld" autocomplete="username" value="' + esc(a.name || "") + '" placeholder="so wie in der Einladung"></div>' +
-      '<div class="row wrapr" style="gap:8px"><button class="btn" data-a="anmZurueck">Zurück</button><span class="sp"></span><button class="btn primary" data-a="anmNameOk">Weiter</button></div></div>';
-  }
-  if(a.schritt === "pin"){
-    h += '<div class="card"><div class="sub" style="text-align:center">Passwort für <strong style="color:var(--ink)">' + esc(a.name) + '</strong></div>' +
-         '<div class="feld" style="margin-top:10px">' + geheimFeld("anmPw", "current-password", "Passwort (oder bisherige PIN)") + '</div>' +
-         '<button class="btn primary voll" data-a="anmOk"' + (a.sendet ? ' disabled' : '') + '>Anmelden</button>';
-    if(GERAET.modus !== "werkstatt") h += '<label class="row" style="gap:8px;justify-content:center;margin-top:10px;font-size:14px"><input type="checkbox" id="anmBleiben"' + (a.bleiben ? " checked" : "") + ' style="width:20px;height:20px"> Auf diesem Gerät angemeldet bleiben</label>';
-    else h += '<p class="sub" style="margin:10px 0 0">Werkstatt-Laptop: um 23 Uhr wirst du automatisch ausgetragen.</p>';
-    return h + '</div><button class="btn voll" data-a="anmZurueck">Zurück</button>';
+    return h + (a.imModal ? '<button class="btn voll" data-a="anmAbbrechen">Abbrechen</button>' : regLink());
   }
   // Umstieg auf ein Passwort (ab 22.12.0): alte PIN war richtig
   if(a.schritt === "umstieg"){
@@ -383,7 +357,7 @@ function neuAusLink(){
   if(DEMO || !/^#neu$/.test(location.hash || "")) return false;
   try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
   if(aktiveSitzung()) return false;
-  anm = { schritt:"reg", imModal:false, pin:"", bleiben:true, fehler:"", sendet:false, reg:{} };
+  anm = { schritt:"reg", imModal:false, bleiben:true, fehler:"", sendet:false, reg:{} };
   return true;
 }
 /** Statt der Anmeldeseite unter …/demo/ */
@@ -454,21 +428,23 @@ function anmeldungZeigen(){
   if(DEMO && !(anm && anm.imModal)){ demoSeite(); return; }   // ab 1.0.3
   // Demo-Sitzung abgelaufen (ab 22.9.0): Gerät wieder auf seinen eigenen Standort
   if(GERAET.vorDemo && !(anm && anm.imModal)){
-    const vorher = GERAET.standort; demoStandortZurueck();
-    if(anm && GERAET.standort !== vorher && anm.schritt === "wer"){ anm.schritt = GERAET.standort ? "wer" : "standort"; anm.liste = null; }
+    demoStandortZurueck();
   }
-  if(!anm) anm = { schritt: GERAET.standort ? "wer" : "standort", imModal:false, pin:"", bleiben:true };
-  const titel = anm.schritt === "standort" ? "Standort wählen" : anm.schritt === "code" || anm.schritt === "codepin" ? "Einladung" : anm.schritt === "mail" || anm.schritt === "mailcode" ? "Anmelden mit E-Mail" : anm.schritt === "link" || anm.schritt === "linkcode" ? "Einladung" : anm.schritt === "reg" || anm.schritt === "regcode" ? "Neue Werkstatt anmelden" : "Anmelden";
+  if(!anm) anm = anmNeu(false);
+  const titel = anm.schritt === "code" || anm.schritt === "codepin" ? "Einladung" : anm.schritt === "mail" || anm.schritt === "mailcode" ? "Anmelden mit E-Mail" : anm.schritt === "link" || anm.schritt === "linkcode" ? "Einladung" : anm.schritt === "reg" || anm.schritt === "regcode" ? "Neue Werkstatt anmelden" : "Anmelden";
   if(anm.imModal){
-    modal('<h3>' + (anm.schritt === "wer" ? "Person eintragen" : titel) + '</h3>' + anmeldungHtml());
+    modal('<h3>' + (anm.schritt === "start" ? "Person eintragen" : titel) + '</h3>' + anmeldungHtml());
   } else {
     $("tabs").hidden = true; $("scanBtn").hidden = true; $("glocke").hidden = true; $("banner").innerHTML = "";
     $("wer").hidden = !aktiveSitzung(); if(aktiveSitzung()) $("wer").textContent = werText();
     app.innerHTML = '<h2 class="sec" style="margin-top:4px">' + titel + '</h2>' + anmeldungHtml();
     zeigeStand();
   }
-  const f = $("anmNameFeld") || $("anmCodeFeld") || $("anmMailFeld") || $("anmMailCode") || $("lkName") || $("lkMail") || $("lkCode") || $("regOrg") || $("regCode") || $("anmPw") || $("anmPin1"); if(f) setTimeout(() => f.focus(), 30);
-  if((anm.schritt === "standort" && !anm.standorte) || (anm.schritt === "wer" && !anm.liste) || (anm.schritt === "link" && !anm.linkInfo)) if(!anm.laedtFehler) anmLaden();
+  // Erstes leeres Feld; auf dem Handy nicht gleich die Tastatur über die Startseite legen
+  const f = anm.schritt === "start" ? (anm.kennung ? $("anmPw") : matchMedia("(hover:hover)").matches ? $("anmKennung") : null)
+    : $("anmZweitCode") || $("anmCodeFeld") || $("anmMailFeld") || $("anmMailCode") || $("lkName") || $("lkMail") || $("lkCode") || $("regOrg") || $("regCode") || $("anmPin1");
+  if(f) setTimeout(() => f.focus(), 30);
+  if(anm.schritt === "link" && !anm.linkInfo && !anm.laedtFehler) anmLaden();
 }
 function anmFertig(r){
   sitzungUebernehmen(r);
@@ -481,26 +457,35 @@ function anmFertig(r){
   app.innerHTML = '<div class="leer">Lädt…</div>';
   frischLaden().then(() => { if(DB){ radAusLink(); teilAusLink(); anhAusLink(); } });
 }
+/** Anmelden mit Name oder E-Mail (ab 1.0.7); neu = neues Passwort beim Umstieg von der alten PIN */
+async function anmKennungSenden(a, geheim, neu){
+  // Weitere Person am Werkstatt-Laptop: nur vom selben Standort, sonst spränge das Gerät für alle um
+  const nurHier = GERAET.modus === "werkstatt" && sitzungen().length > 0;
+  const r = await rpc("anmelden_kennung", { p_kennung:a.kennung, p_pin:geheim, p_standort:GERAET.standort || null, p_nur_standort:nurHier,
+                                            p_geraet:GERAET.modus, p_bleiben:a.bleiben, p_geraet_token:vertrautListe(), p_neu:neu || null });
+  if(nurHier && r && r.fehler === "Name oder Passwort falsch.") r.fehler += " Eintragen können sich hier nur Personen vom Standort " + (GERAET.standortName || "dieses Geräts") + ".";
+  return r;
+}
 async function anmPinSenden(){
   const a = anm; if(!a || a.sendet) return;
   const b = $("anmBleiben"); if(b) a.bleiben = b.checked;
+  a.kennung = wert("anmKennung");
   const geheim = ($("anmPw") || {}).value || "";
-  if(!geheim){ a.fehler = "Bitte das Passwort eingeben."; anmeldungZeigen(); return; }
+  if(!a.kennung || !geheim){ a.fehler = a.kennung ? "Bitte das Passwort eingeben." : "Bitte Name oder E-Mail eingeben."; anmeldungZeigen(); return; }
   a.sendet = true;
   try{
-    const r = await rpc("anmelden", { p_standort:GERAET.standort, p_pin:geheim, p_konto:a.konto || null, p_name:a.konto ? null : a.name,
-                                      p_geraet:GERAET.modus, p_bleiben:a.bleiben, p_geraet_token:vertrautListe() });
+    const r = await anmKennungSenden(a, geheim);
     a.sendet = false;
     if(r && r.zweiter_schritt){ zweitStarten(a, r, geheim); return; }
     // Alte PIN richtig, aber kein gültiges Passwort mehr → neues festlegen (ab 22.12.0)
-    if(r && r.umstieg){ Object.assign(a, { schritt:"umstieg", altPin:geheim, pinLaenge:r.pin_laenge, name:r.name || a.name, fehler:"" }); anmeldungZeigen(); return; }
+    if(r && r.umstieg){ Object.assign(a, { schritt:"umstieg", altPin:geheim, pinLaenge:r.pin_laenge, name:r.name, fehler:"" }); anmeldungZeigen(); return; }
     if(!r || !r.ok){ a.fehler = (r && r.fehler) || "Anmeldung fehlgeschlagen."; anmeldungZeigen(); return; }
     anmFertig(r);
-  }catch(e){ a.sendet = false; a.pin = ""; a.fehler = e instanceof NetzFehler ? "Keine Verbindung." : e.message; anmeldungZeigen(); }
+  }catch(e){ a.sendet = false; a.fehler = fehlerText(e); anmeldungZeigen(); }
 }
 /** Zweiter Schritt für den Gesamt-Admin auf neuem Gerät (ab 22.13.0): Code an die hinterlegte E-Mail */
 function zweitStarten(a, r, geheim){
-  Object.assign(a, { schritt:"zweit", passwort:geheim, mail:r.mail, name:r.name || a.name, fehler:"", codeGeschickt:false, altPin:"" });
+  Object.assign(a, { schritt:"zweit", passwort:geheim, mail:r.mail, name:r.name || a.name, standortId:r.standort_id, fehler:"", codeGeschickt:false, altPin:"" });
   anmeldungZeigen();
   zweitSchicken();
 }
@@ -516,7 +501,7 @@ async function zweitSchicken(){
 function linkAusUrl(){
   const m = /[#&]link=([A-Za-z0-9_-]{10,40})/.exec(location.hash || "");
   if(!m) return false;
-  anm = { schritt:"link", token:m[1], imModal:false, pin:"", bleiben:true };
+  anm = { schritt:"link", token:m[1], imModal:false, bleiben:true };
   return true;
 }
 /** Link anzeigen zum Kopieren/Teilen (Gruppen-Link, persönlicher Link) */
@@ -578,22 +563,23 @@ function glockeZeigen(){
 function einladungAusLink(){
   const m = /einladung=([A-Za-z0-9-]+)/.exec(location.hash || "");
   if(!m) return false;
-  anm = { schritt:"code", code:m[1].toUpperCase(), imModal:false, pin:"", bleiben:true };
+  anm = { schritt:"code", code:m[1].toUpperCase(), imModal:false, bleiben:true };
   return true;
 }
+/* Enter in allen Formularen rund um die Anmeldung (ab 1.0.7): springt ins nächste
+   leere Feld, sonst wie ein Klick auf den Hauptknopf des Formulars. Neue Formulare
+   brauchen hier nur den Namen ihres Hauptknopfs. */
+const ENTER_KNOEPFE = ["anmOk","anmUmstiegOk","anmZweitOk","anmCodeOk","anmCodePinOk","anmMailOk","anmMailCodeOk","linkMailOk","linkCodeOk","regMailOk","regCodeOk","mailSchicken","mailCodeOk","pinAendernOk"];
 document.addEventListener("keydown", ev => {
-  if(ev.key !== "Enter" || !anm || !ev.target) return;
-  if(ev.target.id === "anmNameFeld"){ ev.preventDefault(); A.anmNameOk(); }
-  if(ev.target.id === "anmPw"){ ev.preventDefault(); A.anmOk(); }
-  if(ev.target.id === "anmCodeFeld"){ ev.preventDefault(); A.anmCodeOk(); }
-  if(ev.target.id === "anmPin2" && anm.schritt === "codepin"){ ev.preventDefault(); A.anmCodePinOk(); }
-  if(ev.target.id === "anmPin2" && anm.schritt === "umstieg"){ ev.preventDefault(); A.anmUmstiegOk(); }
-  if(ev.target.id === "anmMailFeld"){ ev.preventDefault(); A.anmMailOk(); }
-  if(ev.target.id === "regMail"){ ev.preventDefault(); A.regMailOk(); }
-  if(ev.target.id === "regCode"){ ev.preventDefault(); A.regCodeOk(); }
-  if(ev.target.id === "lkMail"){ ev.preventDefault(); A.linkMailOk(); }
-  if(ev.target.id === "lkCode"){ ev.preventDefault(); A.linkCodeOk(); }
-  if(ev.target.id === "anmMailCode" || (ev.target.id === "anmPin2" && anm.schritt === "mailcode")){ ev.preventDefault(); A.anmMailCodeOk(); }
+  const el = ev.target;
+  if(ev.key !== "Enter" || ev.isComposing || !el || el.tagName !== "INPUT") return;
+  const box = el.closest(".card, .sheet"), k = box && box.querySelector(".btn.primary[data-a]");
+  if(!k || ENTER_KNOEPFE.indexOf(k.dataset.a) < 0) return;
+  ev.preventDefault();
+  if(ev.repeat) return;
+  const felder = [...box.querySelectorAll("input:not([type=checkbox]):not([type=radio])")].filter(f => f.offsetParent);
+  const leer = felder.slice(felder.indexOf(el) + 1).find(f => !f.value);
+  if(leer && el.value) leer.focus(); else k.click();
 });
 
 /* ---------- Kopfzeile: wer ist angemeldet ---------- */
@@ -619,7 +605,7 @@ function kontoMenue(){
          '<p class="sub">Alle werden um 23 Uhr automatisch ausgetragen.</p>';
   }
   h += '<div style="display:grid;gap:8px">';
-  if(GERAET.modus !== "werkstatt" && ((s.standorte || []).length > 1)) h += '<button class="btn" data-a="standortWechseln">Standort wechseln</button>';
+  if((GERAET.modus !== "werkstatt" || sitzungen().length === 1) && ((s.standorte || []).length > 1)) h += '<button class="btn" data-a="standortWechseln">Standort wechseln</button>';
   h += '<button class="btn" data-a="pinAendern">Passwort ändern</button>';
   h += '<button class="btn" data-a="mailHinterlegen">' + (ICH && ICH.email ? 'E-Mail ändern <span class="sub">· ' + esc(ICH.email) + '</span>' : 'E-Mail hinterlegen') + '</button>';
   h += GERAET.modus === "werkstatt" ? '<button class="btn" data-a="kontoAlleAus">Alle austragen</button>' : '<button class="btn" data-a="abmelden">Abmelden</button>';
@@ -635,8 +621,7 @@ function geraetDialog(){
   modal('<h3>Gerät einstellen</h3><div class="liste">' +
     '<label class="eintrag" style="cursor:pointer"><input type="radio" name="gm" value="handy"' + (GERAET.modus !== "werkstatt" ? " checked" : "") + ' style="width:20px;height:20px"><div class="txt"><strong>Persönliches Gerät</strong><br><span class="sub">Eine Person, bleibt angemeldet.</span></div></label>' +
     '<label class="eintrag" style="cursor:pointer"><input type="radio" name="gm" value="werkstatt"' + (GERAET.modus === "werkstatt" ? " checked" : "") + ' style="width:20px;height:20px"><div class="txt"><strong>Werkstatt-Laptop</strong><br><span class="sub">Für mehrere Personen. Um 23 Uhr werden alle ausgetragen.</span></div></label>' +
-    '</div><div class="trenn"><span class="lbl">Standort</span><div class="row" style="gap:8px"><span>' + esc(GERAET.standortName || "—") + '</span><span class="sp"></span><button class="btn small" data-a="anmStandort" data-x="wechseln">ändern</button></div>' +
-    '<p class="sub">Geht nur, wenn niemand eingetragen ist.</p></div>' +
+    '</div>' +
     '<div class="row wrapr" style="gap:8px;margin-top:10px"><button class="btn" data-a="modalZu">Abbrechen</button><span class="sp"></span><button class="btn primary" data-a="geraetModus">Speichern</button></div>');
 }
 
@@ -1002,19 +987,7 @@ function spPushKarte(){
 
 /* ---------- Aktionen ---------- */
 Object.assign(A, {
-  anmStandort: x => {
-    if(x === "wechseln"){
-      if(sitzungen().length){ toast("Erst alle abmelden — oder „Standort wechseln“ im Menü oben rechts.", true); return; }
-      modalZu(); anm = { schritt:"standort", wechseln:true, imModal:false, pin:"", bleiben:true }; anmeldungZeigen(); return;
-    }
-    const s = (anm && anm.standorte || []).find(y => y.id === Number(x)); if(!s) return;
-    GERAET.standort = s.id; GERAET.standortName = s.name; merkeGeraet();
-    anm = { schritt:"wer", imModal:anm.imModal, pin:"", bleiben:true }; anmeldungZeigen();
-  },
-  anmWahl: x => { const k = (anm.liste||[]).find(y => y.id === Number(x)); if(!k) return; Object.assign(anm, { schritt:"pin", konto:k.id, name:k.name, pin:"", fehler:"" }); anmeldungZeigen(); },
-  anmName: () => { Object.assign(anm, { schritt:"name", konto:null, pin:"", fehler:"" }); anmeldungZeigen(); },
-  anmNameOk: () => { const n = wert("anmNameFeld"); if(!n){ toast("Name fehlt.", true); return; } Object.assign(anm, { schritt:"pin", konto:null, name:n, pin:"", fehler:"" }); anmeldungZeigen(); },
-  anmCode: () => { Object.assign(anm, { schritt:"code", fehler:"" }); anmeldungZeigen(); },
+  anmCode: () => { anm.kennung = wert("anmKennung") || anm.kennung; Object.assign(anm, { schritt:"code", fehler:"" }); anmeldungZeigen(); },
   anmCodeOk: async () => {
     const c = wert("anmCodeFeld"); if(!c){ toast("Code fehlt.", true); return; }
     anm.code = c.toUpperCase();
@@ -1043,13 +1016,12 @@ Object.assign(A, {
     if(p1 !== p2){ a.fehler = "Die beiden Eingaben sind nicht gleich."; anmeldungZeigen(); return; }
     a.sendet = true;
     try{
-      const r = await rpc("anmelden_umstieg", { p_standort:GERAET.standort, p_pin:a.altPin, p_neu:p1, p_konto:a.konto || null,
-                                                p_name:a.konto ? null : a.name, p_geraet:GERAET.modus, p_bleiben:a.bleiben, p_geraet_token:vertrautListe() });
+      const r = await anmKennungSenden(a, a.altPin, p1);
       a.sendet = false;
       if(r && r.zweiter_schritt){ zweitStarten(a, r, a.altPin); return; }
       if(!r || !r.ok){
         a.fehler = (r && r.fehler) || "Anmeldung fehlgeschlagen.";
-        if(!(r && r.umstieg)) Object.assign(a, { schritt:"pin", altPin:"" });   // z. B. inzwischen gesperrt
+        if(!(r && r.umstieg)) Object.assign(a, { schritt:"start", altPin:"" });   // z. B. inzwischen gesperrt
         anmeldungZeigen(); return;
       }
       a.altPin = ""; toast("Passwort gespeichert");
@@ -1069,7 +1041,7 @@ Object.assign(A, {
       a.sendet = false;
       if(!r || !r.ok){ a.fehler = (r && r.fehler) || "Anmeldung fehlgeschlagen."; anmeldungZeigen(); return; }
       a.passwort = "";
-      anmFertig(r);
+      anmFertig(Object.assign({ standort_id:a.standortId }, r));
     }catch(e){ a.sendet = false; a.fehler = fehlerText(e); anmeldungZeigen(); }
   },
   kontEntsperren: x => kontoRpc("konto_entsperren", { p_konto:Number(x) }, () => { toast("Entsperrt – das Passwort gilt weiter"); glockeStand = 0; standorteCache = undefined; render(); }),
@@ -1078,7 +1050,7 @@ Object.assign(A, {
   anmZurueck: () => {
     if(!anm) return;
     if(anm.laedtFehler){ anm.laedtFehler = false; anm.fehler = ""; anmeldungZeigen(); return; }
-    Object.assign(anm, { schritt: GERAET.standort ? "wer" : "standort", pin:"", altPin:"", passwort:"", fehler:"", konto:null });
+    Object.assign(anm, { schritt:"start", altPin:"", passwort:"", fehler:"" });
     anmeldungZeigen();
   },
   anmGeraet: () => geraetDialog(),
@@ -1124,7 +1096,7 @@ Object.assign(A, {
       setTimeout(() => tourWillkommen(r.org), 600);   // Einrichtungstour (ab 22.18.0, js/tour.js)
     }catch(e){ anm.sendet = false; anm.fehler = fehlerText(e); anmeldungZeigen(); }
   },
-  anmMail: () => { Object.assign(anm, { schritt:"mail", fehler:"", sendet:false }); anmeldungZeigen(); },
+  anmMail: () => { const k = wert("anmKennung"); if(k){ anm.kennung = k; if(mailGueltig(k)) anm.mail = k.toLowerCase(); } Object.assign(anm, { schritt:"mail", fehler:"", sendet:false }); anmeldungZeigen(); },
   anmMailOk: async () => {
     if(!anm || anm.sendet) return;
     const m = anm.schritt === "mail" ? wert("anmMailFeld").toLowerCase() : anm.mail;
