@@ -69,9 +69,9 @@ function lagerView(){
   const eintraege = (flach ? nachArt(liste, sArt, b => b.code, zeit) : katSortieren("l", liste, b => b.code)).map(b => {
     const kat = flach ? "" : stueckKategorie(b.code);
     return { kat, uk:flach ? "ohne" : ukSchluessel(tagsVon("artikel", b.code)), n:1,
-             html:lagerZeile(b, zuBestellen, gesperrt, imOrt, sArt === "geaendert" ? geaendertText(artikel(b.code)) : "") };
+             html:lagerZeile(b, zuBestellen, gesperrt, imOrt, sArt === "geaendert" ? geaendertText(artikel(b.code)) : "", flach ? "" : ukSchluessel(tagsVon("artikel", b.code))) };
   });
-  h += gegliedert(eintraege, { p:"l", mitKat, mitUk:!view.lUk && !flach, klappbar:!q && !flach, block:x => '<div class="card liste">' + x + '</div>', einheit:["Artikel", "Artikel"] });
+  h += gegliedert(eintraege, { p:"l", mitKat, mitUk:!view.lUk && !flach, klappbar:!q && !flach, block:x => '<div class="card liste lager">' + x + '</div>', einheit:["Artikel", "Artikel"] });
   if(!imW){
     hilfe("Artikel", "Name antippen öffnet Bestand, Buchungen und alle Aktionen. „+“ = Zugang.");
     hilfe("Was heißt „frei“?", "In den Räumen und nicht reserviert. Was in Koffern gepackt ist, zählt zum Bestand, aber nicht als frei.");
@@ -81,20 +81,24 @@ function lagerView(){
 
 /** Merkmale eines Artikels als kleine Zeile (ab 21.0.0) */
 function mkZeile(a){ const t = a ? mkText(a, zielVon("artikel", a)) : ""; return t ? '<br><span class="sub" style="font-size:12px">' + esc(t) + '</span>' : ''; }
-/** Tags als eine schlichte Textzeile statt Kästchen (Lager-Liste, ab 22.2.2) */
-function tagText(ids){ const n = ids.map(id => (tagNachId(id) || {}).name).filter(Boolean); return n.length ? ' · ' + esc(n.join(" · ")) : ""; }
-/** Eine Zeile der Lager-Liste (ab 22.2.2 schlanker: Nummer und Tags in einer kleinen Zeile,
-    Bestand mit frei und „bestellen“ in einer Zeile, Verteilung neben dem Balken) */
-function lagerZeile(b, zuBestellen, gesperrt, imOrt, zusatz){
+/** Was nicht in der Werkstatt (und nicht im gewählten Ort) liegt, als kurze Angabe: „5 in Koffer Bahn“, „12 an 3 Orten“ */
+function woandersText(vt, imOrt){
+  const w = vt.filter(x => x[0] !== HAUPT && x[0] !== imOrt);
+  return !w.length ? "" : w.length === 1 ? zahl(w[0][1]) + " in " + w[0][0] : zahl(w.reduce((m, x) => m + x[1], 0)) + " an " + w.length + " Orten";
+}
+/** Eine Zeile der Lager-Liste (ab 1.0.10 zwei Textzeilen: Name mit Nummer, Merkmalen und Tags dahinter,
+    was nicht mehr in die Zeile passt, entfällt; darunter der Bestand). ohneTag = Tag, der schon in der Überschrift steht.
+    Alles Weitere (Balken, Verteilung, Bestelldatum) steht auf der Artikel-Seite. */
+function lagerZeile(b, zuBestellen, gesperrt, imOrt, zusatz, ohneTag){
   let h = "";
   const leistung = b.art === "Pauschale";
   const vt = verteilung(b);
   const knapp = !leistung && (num(b.frei) <= 0 || zuBestellen[b.code]);
   const klein = t => '<span class="lz-klein">' + t + '</span>';
-  h += '<div class="eintrag lz"><button class="lzeile" data-a="artikelMenue" data-x="' + esc(b.code) + '"><strong class="lz-name">' + esc(b.name) + '</strong>' +
-       klein(esc(b.code) + tagText(alleTagsVon("artikel", b.code)));
-  const mk = artikel(b.code) ? mkText(artikel(b.code), zielVon("artikel", artikel(b.code))) : "";
-  if(mk) h += klein(esc(mk));
+  const a = artikel(b.code), mk = a ? mkText(a, zielVon("artikel", a)) : "";
+  const tags = alleTagsVon("artikel", b.code).filter(id => String(id) !== ohneTag).map(id => (tagNachId(id) || {}).name);
+  h += '<div class="eintrag lz"><button class="lzeile" data-a="artikelMenue" data-x="' + esc(b.code) + '"><span class="lz-kopf"><strong class="lz-name">' + esc(b.name) + '</strong>' +
+       '<span class="lz-neben">&#8203;' + [b.code, mk].concat(tags).filter(Boolean).map((t, i) => '<span class="nw">' + (i ? "· " : "") + esc(t) + '</span>').join(" ") + '</span></span>';
   if(leistung) h += '<span class="sub lz-zeile">Leistung · ' + eur(b.preis) + '</span>';
   else {
     const off = (DB.bestellungen||[]).filter(o => o.code === b.code);
@@ -103,17 +107,14 @@ function lagerZeile(b, zuBestellen, gesperrt, imOrt, zusatz){
     if(imOrt) teile.push(zahl(b.gesamt) + ' gesamt');
     teile.push('<strong style="color:' + (knapp ? "var(--sprint)" : "var(--ok)") + '">' + zahl(b.frei) + ' frei</strong>');
     if(num(b.reserviert)) teile.push(zahl(b.reserviert) + ' reserviert');
-    if(off.length) teile.push('<span style="color:var(--warn)">bestellt ' + off.map(o => zahl(o.menge) + ' am ' + de(o.bestellt_am)).join(", ") + '</span>');
+    if(off.length) teile.push('<span style="color:var(--warn)">' + zahl(off.reduce((m, o) => m + num(o.menge), 0)) + ' bestellt</span>');
     else if(zuBestellen[b.code]) teile.push('<span style="color:var(--warn)">' + zahl(zuBestellen[b.code]) + ' bestellen</span>');
+    const wo = woandersText(vt, imOrt);
+    if(wo) teile.push(esc(wo));
     h += '<span class="sub lz-zeile">' + teile.map(t => '<span class="nw">' + t + '</span>').join(' · ') + '</span>';
-    // Verteilung, sobald nicht alles in der Werkstatt liegt: Balken und Orte in einer Zeile
-    if(vt.length > 1 || (vt.length === 1 && vt[0][0] !== HAUPT)){
-      h += '<span class="lz-vert">' + aufteilungsBalken(b, knapp, zuBestellen[b.code]) + '<span class="lz-klein">' + esc(vt.map(x => x[0] + " " + zahl(x[1])).join(" · ")) + '</span></span>';
-    }
     if(hatGroessen(b.code) && verliehen(b.code)) h += klein(zahl(verliehen(b.code)) + ' verliehen');
     // Werkstattmaterial mit Größen (ab 21.4.0): Bestand je Größe, unter Mindestbestand rot
     if(hatGroessen(b.code) && !istKleidung(b.code)){
-      const a = artikel(b.code);
       h += klein(grImLager(b.code).map(([g, n]) => {
         const knappGr = g && n < mindestGr(a, g);
         return '<span style="' + (knappGr ? 'color:var(--sprint);font-weight:700' : '') + '">' + esc(grName(g)) + ' ' + zahl(n) + '</span>';

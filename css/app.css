@@ -302,18 +302,20 @@
   .kist strong{color:var(--sprint);font-size:16px}
   .kist.ok strong{color:var(--ok)}
   .btn.kauf{margin-top:10px}
-  /* Lager-Liste schlanker (ab 22.2.2): kleine Zeilen statt Kästchen, Balken neben der Verteilung */
-  .liste .eintrag.lz{padding:8px 0;flex-wrap:nowrap}
-  .lz .lzeile{display:flex;flex-direction:column;gap:1px}
-  .lz .lz-name{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+  /* Lager-Liste (ab 1.0.10): zwei Textzeilen je Artikel, von Nummer/Tags hinter dem Namen nur,
+     was ganz hinpasst (der Rest rutscht in die unsichtbare zweite Zeile) */
+  .card.lager{padding-top:3px;padding-bottom:3px;margin-bottom:7px}
+  .uk-kopf + .card.lager{margin-top:-2px}
+  .liste .eintrag.lz{padding:4px 0;gap:8px;flex-wrap:nowrap}
+  .lz .lzeile{display:flex;flex-direction:column;justify-content:center;min-height:40px}
+  .lz .lz-kopf{display:flex;align-items:baseline;gap:6px}
+  .lz .lz-name{flex:0 1 auto;min-width:0;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+  .lz .lz-neben{flex:1 1 0;min-width:0;height:16px;overflow:hidden;font-size:12px;line-height:16px;color:var(--ink-2)}
   .lz .lz-klein{display:block;font-size:12px;line-height:1.3;color:var(--ink-2)}
-  .lz .lz-zeile{display:block;line-height:1.35;margin-top:2px}
-  .lz .lz-vert{display:flex;align-items:center;gap:8px;margin-top:2px}
-  .lz .lz-vert .vbar{flex:0 0 64px;margin-top:0}
-  .lz .lz-vert .lz-klein{flex:1;min-width:0}
+  .lz .lz-zeile{display:block;font-size:13px;line-height:1.35}
   .lz .knoepfe{gap:4px}
   .lz .nw{white-space:nowrap}
-  .lz .knoepfe .btn{padding:0 10px}
+  .lz .knoepfe .btn{padding:0 9px}
   /* Knöpfe mit langem Text dürfen umbrechen, statt die Seite zu verbreitern (ab 22.2.2) */
   .btn.umbruch{white-space:normal;text-align:center;line-height:1.25;padding-top:8px;padding-bottom:8px;height:auto}
   .btn.link.umbruch{text-align:left}
