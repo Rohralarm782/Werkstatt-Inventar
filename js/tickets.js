@@ -356,6 +356,24 @@ function fehltText(code, lz, bestellt){
   return '<span style="color:#1B4CA1">bestellt' + (o && o.am ? ' am ' + de(o.am) : '') +
          (lt && lz ? (tageBis(lt) > 0 ? ', kommt ca. ' + de(lt) : ', sollte schon da sein') : '') + '</span>';
 }
+/* Vorschläge für „Schritt ohne Material“ (ab 1.0.11): was über alle Standorte mindestens
+   10-mal eingegeben wurde, das Häufigste zuerst. Einmal je Start und Standort geladen; ohne
+   Netz oder Datenbank-Update bleibt die Liste leer. Die Felder haben autocomplete="off",
+   sonst schlägt der Browser stattdessen seine eigenen gemerkten Eingaben vor. */
+let haeufigeSchritte = [], haeufigFuer = null;
+function schritteDLInhalt(){ return haeufigeSchritte.map(x => '<option value="' + esc(x) + '"></option>').join(""); }
+function schritteDL(){
+  const fuer = aktivKonto + "/" + GERAET.standort;
+  if(!offline && haeufigFuer !== fuer){ haeufigFuer = fuer; haeufigeSchritte = []; haeufigLaden(fuer); }
+  return '<datalist id="schritteDL">' + schritteDLInhalt() + '</datalist>';
+}
+async function haeufigLaden(fuer){
+  let l = [];
+  try{ l = await rpc("haeufige_schritte"); }catch(e){}   // nur Komfort: kein Hinweis, wenn es nicht klappt
+  if(haeufigFuer !== fuer || !Array.isArray(l)) return;
+  haeufigeSchritte = l;
+  const d = $("schritteDL"); if(d) d.innerHTML = schritteDLInhalt();
+}
 /** Karte „Arbeitsschritte“: Material oder Text, einzeln abhaken. */
 function schritteKarte(t, gesperrt, zuBest){
   const alle = schritte(t.id), fertig = alle.filter(schrittFertig), fehltCodes = fehlend(t), bestelltCodes = bestelltFehlend(t);
@@ -392,9 +410,9 @@ function schritteKarte(t, gesperrt, zuBest){
     h += '<option value="' + esc(a.code) + '">' + esc(a.name) + ' (Leistung' + (num(a.dauer_min) ? ' · ' + a.dauer_min + ' min' : '') + ')</option>';
   });
   h += '</select></div>';
-  h += '<div class="row" style="gap:8px"><input type="text" id="tSchritt" placeholder="Schritt ohne Material, z. B. Laufrad zentrieren" style="flex:1"' + gesperrt + '>' +
-       '<input type="number" id="tSchrittMin" min="0" step="1" inputmode="numeric" placeholder="min" aria-label="Minuten (optional)" style="width:70px"' + gesperrt + '>' +
-       '<button class="btn small" data-a="schrittText"' + gesperrt + '>+</button></div></div>';
+  h += '<div class="row" style="gap:8px"><input type="text" id="tSchritt" list="schritteDL" autocomplete="off" placeholder="Schritt ohne Material, z. B. Laufrad zentrieren" style="flex:1"' + gesperrt + '>' +
+       '<input type="number" id="tSchrittMin" autocomplete="off" min="0" step="1" inputmode="numeric" placeholder="min" aria-label="Minuten (optional)" style="width:70px"' + gesperrt + '>' +
+       '<button class="btn small" data-a="schrittText"' + gesperrt + '>+</button></div></div>' + schritteDL();
   const sch = schaetzung(positionen(t.id));
   if(sch) h += '<p class="sub" style="margin:8px 0 0">Noch offen: <strong>' + schaetzText(sch) + '</strong></p>';
   if(alle.length) hilfe("Abhaken", "Bucht das Material sofort, das Ticket bleibt offen. Grünen Haken antippen = wieder öffnen.");
@@ -454,9 +472,9 @@ function neuView(){
     });
     h += '</div>';
   }
-  h += '<div class="row" style="gap:8px;margin-top:8px"><input type="text" id="nSchritt" placeholder="Schritt ohne Material, z. B. Laufrad zentrieren" style="flex:1">' +
-       '<input type="number" id="nSchrittMin" min="0" step="1" inputmode="numeric" placeholder="min" aria-label="Minuten (optional)" style="width:70px">' +
-       '<button class="btn small" data-a="nSchrittText">+</button></div>';
+  h += '<div class="row" style="gap:8px;margin-top:8px"><input type="text" id="nSchritt" list="schritteDL" autocomplete="off" placeholder="Schritt ohne Material, z. B. Laufrad zentrieren" style="flex:1">' +
+       '<input type="number" id="nSchrittMin" autocomplete="off" min="0" step="1" inputmode="numeric" placeholder="min" aria-label="Minuten (optional)" style="width:70px">' +
+       '<button class="btn small" data-a="nSchrittText">+</button></div>' + schritteDL();
   const schN = schaetzung(neu.pos);
   if(schN && !neu.zuweisen) h += '<p class="sub" style="margin:8px 0 0">Geschätzte Dauer: <strong>' + schaetzText(schN) + '</strong></p>';
   h += '</div>';

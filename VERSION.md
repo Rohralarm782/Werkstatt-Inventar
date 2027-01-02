@@ -1,8 +1,8 @@
 # Version
 
-**1.0.10** — 01.01.2027
+**1.0.11** — 02.01.2027
 
-Bedarf › Lager: Artikel stehen in zwei Textzeilen statt drei bis fünf, damit mehr ohne Scrollen zu sehen ist. Nummer und Tags nur, soweit sie neben den Namen passen.
+Ticket, Feld „Schritt ohne Material“: Der Browser schlägt nicht mehr seine eigenen alten Eingaben vor. Stattdessen kommen häufige Schritte aus allen Standorten, ab 10 Eingaben, der häufigste zuerst. Mit Migration.
 
 Die Versionsnummer steht als `APP_VERSION` in der `index.html` und wird
 unten in der App angezeigt. Bei jedem Update dort zusätzlich alle
@@ -29,6 +29,7 @@ Nummernschema (ab 20.1.0 bewusst sparsamer):
 
 | Version | Datum | Kurz |
 |---|---|---|
+| 1.0.11 | 02.01.2027 | Ticket: Vorschläge im Feld „Schritt ohne Material“ aus den häufigsten Eingaben aller Standorte (ab 10-mal) statt aus dem Browser-Gedächtnis. Mit Migration (neue Funktion haeufige_schritte). |
 | 1.0.10 | 01.01.2027 | Bedarf › Lager kompakter: zwei Textzeilen je Artikel, Nummer und Tags nur soweit Platz ist, Koffer-Bestand als kurze Angabe statt Balken, weniger Rand. Ohne Migration. |
 | 1.0.9 | 29.12.2026 | Defekt-Anhänger: Knopf „NFC-Chip“ je Anhänger beschreibt den Chip mit dem Link aus dem QR (Web NFC, Chrome auf Android), Hinweis mit kopierbarem Link im Druckbereich. Ohne Migration. |
 | 1.0.8 | 29.12.2026 | Anmeldung: klare Meldung, wenn es zu dem Namen oder der E-Mail kein Konto gibt (statt „Name oder Passwort falsch“). |

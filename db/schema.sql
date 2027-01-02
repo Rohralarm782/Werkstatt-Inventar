@@ -9952,6 +9952,34 @@ insert into merkmal_ziel (merkmal_id, radtyp_id, reihenfolge)
 insert into merkmal_ziel (merkmal_id, buchstabe, reihenfolge)
   select m.id, 'C', m.reihenfolge from merkmal m where m.standort_id is null and m.name = 'Vorbau';
 
+-- ---------------------------------------------------------------------
+-- 27. Häufige Arbeitsschritte vorschlagen (ab 1.0.11)
+-- ---------------------------------------------------------------------
+-- Häufige Arbeitsschritte ohne Material (ab 1.0.11): Vorschläge fürs Ticket, der häufigste zuerst.
+-- Gezählt wird über alle Standorte, Groß-/Kleinschreibung und doppelte Leerzeichen sind egal;
+-- wieder entfernte Schritte zählen nicht. Vorgeschlagen wird erst ab 10 Eingaben.
+-- Schutz zwischen Werkstätten: Was nur eine fremde Werkstatt eingibt, erscheint hier nicht
+-- (es könnten Namen darin stehen), und fremde Werkstätten zählen erst nach ihrer Freigabe.
+create or replace function haeufige_schritte() returns jsonb
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(jsonb_agg(z.text order by z.anzahl desc, z.text), '[]'::jsonb)
+    from (select mode() within group (order by x.text) as text, count(*) as anzahl
+            from (select regexp_replace(trim(p.titel), '\s+', ' ', 'g') as text, st.organisation_id as org
+                    from ticket_position p
+                    join ticket t on t.id = p.ticket_id
+                    join standort st on st.id = t.standort_id
+                    join organisation o on o.id = st.organisation_id
+                   where p.code is null and p.status <> 'storniert' and length(p.titel) <= 80
+                     and (o.status = 'aktiv' or o.id = akt_org())) x
+           where rolle_in('manager', 'trainer')
+           group by lower(x.text)
+          having count(*) >= 10 and (bool_or(x.org = akt_org()) or count(distinct x.org) >= 2)
+           order by count(*) desc, 1
+           limit 30) z;
+$$;
+revoke execute on function haeufige_schritte() from public, anonymous, authenticated;
+grant execute on function haeufige_schritte() to anonymous;
+
 -- Erster Standort. Name, Briefkopf, Logo und Bank trägt man danach in der App ein
 -- (Mehr → Briefkopf & Bank).
 insert into standort (name, kuerzel) values ('Werkstatt', 'WS');
